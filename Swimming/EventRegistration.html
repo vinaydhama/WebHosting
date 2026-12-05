@@ -60,27 +60,49 @@
     .event-section > .section-title, .event-section > #eventFields { position: relative; z-index: 1; }
     .section-title { font-size: 15px; font-weight: 700; color: var(--primary); margin: 8px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
     .registration-note { margin: 14px 0 4px; color: var(--muted); font-size: 13px; line-height: 1.5; }
-    .submit-progress { display: flex; align-items: center; gap: 12px; margin: 14px 0; padding: 12px; border: 1px solid #bae6fd; border-radius: 10px; background: #f0f9ff; color: var(--primary-dark); }
+    .submit-progress { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: rgba(15, 23, 42, 0.72); color: var(--text); }
     .submit-progress[hidden], #downloadCardBtn[hidden] { display: none !important; }
-    .progress-logo { width: 48px; height: 42px; object-fit: contain; background: var(--brand-dark); animation: eejo-spin 2s linear infinite; }
-    .progress-copy { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; }
-    .progress-track { height: 6px; margin-top: 7px; overflow: hidden; border-radius: 999px; background: #cbd5e1; }
-    .progress-track span { display: block; width: 38%; height: 100%; border-radius: inherit; background: var(--primary); animation: progress-slide 1.2s ease-in-out infinite; }
-    @keyframes eejo-spin { to { transform: rotate(360deg); } }
+    .progress-card { width: min(100%, 440px); padding: 26px; border: 1px solid #0e7490; border-radius: 18px; background: var(--brand-dark); color: #fff; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.3); text-align: center; }
+    .progress-art { position: relative; width: min(100%, 340px); margin: 0 auto 18px; }
+    .progress-logo { display: block; width: 100%; height: auto; object-fit: contain; }
+    .timer-hand { position: absolute; z-index: 1; left: 79.5%; top: 53%; width: 12%; height: 3px; border-radius: 999px; background: #f97316; box-shadow: 0 0 5px rgba(249, 115, 22, 0.7); transform-origin: 0 50%; animation: timer-sweep 1.4s cubic-bezier(.4, 0, .2, 1) infinite; }
+    .timer-hand::before { position: absolute; left: -4px; top: -3px; width: 9px; height: 9px; border-radius: 50%; background: #dc2626; content: ''; }
+    .timer-hub { position: absolute; z-index: 2; left: 79.5%; top: 53%; width: 16px; height: 16px; border: 3px solid #16a6c5; border-radius: 50%; background: #101820; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8); transform: translate(-50%, -50%); }
+    .submit-progress.complete .timer-hand { display: none; }
+    .progress-copy { min-width: 0; color: #fff; font-size: 15px; font-weight: 700; line-height: 1.5; }
+    .progress-track { height: 7px; margin: 14px 0 0; overflow: hidden; border-radius: 999px; background: var(--brand-dark); box-shadow: inset 0 0 0 1px rgba(22, 166, 197, 0.55); }
+    .progress-track span { display: block; width: 38%; height: 100%; border-radius: inherit; background: #16a6c5; box-shadow: 0 0 8px rgba(22, 166, 197, 0.8); animation: progress-slide 1.2s ease-in-out infinite; }
+    .submit-progress.complete .progress-track { display: none; }
+    .progress-success-icon { display: none; width: 54px; height: 54px; margin: 0 auto 10px; color: var(--success-text); }
+    .submit-progress.complete .progress-success-icon { display: block; }
+    #downloadCardBtn { width: 100%; }
+    @keyframes timer-sweep { from { transform: rotate(-80deg); } to { transform: rotate(280deg); } }
     @keyframes progress-slide { from { transform: translateX(-110%); } to { transform: translateX(280%); } }
-    @media (prefers-reduced-motion: reduce) { .progress-logo, .progress-track span { animation-duration: 4s; } }
-    button { width: 100%; padding: 12px; border: none; border-radius: 8px; background: var(--primary); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 6px; }
-    button:hover { background: var(--primary-dark); }
-    button:disabled { background: #94a3b8; cursor: not-allowed; }
+    @media (prefers-reduced-motion: reduce) { .timer-hand, .progress-track span { animation-duration: 4s; } }
+    button { width: 100%; padding: 12px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 8px; background-color: var(--brand-dark); background-image: url('Regiser/Eejo.png'); background-position: center 42%; background-size: cover; color: #fff; font-size: 16px; font-weight: 700; text-shadow: 0 1px 3px #000, 0 0 8px #000; cursor: pointer; margin-top: 6px; }
+    button:hover { background-color: var(--brand-dark); filter: brightness(1.08); }
+    button:disabled { background-color: var(--brand-dark); color: #e2e8f0; cursor: not-allowed; filter: brightness(0.82); }
+    #submitBtn { background: var(--primary); text-shadow: none; }
+    #submitBtn:hover { background: var(--primary-dark); filter: none; }
+    #submitBtn:disabled { background: #94a3b8; color: #fff; filter: none; }
+    #downloadCardBtn { background: var(--primary); text-shadow: none; }
+    #downloadCardBtn:hover { background: var(--primary-dark); filter: none; }
+    #downloadCardBtn:disabled { background: #94a3b8; color: #fff; filter: none; }
+    #downloadCardBtn { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 84px; padding: 12px 20px; }
+    #downloadCardBtn .download-icon { width: 48px; height: 48px; flex: 0 0 48px; }
     .status { margin-top: 16px; padding: 12px; border-radius: 8px; font-size: 14px; display: none; }
     .status.success { display: block; background: var(--success-bg); color: var(--success-text); }
     .status.error { display: block; background: var(--error-bg); color: var(--error-text); }
+    .manager-qr { display: flex; align-items: center; gap: 12px; margin: 18px 0; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: #f8fafc; color: var(--text); text-decoration: none; }
+    .manager-qr img { width: 76px; height: 76px; padding: 4px; background: #fff; border: 1px solid var(--border); border-radius: 6px; }
+    .manager-qr-copy { display: grid; gap: 4px; font-size: 13px; }
+    .manager-qr-copy strong { color: var(--primary-dark); font-size: 15px; }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="header">
-      <img id="permanentBanner" class="banner" src="Regiser/Eejo.jpg" alt="Eejo banner" />
+      <img id="permanentBanner" class="banner" src="Regiser/Eejo.png" alt="Eejo banner" />
       <div class="header-content">
         <h1 id="meetName">Swim Meet Registration</h1>
         <p id="eventAddress" class="meet-address meta-line" hidden></p>
@@ -96,6 +118,10 @@
           <div class="field"><label for="gender">Gender *</label><select id="gender" required><option value="">Select Gender</option><option value="Male">Male</option><option value="Female">Female</option></select></div>
           <div class="field"><label for="mobile">Mobile Number *</label><input type="tel" id="mobile" required pattern="[0-9]{10,15}" placeholder="10-digit mobile number" /></div>
           <div class="field"><label for="email">Email *</label><input type="email" id="email" required placeholder="swimmer@example.com" /></div>
+          <div class="field"><label for="school">School Name</label><input type="text" id="school" placeholder="Enter school name (optional)" /></div>
+          <div class="field"><label for="clubName">Club Name</label><input type="text" id="clubName" placeholder="Enter club name (optional)" /></div>
+          <div class="field"><label for="photoInput">Swimmer Photo</label><input type="file" id="photoInput" accept="image/*" /></div>
+          <div class="field"><label for="idProofInput">ID Proof</label><input type="file" id="idProofInput" accept="image/*,.pdf,application/pdf" /></div>
           <div class="field"><label for="dob">Date of Birth *</label><input type="date" id="dob" required /><div id="ageGroupBadge" class="age-badge" style="display:none;"></div></div>
         </div>
         <section id="eventSection" class="event-section" aria-labelledby="eventTitle">
@@ -104,17 +130,33 @@
           <div id="eventFields" class="grid"></div>
         </section>
         <p class="registration-note">Register or update your events. Repeat submissions automatically update your latest entry.</p>
-        <div id="submitProgress" class="submit-progress" role="status" aria-live="polite" hidden>
-          <img class="progress-logo" src="Regiser/Eejo.jpg" alt="" />
-          <div class="progress-copy">
-            <div>Get ready, your registration is in progress...</div>
+        <div id="submitProgress" class="submit-progress" role="dialog" aria-modal="true" aria-labelledby="submitProgressText" hidden>
+          <div class="progress-card">
+            <div class="progress-art">
+              <img class="progress-logo" src="Regiser/Eejo_E.png" alt="Eejo swimming logo" />
+              <span class="timer-hand" aria-hidden="true"></span>
+              <span class="timer-hub" aria-hidden="true"></span>
+            </div>
+            <svg class="progress-success-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="24" cy="24" r="20"></circle><path d="m14 24 7 7 14-15"></path>
+            </svg>
+            <div class="progress-copy" id="submitProgressText">Get ready, your registration is in progress...</div>
             <div class="progress-track" aria-hidden="true"><span></span></div>
+            <button type="button" id="downloadCardBtn" hidden>
+              <svg class="download-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M24 5v25m-10-10 10 10 10-10"></path><path d="M8 31v9h32v-9"></path>
+              </svg>
+              <span>Download Swimmer ID Card</span>
+            </button>
           </div>
         </div>
         <button type="submit" id="submitBtn">Register Swimmer</button>
       </fieldset>
+      <a id="managerQrLink" class="manager-qr" href="https://tinytechniques.com/Swimming/Eejo_Portal/html/Eejo_Intro.html" target="_blank" rel="noopener noreferrer">
+        <img id="managerQrImage" alt="QR code to open Eejo Manager" />
+        <span class="manager-qr-copy"><strong>Eejo Manager</strong><span>Scan to open the Eejo portal</span></span>
+      </a>
       <div id="statusMsg" class="status" role="status" aria-live="polite"></div>
-      <button type="button" id="downloadCardBtn" hidden>Download Swimmer ID Card</button>
     </form>
   </div>
 
@@ -141,12 +183,21 @@
     const eventFields = document.getElementById('eventFields');
     const eventSelects = [];
     const eventId = new URLSearchParams(location.search).get('EVN');
+    const eejoManagerUrl = 'https://tinytechniques.com/Swimming/Eejo_Portal/html/Eejo_Intro.html';
+    const qrServiceUrl = 'https://api.qrserver.com/v1/create-qr-code/';
     let deadline;
     let hasConfiguredEventRules = false;
     let configuredGroups = null;
     let configuredEvents = null;
     let meetBannerUrl = null;
     let submittedCardData = null;
+
+    function getQrCodeUrl(size) {
+      return `${qrServiceUrl}?size=${size}x${size}&format=png&data=${encodeURIComponent(eejoManagerUrl)}`;
+    }
+
+    document.getElementById('managerQrLink').href = eejoManagerUrl;
+    document.getElementById('managerQrImage').src = getQrCodeUrl(160);
 
     const fieldIconMarkup = {
       person: '<circle cx="12" cy="8" r="4"></circle><path d="M5 21v-2a7 7 0 0 1 14 0v2"></path>',
@@ -232,6 +283,25 @@
     function showError(message) {
       statusMsg.textContent = message;
       statusMsg.className = 'status error';
+    }
+
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        if (!file) return resolve(null);
+        const maxFileSize = 5 * 1024 * 1024;
+        if (file.size > maxFileSize) {
+          return reject(new Error(`${file.name} is larger than 5 MB. Please choose a smaller file.`));
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const [header, base64] = String(reader.result).split(',');
+          const mimeType = header?.match(/:(.*?);/)?.[1] || file.type || 'application/octet-stream';
+          if (!base64) return reject(new Error(`Could not read ${file.name}.`));
+          resolve({ fileName: file.name, mimeType, base64 });
+        };
+        reader.onerror = () => reject(reader.error || new Error(`Could not read ${file.name}.`));
+        reader.readAsDataURL(file);
+      });
     }
 
     function validateRequiredFields() {
@@ -417,6 +487,10 @@
         const image = new Image();
         image.onload = () => resolve(image);
         image.onerror = () => resolve(null);
+        try {
+          const imageUrl = new URL(src, document.baseURI);
+          if (['http:', 'https:'].includes(imageUrl.protocol) && imageUrl.origin !== location.origin) image.crossOrigin = 'anonymous';
+        } catch (_) { /* Continue with the browser's regular image loading behavior. */ }
         image.src = src;
       });
     }
@@ -427,6 +501,34 @@
       const drawWidth = image.naturalWidth * scale;
       const drawHeight = image.naturalHeight * scale;
       context.drawImage(image, x + (width - drawWidth) / 2, y + (height - drawHeight) / 2, drawWidth, drawHeight);
+    }
+
+    function drawPhotoPortrait(context, image, x, y, width, height) {
+      if (!image) return;
+      const sourceRatio = image.naturalWidth / image.naturalHeight;
+      const targetRatio = width / height;
+      let sourceX = 0;
+      let sourceY = 0;
+      let sourceWidth = image.naturalWidth;
+      let sourceHeight = image.naturalHeight;
+      if (sourceRatio > targetRatio) {
+        sourceWidth = image.naturalHeight * targetRatio;
+        sourceX = (image.naturalWidth - sourceWidth) / 2;
+      } else {
+        sourceHeight = image.naturalWidth / targetRatio;
+        sourceY = (image.naturalHeight - sourceHeight) / 2;
+      }
+      context.save();
+      context.beginPath();
+      context.roundRect(x, y, width, height, 12);
+      context.clip();
+      context.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight, x, y, width, height);
+      context.restore();
+      context.strokeStyle = '#cbd5e1';
+      context.lineWidth = 2;
+      context.beginPath();
+      context.roundRect(x, y, width, height, 12);
+      context.stroke();
     }
 
     function fitCanvasText(context, text, maxWidth, startingSize, minimumSize = 14) {
@@ -519,14 +621,17 @@
     async function downloadSwimmerCard() {
       if (!submittedCardData) return;
       downloadCardBtn.disabled = true;
-      downloadCardBtn.textContent = 'Preparing ID Card...';
+      downloadCardBtn.querySelector('span').textContent = 'Preparing ID Card...';
       try {
         const { payload, result, meetName, eventAddress } = submittedCardData;
         const orderedEvents = [...payload.events].sort((a, b) => getEventSequence(a) - getEventSequence(b));
-        const logoUrl = new URL('Regiser/Eejo.jpg', document.baseURI).href;
-        const [logo, eventBanner, ...strokeIcons] = await Promise.all([
+        const logoUrl = new URL('Regiser/Eejo.png', document.baseURI).href;
+        const photoDataUrl = payload.photo ? `data:${payload.photo.mimeType};base64,${payload.photo.base64}` : null;
+        const [logo, eventBanner, qrCode, photoImage, ...strokeIcons] = await Promise.all([
           loadCardImage(logoUrl),
           meetBannerUrl && new URL(meetBannerUrl).origin === location.origin ? loadCardImage(meetBannerUrl) : Promise.resolve(null),
+          loadCardImage(getQrCodeUrl(180)),
+          loadCardImage(photoDataUrl),
           ...orderedEvents.map(eventName => loadCardImage(strokeIconDataUrl(eventName)))
         ]);
         const canvas = document.createElement('canvas');
@@ -560,9 +665,12 @@
         context.fillStyle = '#006699';
         context.font = '700 15px Segoe UI, Arial, sans-serif';
         context.fillText('SWIMMER DETAILS', 48, 235);
+        const detailsX = photoImage ? 222 : 48;
+        const detailsWidth = photoImage ? 300 : 440;
+        if (photoImage) drawPhotoPortrait(context, photoImage, 48, 300, 144, 178);
         context.fillStyle = '#1e293b';
         context.font = '700 30px Segoe UI, Arial, sans-serif';
-        context.fillText(payload.name || 'Swimmer', 48, 282, 440);
+        context.fillText(payload.name || 'Swimmer', detailsX, 282, detailsWidth);
 
         const detailRows = [
           ['Date of birth', payload.dob || '—'],
@@ -574,12 +682,12 @@
         detailRows.forEach(([label, value]) => {
           context.fillStyle = '#64748b';
           context.font = '600 13px Segoe UI, Arial, sans-serif';
-          context.fillText(label.toUpperCase(), 48, detailY);
+          context.fillText(label.toUpperCase(), detailsX, detailY);
           context.fillStyle = '#1e293b';
-          const valueSize = fitCanvasText(context, value, 430, 18, 12);
+          const valueSize = fitCanvasText(context, value, detailsWidth - 10, 18, 12);
           context.font = `500 ${valueSize}px Segoe UI, Arial, sans-serif`;
-          context.fillText(value, 48, detailY + 22, 430);
-          detailY += 66;
+          context.fillText(value, detailsX, detailY + 22, detailsWidth - 10);
+          detailY += photoImage ? 58 : 66;
         });
 
         context.fillStyle = '#006699';
@@ -634,8 +742,12 @@
         context.font = '500 12px Segoe UI, Arial, sans-serif';
         const generatedAt = new Date().toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
         context.fillText(`Generated: ${generatedAt}`, 48, 594);
-        context.textAlign = 'right';
-        context.fillText('Eejo Swim Meet', 952, 594);
+        if (qrCode) context.drawImage(qrCode, 814, 536, 70, 70);
+        context.textAlign = 'left';
+        context.font = '700 12px Segoe UI, Arial, sans-serif';
+        context.fillText('Eejo Manager', 892, 568, 92);
+        context.font = '500 10px Segoe UI, Arial, sans-serif';
+        context.fillText('Scan to open portal', 892, 585, 92);
 
         const blob = await new Promise((resolve, reject) => canvas.toBlob(blobResult => blobResult ? resolve(blobResult) : reject(new Error('Could not prepare the download.')), 'image/png'));
         const objectUrl = URL.createObjectURL(blob);
@@ -644,12 +756,13 @@
         link.href = objectUrl;
         link.download = `eejo-${safeName || 'swimmer'}-id-card.png`;
         link.click();
+        submitProgress.hidden = true;
         window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
       } catch (error) {
         showError(`Could not download ID card: ${error.message}`);
       } finally {
         downloadCardBtn.disabled = false;
-        downloadCardBtn.textContent = 'Download Swimmer ID Card';
+        downloadCardBtn.querySelector('span').textContent = 'Download Swimmer ID Card';
       }
     }
 
@@ -686,7 +799,7 @@
         matched.forEach(item => {
           const sequence = item.sequence ?? eventRules.findIndex(rule => rule.eventName === item.eventName) + 1;
           const eventLabel = formatEventName(item.eventName, item);
-          sel.add(new Option(`${strokeSymbol(item.eventName)} ${sequence}. ${eventLabel}`, item.eventName));
+          sel.add(new Option(`${strokeSymbol(item.eventName)} ${sequence} - ${eventLabel}`, item.eventName));
         });
         if (matched.some(item => item.eventName === previous)) sel.value = previous;
         sel.disabled = matched.length === 0;
@@ -758,6 +871,8 @@
       submitBtn.disabled = true;
       submitBtn.textContent = 'Submitting...';
       downloadCardBtn.hidden = true;
+      submitProgress.classList.remove('complete');
+      document.getElementById('submitProgressText').textContent = 'Get ready, your registration is in progress...';
       submitProgress.hidden = false;
       statusMsg.className = 'status';
       const selectedEvents = eventSelects.map(sel => sel.value);
@@ -767,6 +882,8 @@
         gender: document.getElementById('gender').value,
         mobile: document.getElementById('mobile').value.trim(),
         email: document.getElementById('email').value.trim(),
+        school: document.getElementById('school').value.trim(),
+        clubName: document.getElementById('clubName').value.trim(),
         dob: dobInput.value,
         events: selectedEvents.filter(Boolean),
         event1: selectedEvents[0] || '',
@@ -775,7 +892,19 @@
       };
       selectedEvents.forEach((value, index) => { payload[`event${index + 1}`] = value; });
       try {
+        const [photo, idProof] = await Promise.all([
+          readFileAsBase64(document.getElementById('photoInput').files[0]),
+          readFileAsBase64(document.getElementById('idProofInput').files[0])
+        ]);
+        payload.photo = photo;
+        payload.idProof = idProof;
         await new Promise(resolve => requestAnimationFrame(resolve));
+        const debugPayload = {
+          ...payload,
+          photo: photo ? { fileName: photo.fileName, mimeType: photo.mimeType, base64: '[omitted from console]' } : null,
+          idProof: idProof ? { fileName: idProof.fileName, mimeType: idProof.mimeType, base64: '[omitted from console]' } : null
+        };
+        console.log('Final registration data sent (file contents omitted):', debugPayload);
         const response = await fetch(appsScriptUrl, {
           method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload)
         });
@@ -792,15 +921,17 @@
           eventAddress: document.getElementById('eventAddress').textContent,
           groupNames
         };
-        statusMsg.textContent = result.message || 'Registration saved successfully!';
-        statusMsg.className = 'status success';
+        statusMsg.textContent = '';
+        statusMsg.className = 'status';
+        document.getElementById('submitProgressText').textContent = result.message || 'Registration saved successfully!';
+        submitProgress.classList.add('complete');
         downloadCardBtn.hidden = false;
         form.reset();
         updateEligibleEvents();
       } catch (err) {
         showError('Error: ' + err.message);
       } finally {
-        submitProgress.hidden = true;
+        if (!submittedCardData || statusMsg.classList.contains('error')) submitProgress.hidden = true;
         submitBtn.disabled = false;
         submitBtn.textContent = 'Register Swimmer';
       }
