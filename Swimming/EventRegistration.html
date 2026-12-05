@@ -98,7 +98,7 @@
     @keyframes step-spin { to { transform: rotate(360deg); } }
     @keyframes progress-slide { from { transform: translateX(-110%); } to { transform: translateX(280%); } }
     @media (prefers-reduced-motion: reduce) { .timer-hand, .progress-track span { animation-duration: 4s; } }
-    button { width: 100%; padding: 12px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 8px; background-color: var(--brand-dark); background-image: url('Regiser/Eejo.png'); background-position: center 42%; background-size: cover; color: #fff; font-size: 16px; font-weight: 700; text-shadow: 0 1px 3px #000, 0 0 8px #000; cursor: pointer; margin-top: 6px; }
+    button { width: 100%; padding: 12px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 8px; background-color: var(--brand-dark); background-image: url('Register/Eejo_E.png'); background-position: center 42%; background-size: cover; color: #fff; font-size: 16px; font-weight: 700; text-shadow: 0 1px 3px #000, 0 0 8px #000; cursor: pointer; margin-top: 6px; }
     button:hover { background-color: var(--brand-dark); filter: brightness(1.08); }
     button:disabled { background-color: var(--brand-dark); color: #e2e8f0; cursor: not-allowed; filter: brightness(0.82); }
     #submitBtn { background: var(--primary); text-shadow: none; }
@@ -129,14 +129,17 @@
   </div>
   <div class="container">
     <div class="header">
-      <img id="permanentBanner" class="banner" src="Regiser/Eejo.png" alt="Eejo banner" />
+      <img id="permanentBanner" class="banner" src="Register/Eejo_E.png" alt="Eejo banner" />
       <div class="header-content">
         <h1 id="meetName">Swim Meet Registration</h1>
         <p id="eventAddress" class="meet-address meta-line" hidden></p>
         <p id="locationLinkContainer" class="meta-line" hidden><a id="locationLink" target="_blank" rel="noopener noreferrer">View event location</a></p>
         <p id="registrationDeadline" class="meta-line"></p>
       </div>
-      <img id="banner" class="banner" alt="Swim meet banner" hidden />
+      <img id="banner" class="banner"  alt="Swim meet banner" src="Register/HSC-26.png" />     
+
+      
+      
     </div>
     <form id="regForm" novalidate>
       <fieldset id="registrationFields" disabled>
@@ -160,7 +163,7 @@
         <div id="submitProgress" class="submit-progress" role="dialog" aria-modal="true" aria-labelledby="submitProgressText" hidden>
           <div class="progress-card">
             <div class="progress-art">
-              <img class="progress-logo" src="Regiser/Eejo_E.png" alt="Eejo swimming logo" />
+              <img class="progress-logo" src="Register/Eejo_E.png" alt="Eejo swimming logo" />
               <span class="timer-hand" aria-hidden="true"></span>
               <span class="timer-hub" aria-hidden="true"></span>
             </div>
@@ -447,7 +450,7 @@
 
     async function loadConfiguration() {
       if (!eventId || !eventId.trim()) throw new Error('Missing EVN URL parameter.');
-      const response = await fetch('Regiser/Events.json');
+      const response = await fetch('Register/Events.json');
       if (!response.ok) throw new Error('Could not load event configuration.');
       const configurations = await response.json();
       if (!configurations || !Object.prototype.hasOwnProperty.call(configurations, eventId)) throw new Error('No configuration found for this EVN.');
@@ -695,7 +698,7 @@
       try {
         const { payload, result, meetName, eventAddress } = submittedCardData;
         const orderedEvents = [...payload.events].sort((a, b) => getEventSequence(a) - getEventSequence(b));
-        const logoUrl = new URL('Regiser/Eejo.png', document.baseURI).href;
+        const logoUrl = new URL('Register/Eejo_E.png', document.baseURI).href;
         const photoDataUrl = payload.photo ? `data:${payload.photo.mimeType};base64,${payload.photo.base64}` : null;
         const [logo, eventBanner, qrCode, photoImage, ...strokeIcons] = await Promise.all([
           loadCardImage(logoUrl),
