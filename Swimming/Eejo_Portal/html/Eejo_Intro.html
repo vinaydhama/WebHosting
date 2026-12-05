@@ -61,17 +61,27 @@
     .section-title { font-size: 15px; font-weight: 700; color: var(--primary); margin: 8px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
     .registration-note { margin: 14px 0 4px; color: var(--muted); font-size: 13px; line-height: 1.5; }
     .submit-progress { display: flex; align-items: center; gap: 12px; margin: 14px 0; padding: 12px; border: 1px solid #bae6fd; border-radius: 10px; background: #f0f9ff; color: var(--primary-dark); }
+    .submit-progress.complete { border-color: #86efac; background: var(--success-bg); color: var(--success-text); }
     .submit-progress[hidden], #downloadCardBtn[hidden] { display: none !important; }
     .progress-logo { width: 48px; height: 42px; object-fit: contain; background: var(--brand-dark); animation: eejo-spin 2s linear infinite; }
     .progress-copy { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; }
     .progress-track { height: 6px; margin-top: 7px; overflow: hidden; border-radius: 999px; background: #cbd5e1; }
     .progress-track span { display: block; width: 38%; height: 100%; border-radius: inherit; background: var(--primary); animation: progress-slide 1.2s ease-in-out infinite; }
+    .submit-progress.complete .progress-logo, .submit-progress.complete .progress-track { display: none; }
     @keyframes eejo-spin { to { transform: rotate(360deg); } }
     @keyframes progress-slide { from { transform: translateX(-110%); } to { transform: translateX(280%); } }
     @media (prefers-reduced-motion: reduce) { .progress-logo, .progress-track span { animation-duration: 4s; } }
-    button { width: 100%; padding: 12px; border: none; border-radius: 8px; background: var(--primary); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 6px; }
-    button:hover { background: var(--primary-dark); }
-    button:disabled { background: #94a3b8; cursor: not-allowed; }
+    button { width: 100%; padding: 12px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 8px; background-color: var(--brand-dark); background-image: url('Regiser/Eejo.png'); background-position: center 42%; background-size: cover; color: #fff; font-size: 16px; font-weight: 700; text-shadow: 0 1px 3px #000, 0 0 8px #000; cursor: pointer; margin-top: 6px; }
+    button:hover { background-color: var(--brand-dark); filter: brightness(1.08); }
+    button:disabled { background-color: var(--brand-dark); color: #e2e8f0; cursor: not-allowed; filter: brightness(0.82); }
+    #submitBtn { background: var(--primary); text-shadow: none; }
+    #submitBtn:hover { background: var(--primary-dark); filter: none; }
+    #submitBtn:disabled { background: #94a3b8; color: #fff; filter: none; }
+    #downloadCardBtn { background: var(--primary); text-shadow: none; }
+    #downloadCardBtn:hover { background: var(--primary-dark); filter: none; }
+    #downloadCardBtn:disabled { background: #94a3b8; color: #fff; filter: none; }
+    #downloadCardBtn { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 84px; padding: 12px 20px; }
+    #downloadCardBtn .download-icon { width: 48px; height: 48px; flex: 0 0 48px; }
     .status { margin-top: 16px; padding: 12px; border-radius: 8px; font-size: 14px; display: none; }
     .status.success { display: block; background: var(--success-bg); color: var(--success-text); }
     .status.error { display: block; background: var(--error-bg); color: var(--error-text); }
@@ -84,7 +94,7 @@
 <body>
   <div class="container">
     <div class="header">
-      <img id="permanentBanner" class="banner" src="Regiser/Eejo.jpg" alt="Eejo banner" />
+      <img id="permanentBanner" class="banner" src="Regiser/Eejo.png" alt="Eejo banner" />
       <div class="header-content">
         <h1 id="meetName">Swim Meet Registration</h1>
         <p id="eventAddress" class="meet-address meta-line" hidden></p>
@@ -109,9 +119,9 @@
         </section>
         <p class="registration-note">Register or update your events. Repeat submissions automatically update your latest entry.</p>
         <div id="submitProgress" class="submit-progress" role="status" aria-live="polite" hidden>
-          <img class="progress-logo" src="Regiser/Eejo.jpg" alt="" />
+          <img class="progress-logo" src="Regiser/Eejo.png" alt="" />
           <div class="progress-copy">
-            <div>Get ready, your registration is in progress...</div>
+            <div id="submitProgressText">Get ready, your registration is in progress...</div>
             <div class="progress-track" aria-hidden="true"><span></span></div>
           </div>
         </div>
@@ -122,7 +132,13 @@
         <span class="manager-qr-copy"><strong>Eejo Manager</strong><span>Scan to open the Eejo portal</span></span>
       </a>
       <div id="statusMsg" class="status" role="status" aria-live="polite"></div>
-      <button type="button" id="downloadCardBtn" hidden>Download Swimmer ID Card</button>
+      <button type="button" id="downloadCardBtn" hidden>
+        <svg class="download-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M24 5v25m-10-10 10 10 10-10"></path>
+          <path d="M8 31v9h32v-9"></path>
+        </svg>
+        <span>Download Swimmer ID Card</span>
+      </button>
     </form>
   </div>
 
@@ -540,11 +556,11 @@
     async function downloadSwimmerCard() {
       if (!submittedCardData) return;
       downloadCardBtn.disabled = true;
-      downloadCardBtn.textContent = 'Preparing ID Card...';
+      downloadCardBtn.querySelector('span').textContent = 'Preparing ID Card...';
       try {
         const { payload, result, meetName, eventAddress } = submittedCardData;
         const orderedEvents = [...payload.events].sort((a, b) => getEventSequence(a) - getEventSequence(b));
-        const logoUrl = new URL('Regiser/Eejo.jpg', document.baseURI).href;
+        const logoUrl = new URL('Regiser/Eejo.png', document.baseURI).href;
         const [logo, eventBanner, qrCode, ...strokeIcons] = await Promise.all([
           loadCardImage(logoUrl),
           meetBannerUrl && new URL(meetBannerUrl).origin === location.origin ? loadCardImage(meetBannerUrl) : Promise.resolve(null),
@@ -675,7 +691,7 @@
         showError(`Could not download ID card: ${error.message}`);
       } finally {
         downloadCardBtn.disabled = false;
-        downloadCardBtn.textContent = 'Download Swimmer ID Card';
+        downloadCardBtn.querySelector('span').textContent = 'Download Swimmer ID Card';
       }
     }
 
@@ -784,6 +800,8 @@
       submitBtn.disabled = true;
       submitBtn.textContent = 'Submitting...';
       downloadCardBtn.hidden = true;
+      submitProgress.classList.remove('complete');
+      document.getElementById('submitProgressText').textContent = 'Get ready, your registration is in progress...';
       submitProgress.hidden = false;
       statusMsg.className = 'status';
       const selectedEvents = eventSelects.map(sel => sel.value);
@@ -818,15 +836,17 @@
           eventAddress: document.getElementById('eventAddress').textContent,
           groupNames
         };
-        statusMsg.textContent = result.message || 'Registration saved successfully!';
-        statusMsg.className = 'status success';
+        statusMsg.textContent = '';
+        statusMsg.className = 'status';
+        document.getElementById('submitProgressText').textContent = result.message || 'Registration saved successfully!';
+        submitProgress.classList.add('complete');
         downloadCardBtn.hidden = false;
         form.reset();
         updateEligibleEvents();
       } catch (err) {
         showError('Error: ' + err.message);
       } finally {
-        submitProgress.hidden = true;
+        if (!submittedCardData || statusMsg.classList.contains('error')) submitProgress.hidden = true;
         submitBtn.disabled = false;
         submitBtn.textContent = 'Register Swimmer';
       }
