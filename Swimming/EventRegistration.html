@@ -39,6 +39,7 @@
     @media (max-width: 540px) { .grid { grid-template-columns: 1fr; } }
     .field { margin-bottom: 14px; }
     .field.full { grid-column: 1 / -1; }
+    .field-hint { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
     label { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
     .field-icon { width: 16px; height: 16px; flex: 0 0 16px; color: var(--primary); }
     input, select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; color: var(--text); }
@@ -70,6 +71,17 @@
     .timer-hub { position: absolute; z-index: 2; left: 79.5%; top: 53%; width: 16px; height: 16px; border: 3px solid #16a6c5; border-radius: 50%; background: #101820; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8); transform: translate(-50%, -50%); }
     .submit-progress.complete .timer-hand { display: none; }
     .progress-copy { min-width: 0; color: #fff; font-size: 15px; font-weight: 700; line-height: 1.5; }
+    .progress-steps { display: grid; gap: 8px; margin-top: 16px; text-align: left; }
+    .progress-step { display: flex; align-items: center; gap: 9px; color: #cbd5e1; font-size: 13px; }
+    .progress-step::before { display: grid; width: 18px; height: 18px; flex: 0 0 18px; place-items: center; border: 2px solid #64748b; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 700; content: ''; }
+    .progress-step.in-progress { color: #fff; }
+    .progress-step.in-progress::before { border-color: #22d3ee; border-right-color: transparent; animation: step-spin 0.8s linear infinite; }
+    .progress-step.complete { color: #bbf7d0; }
+    .progress-step.complete::before { border-color: #22c55e; background: #16a34a; content: '✓'; animation: none; }
+    .progress-step.skipped { color: #94a3b8; }
+    .progress-step.skipped::before { border-style: dashed; content: '–'; }
+    .progress-step.failed { color: #fecaca; }
+    .progress-step.failed::before { border-color: #ef4444; background: #b91c1c; content: '!'; }
     .progress-track { height: 7px; margin: 14px 0 0; overflow: hidden; border-radius: 999px; background: var(--brand-dark); box-shadow: inset 0 0 0 1px rgba(22, 166, 197, 0.55); }
     .progress-track span { display: block; width: 38%; height: 100%; border-radius: inherit; background: #16a6c5; box-shadow: 0 0 8px rgba(22, 166, 197, 0.8); animation: progress-slide 1.2s ease-in-out infinite; }
     .submit-progress.complete .progress-track { display: none; }
@@ -77,6 +89,7 @@
     .submit-progress.complete .progress-success-icon { display: block; }
     #downloadCardBtn { width: 100%; }
     @keyframes timer-sweep { from { transform: rotate(-80deg); } to { transform: rotate(280deg); } }
+    @keyframes step-spin { to { transform: rotate(360deg); } }
     @keyframes progress-slide { from { transform: translateX(-110%); } to { transform: translateX(280%); } }
     @media (prefers-reduced-motion: reduce) { .timer-hand, .progress-track span { animation-duration: 4s; } }
     button { width: 100%; padding: 12px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 8px; background-color: var(--brand-dark); background-image: url('Regiser/Eejo.png'); background-position: center 42%; background-size: cover; color: #fff; font-size: 16px; font-weight: 700; text-shadow: 0 1px 3px #000, 0 0 8px #000; cursor: pointer; margin-top: 6px; }
@@ -118,10 +131,10 @@
           <div class="field"><label for="gender">Gender *</label><select id="gender" required><option value="">Select Gender</option><option value="Male">Male</option><option value="Female">Female</option></select></div>
           <div class="field"><label for="mobile">Mobile Number *</label><input type="tel" id="mobile" required pattern="[0-9]{10,15}" placeholder="10-digit mobile number" /></div>
           <div class="field"><label for="email">Email *</label><input type="email" id="email" required placeholder="swimmer@example.com" /></div>
-          <div class="field"><label for="school">School Name</label><input type="text" id="school" placeholder="Enter school name (optional)" /></div>
-          <div class="field"><label for="clubName">Club Name</label><input type="text" id="clubName" placeholder="Enter club name (optional)" /></div>
-          <div class="field"><label for="photoInput">Swimmer Photo</label><input type="file" id="photoInput" accept="image/*" /></div>
-          <div class="field"><label for="idProofInput">ID Proof</label><input type="file" id="idProofInput" accept="image/*,.pdf,application/pdf" /></div>
+          <div class="field"><label for="school">School Name *</label><input type="text" id="school" required placeholder="Enter school name" /></div>
+          <div class="field"><label for="clubName">Club Name *</label><input type="text" id="clubName" required placeholder="Enter club name" /></div>
+          <div class="field"><label for="photoInput">Swimmer Photo</label><input type="file" id="photoInput" accept="image/*" /><p class="field-hint">Maximum file size: 2 MB</p></div>
+          <div class="field"><label for="idProofInput">ID Proof</label><input type="file" id="idProofInput" accept="image/*,.pdf,application/pdf" /><p class="field-hint">Maximum file size: 5 MB</p></div>
           <div class="field"><label for="dob">Date of Birth *</label><input type="date" id="dob" required /><div id="ageGroupBadge" class="age-badge" style="display:none;"></div></div>
         </div>
         <section id="eventSection" class="event-section" aria-labelledby="eventTitle">
@@ -141,6 +154,11 @@
               <circle cx="24" cy="24" r="20"></circle><path d="m14 24 7 7 14-15"></path>
             </svg>
             <div class="progress-copy" id="submitProgressText">Get ready, your registration is in progress...</div>
+            <div class="progress-steps" aria-live="polite" aria-atomic="false">
+              <div id="detailsProgressStep" class="progress-step">Registration details added</div>
+              <div id="photoProgressStep" class="progress-step">Profile photo waiting</div>
+              <div id="idProofProgressStep" class="progress-step">ID upload waiting</div>
+            </div>
             <div class="progress-track" aria-hidden="true"><span></span></div>
             <button type="button" id="downloadCardBtn" hidden>
               <svg class="download-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -285,12 +303,32 @@
       statusMsg.className = 'status error';
     }
 
-    function readFileAsBase64(file) {
+    function setProgressStep(stepId, state, message) {
+      const step = document.getElementById(stepId);
+      step.className = `progress-step ${state}`;
+      step.textContent = message;
+    }
+
+    const uploadSizeLimits = { photo: 2 * 1024 * 1024, idProof: 5 * 1024 * 1024 };
+
+    function uploadSizeError(file, maxBytes, documentLabel) {
+      return file && file.size > maxBytes
+        ? `${documentLabel} must be ${maxBytes / (1024 * 1024)} MB or smaller. Please choose a smaller file.`
+        : null;
+    }
+
+    function validateUploadSizes() {
+      const photoFile = document.getElementById('photoInput').files[0];
+      const idProofFile = document.getElementById('idProofInput').files[0];
+      return uploadSizeError(photoFile, uploadSizeLimits.photo, 'Swimmer photo') ||
+        uploadSizeError(idProofFile, uploadSizeLimits.idProof, 'ID proof');
+    }
+
+    function readFileAsBase64(file, maxFileSize) {
       return new Promise((resolve, reject) => {
         if (!file) return resolve(null);
-        const maxFileSize = 5 * 1024 * 1024;
         if (file.size > maxFileSize) {
-          return reject(new Error(`${file.name} is larger than 5 MB. Please choose a smaller file.`));
+          return reject(new Error(uploadSizeError(file, maxFileSize, file.name)));
         }
         const reader = new FileReader();
         reader.onload = () => {
@@ -302,6 +340,18 @@
         reader.onerror = () => reject(reader.error || new Error(`Could not read ${file.name}.`));
         reader.readAsDataURL(file);
       });
+    }
+
+    function buildUploadFileName(swimmerName, dob, documentType, originalFileName) {
+      const safeSwimmerName = String(swimmerName || 'Swimmer')
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .replace(/[^a-z0-9_-]+/gi, '_')
+        .replace(/^_+|_+$/g, '') || 'Swimmer';
+      const safeDob = String(dob || 'UnknownDOB').replace(/[^a-z0-9-]/gi, '');
+      const extension = String(originalFileName || '').match(/\.[^.]+$/)?.[0] || '';
+      return `${safeSwimmerName}_${safeDob}_${documentType}${extension}`;
     }
 
     function validateRequiredFields() {
@@ -329,6 +379,12 @@
 
     fields.addEventListener('input', validateRequiredFields);
     fields.addEventListener('change', validateRequiredFields);
+    ['photoInput', 'idProofInput'].forEach(inputId => {
+      document.getElementById(inputId).addEventListener('change', () => {
+        const sizeError = validateUploadSizes();
+        if (sizeError) showError(sizeError);
+      });
+    });
 
     // A date-only deadline includes the whole day in the visitor's local time zone.
     function parseDeadline(value) {
@@ -868,11 +924,19 @@
         validation.firstInvalid?.focus();
         return;
       }
+      const uploadError = validateUploadSizes();
+      if (uploadError) {
+        showError(uploadError);
+        return;
+      }
       submitBtn.disabled = true;
       submitBtn.textContent = 'Submitting...';
       downloadCardBtn.hidden = true;
       submitProgress.classList.remove('complete');
       document.getElementById('submitProgressText').textContent = 'Get ready, your registration is in progress...';
+      setProgressStep('detailsProgressStep', 'in-progress', 'Adding registration details...');
+      setProgressStep('photoProgressStep', 'pending', 'Profile photo waiting');
+      setProgressStep('idProofProgressStep', 'pending', 'ID upload waiting');
       submitProgress.hidden = false;
       statusMsg.className = 'status';
       const selectedEvents = eventSelects.map(sel => sel.value);
@@ -892,12 +956,21 @@
       };
       selectedEvents.forEach((value, index) => { payload[`event${index + 1}`] = value; });
       try {
+        const photoFile = document.getElementById('photoInput').files[0];
+        const idProofFile = document.getElementById('idProofInput').files[0];
+        setProgressStep('detailsProgressStep', 'complete', 'Registration details added');
+        setProgressStep('photoProgressStep', photoFile ? 'in-progress' : 'skipped', photoFile ? 'Preparing profile photo...' : 'No profile photo selected');
+        setProgressStep('idProofProgressStep', idProofFile ? 'in-progress' : 'skipped', idProofFile ? 'Preparing ID upload...' : 'No ID proof selected');
         const [photo, idProof] = await Promise.all([
-          readFileAsBase64(document.getElementById('photoInput').files[0]),
-          readFileAsBase64(document.getElementById('idProofInput').files[0])
+          readFileAsBase64(photoFile, uploadSizeLimits.photo),
+          readFileAsBase64(idProofFile, uploadSizeLimits.idProof)
         ]);
+        if (photo) photo.fileName = buildUploadFileName(payload.name, payload.dob, 'Profile', photo.fileName);
+        if (idProof) idProof.fileName = buildUploadFileName(payload.name, payload.dob, 'ID', idProof.fileName);
         payload.photo = photo;
         payload.idProof = idProof;
+        setProgressStep('photoProgressStep', photo ? 'in-progress' : 'skipped', photo ? 'Profile photo upload in progress...' : 'No profile photo selected');
+        setProgressStep('idProofProgressStep', idProof ? 'in-progress' : 'skipped', idProof ? 'ID upload in progress...' : 'No ID proof selected');
         await new Promise(resolve => requestAnimationFrame(resolve));
         const debugPayload = {
           ...payload,
@@ -911,6 +984,9 @@
         if (!response.ok) throw new Error('Submission request failed.');
         const result = await response.json();
         if (!result.success) throw new Error(result.message || 'Submission failed.');
+        setProgressStep('detailsProgressStep', 'complete', 'Registration details added');
+        setProgressStep('photoProgressStep', photo ? 'complete' : 'skipped', photo ? 'Profile photo uploaded' : 'No profile photo selected');
+        setProgressStep('idProofProgressStep', idProof ? 'complete' : 'skipped', idProof ? 'ID proof uploaded' : 'No ID proof selected');
         const groupNames = configuredGroups
           ? configuredGroups.filter(group => payload.dob >= group.from && payload.dob <= group.to).map(group => group.name)
           : [...new Set(eventRules.filter(rule => Number(payload.dob.slice(0, 4)) >= rule.minYear && Number(payload.dob.slice(0, 4)) <= rule.maxYear).map(rule => rule.ageGroup))];
