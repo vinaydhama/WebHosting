@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Swim Meet Registration</title>
+  <style>
+    :root {
+      --primary: #006699;
+      --primary-dark: #004d73;
+      --bg: #f0f7fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --success-bg: #dcfce7;
+      --success-text: #166534;
+      --error-bg: #fee2e2;
+      --error-text: #991b1b;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+    body { margin: 0; padding: 24px 16px; background: var(--bg); color: var(--text); }
+    .container { max-width: 620px; margin: 0 auto; background: var(--card); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 102, 153, 0.12); overflow: hidden; }
+    .banner { display: block; width: 100%; max-height: 260px; object-fit: cover; }
+    .banner[hidden] { display: none; }
+    .header { background: var(--primary); color: #fff; padding: 24px; text-align: center; }
+    .header h1 { margin: 0 0 6px; font-size: 24px; }
+    .header p { margin: 6px 0 0; font-size: 14px; }
+    .header a { color: #fff; }
+    form { padding: 24px; }
+    fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 540px) { .grid { grid-template-columns: 1fr; } }
+    .field { margin-bottom: 14px; }
+    .field.full { grid-column: 1 / -1; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    input, select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; color: var(--text); }
+    input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0, 102, 153, 0.15); }
+    select option:disabled { color: #94a3b8; background: #f1f5f9; }
+    .age-badge { display: inline-block; margin-top: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #e0f2fe; color: var(--primary-dark); }
+    .section-title { font-size: 15px; font-weight: 700; color: var(--primary); margin: 8px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+    button { width: 100%; padding: 12px; border: none; border-radius: 8px; background: var(--primary); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 6px; }
+    button:hover { background: var(--primary-dark); }
+    button:disabled { background: #94a3b8; cursor: not-allowed; }
+    .status { margin-top: 16px; padding: 12px; border-radius: 8px; font-size: 14px; display: none; }
+    .status.success { display: block; background: var(--success-bg); color: var(--success-text); }
+    .status.error { display: block; background: var(--error-bg); color: var(--error-text); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <img id="permanentBanner" class="banner" src="Regiser/Eejo.jpg" alt="Eejo banner" />
+    <img id="banner" class="banner" alt="Swim meet banner" hidden />
+    <div class="header">
+      <h1>Swim Meet Registration</h1>
+      <p>Register or update your events. Repeat submissions automatically update your latest entry.</p>
+      <p id="registrationDeadline"></p>
+      <p id="registrationLinkContainer" hidden><a id="registrationLink" target="_blank" rel="noopener noreferrer">Registration link</a></p>
+    </div>
+    <form id="regForm">
+      <fieldset id="registrationFields" disabled>
+        <div class="grid">
+          <div class="field full"><label for="name">Swimmer Name *</label><input type="text" id="name" required placeholder="e.g., Aarav Sharma" /></div>
+          <div class="field"><label for="gender">Gender *</label><select id="gender" required><option value="">Select Gender</option><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select></div>
+          <div class="field"><label for="mobile">Mobile Number *</label><input type="tel" id="mobile" required pattern="[0-9]{10,15}" placeholder="10-digit mobile number" /></div>
+          <div class="field"><label for="email">Email *</label><input type="email" id="email" required placeholder="swimmer@example.com" /></div>
+          <div class="field"><label for="dob">Date of Birth *</label><input type="date" id="dob" required /><div id="ageGroupBadge" class="age-badge" style="display:none;"></div></div>
+        </div>
+        <div id="eventTitle" class="section-title">Select Events</div>
+        <div id="eventFields" class="grid"></div>
+        <button type="submit" id="submitBtn">Register Swimmer</button>
+      </fieldset>
+      <div id="statusMsg" class="status" role="status" aria-live="polite"></div>
+    </form>
+  </div>
+
+  <script>
+    let appsScriptUrl;
+    let eventRules = [
+      { ageGroup: 'G01', minYear: 2013, maxYear: 2014, eventName: '25 FS', description: '25m Freestyle' },
+      { ageGroup: 'G01', minYear: 2013, maxYear: 2014, eventName: '25 Fly', description: '25m Butterfly' },
+      { ageGroup: 'G01', minYear: 2013, maxYear: 2014, eventName: '25 Back', description: '25m Backstroke' },
+      { ageGroup: 'G02', minYear: 2015, maxYear: 2016, eventName: '50 FS', description: '50m Freestyle' },
+      { ageGroup: 'G02', minYear: 2015, maxYear: 2016, eventName: '50 Fly', description: '50m Butterfly' },
+      { ageGroup: 'G02', minYear: 2015, maxYear: 2016, eventName: '50 Back', description: '50m Backstroke' }
+    ];
+    const dobInput = document.getElementById('dob');
+    const genderInput = document.getElementById('gender');
+    const ageBadge = document.getElementById('ageGroupBadge');
+    const form = document.getElementById('regForm');
+    const fields = document.getElementById('registrationFields');
+    const submitBtn = document.getElementById('submitBtn');
+    const statusMsg = document.getElementById('statusMsg');
+    const eventFields = document.getElementById('eventFields');
+    const eventSelects = [];
+    const eventId = new URLSearchParams(location.search).get('EVN');
+    let deadline;
+    let hasConfiguredEventRules = false;
+    let configuredGroups = null;
+    let configuredEvents = null;
+
+    function showError(message) {
+      statusMsg.textContent = message;
+      statusMsg.className = 'status error';
+    }
+
+    // A date-only deadline includes the whole day in the visitor's local time zone.
+    function parseDeadline(value) {
+      if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+      const [year, month, day] = value.split('-').map(Number);
+      const date = new Date(year, month - 1, day);
+      if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+      date.setHours(23, 59, 59, 999);
+      return date;
+    }
+
+    function safeHttpUrl(value) {
+      if (typeof value !== 'string' || !value.trim()) return null;
+      try {
+        const url = new URL(value, document.baseURI);
+        return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
+      } catch (_) { return null; }
+    }
+
+    function createEventSelectors(count) {
+      document.getElementById('eventTitle').textContent = `Select Up to ${count} Event${count === 1 ? '' : 's'}`;
+      for (let i = 1; i <= count; i++) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'field';
+        const label = document.createElement('label');
+        label.htmlFor = `event${i}`;
+        label.textContent = `Event ${i}${i === 1 ? ' *' : ''}`;
+        const select = document.createElement('select');
+        select.id = `event${i}`;
+        select.required = i === 1;
+        select.disabled = true;
+        select.add(new Option(configuredGroups ? 'Enter DOB and gender first' : 'Enter DOB first', ''));
+        select.addEventListener('change', syncMutuallyExclusiveOptions);
+        wrapper.append(label, select);
+        eventFields.appendChild(wrapper);
+        eventSelects.push(select);
+      }
+    }
+
+    async function loadConfiguration() {
+      if (!eventId || !eventId.trim()) throw new Error('Missing EVN URL parameter.');
+      const response = await fetch('Regiser/Events.json');
+      if (!response.ok) throw new Error('Could not load event configuration.');
+      const configurations = await response.json();
+      if (!configurations || !Object.prototype.hasOwnProperty.call(configurations, eventId)) throw new Error('No configuration found for this EVN.');
+      const config = configurations[eventId];
+      if (!config || typeof config !== 'object') throw new Error('Invalid event configuration.');
+      try {
+        const url = new URL(config.registrationLink);
+        if (!['http:', 'https:'].includes(url.protocol)) throw new Error();
+        appsScriptUrl = url.href;
+      } catch (_) {
+        throw new Error('Set a valid HTTP(S) Apps Script URL in registrationLink.');
+      }
+      deadline = parseDeadline(config.registrationEndDate);
+      if (!deadline) throw new Error('Invalid registration end date; use YYYY-MM-DD.');
+      if (!Number.isInteger(config.eventsPerSwimmer) || config.eventsPerSwimmer < 1 || config.eventsPerSwimmer > 50) throw new Error('Events per swimmer must be an integer from 1 to 50.');
+      const hasGroupData = Object.prototype.hasOwnProperty.call(config, 'GroupDetails') || Object.prototype.hasOwnProperty.call(config, 'EventList');
+      if (hasGroupData) {
+        if (!config.GroupDetails || typeof config.GroupDetails !== 'object' || Array.isArray(config.GroupDetails) ||
+            !Array.isArray(config.EventList) || !config.EventList.every(item => typeof item === 'string' && item.trim())) {
+          throw new Error('Invalid group details or event list in event configuration.');
+        }
+        configuredGroups = Object.entries(config.GroupDetails).map(([id, group]) => {
+          if (!group || typeof group.GroupName !== 'string' || !group.GroupName.trim() ||
+              !parseDeadline(group.FromDate) || !parseDeadline(group.ToDate) || group.FromDate > group.ToDate) {
+            throw new Error(`Invalid date range or name for group ${id}.`);
+          }
+          return { id, name: group.GroupName, from: group.FromDate, to: group.ToDate };
+        });
+        const groupIds = new Set(configuredGroups.map(group => group.id));
+        configuredEvents = [];
+        const seen = new Set();
+        config.EventList.forEach(eventName => {
+          // Event identifiers end in _<group>_<B|G>; unassigned relays cannot be matched.
+          const parts = eventName.split('_');
+          const gender = parts.pop();
+          const groupId = parts.pop();
+          if (!parts.join('_') || !groupIds.has(groupId) || !['B', 'G'].includes(gender)) {
+            console.warn('Skipping event with missing or unknown group/gender:', eventName);
+          } else if (!seen.has(eventName)) {
+            seen.add(eventName);
+            configuredEvents.push({ eventName, groupId, gender });
+          }
+        });
+        hasConfiguredEventRules = true;
+      } else if (Object.prototype.hasOwnProperty.call(config, 'eventRules')) {
+        if (!Array.isArray(config.eventRules) || config.eventRules.length === 0 || !config.eventRules.every(rule =>
+          rule && typeof rule.ageGroup === 'string' && rule.ageGroup.trim() &&
+          Number.isInteger(rule.minYear) && Number.isInteger(rule.maxYear) && rule.minYear <= rule.maxYear &&
+          typeof rule.eventName === 'string' && rule.eventName.trim() &&
+          (rule.description === undefined || typeof rule.description === 'string')
+        )) throw new Error('Invalid event rules in event configuration.');
+        eventRules = config.eventRules;
+        hasConfiguredEventRules = true;
+      }
+
+      document.getElementById('registrationDeadline').textContent = `Registration ends: ${config.registrationEndDate}`;
+      const bannerUrl = safeHttpUrl(config.BannerImagepath ?? config.bannerImagePath);
+      if (bannerUrl) {
+        const banner = document.getElementById('banner');
+        banner.src = bannerUrl;
+        banner.hidden = false;
+      }
+      document.getElementById('registrationLink').href = appsScriptUrl;
+      document.getElementById('registrationLinkContainer').hidden = false;
+      createEventSelectors(config.eventsPerSwimmer);
+      if (Date.now() > deadline.getTime()) throw new Error('Registration for this event has closed.');
+      fields.disabled = false;
+    }
+
+    async function loadEventRules() {
+      if (hasConfiguredEventRules) return;
+      try {
+        const response = await fetch(appsScriptUrl);
+        if (!response.ok) throw new Error('Rules request failed.');
+        const data = await response.json();
+        if (Array.isArray(data.rules) && data.rules.length > 0) {
+          eventRules = data.rules;
+          if (dobInput.value) updateEligibleEvents();
+        }
+      } catch (err) {
+        console.warn('Using default event rules (could not fetch from Sheet):', err);
+      }
+    }
+
+    function updateEligibleEvents() {
+      const dobVal = dobInput.value;
+      if (!dobVal) {
+        ageBadge.style.display = 'none';
+        eventSelects.forEach(sel => { sel.replaceChildren(new Option(configuredGroups ? 'Enter DOB and gender first' : 'Enter DOB first', '')); sel.disabled = true; });
+        return;
+      }
+      let matched;
+      let placeholder;
+      ageBadge.style.display = 'inline-block';
+      if (configuredGroups) {
+        const groups = configuredGroups.filter(group => dobVal >= group.from && dobVal <= group.to);
+        const gender = { Male: 'B', Female: 'G' }[genderInput.value];
+        const groupIds = new Set(groups.map(group => group.id));
+        matched = configuredEvents.filter(event => groupIds.has(event.groupId) && event.gender === gender);
+        ageBadge.textContent = groups.length ? `Age Group: ${groups.map(group => group.name).join(', ')}` : 'No eligible age group for this date of birth';
+        placeholder = !groups.length ? 'No eligible age group' : !genderInput.value ? 'Select gender first' : !gender ? 'No events configured for this gender' : 'No eligible events';
+      } else {
+        const birthYear = Number(dobVal.slice(0, 4));
+        matched = eventRules.filter(rule => birthYear >= rule.minYear && birthYear <= rule.maxYear);
+        ageBadge.textContent = matched.length ? `Age Group: ${matched[0].ageGroup} (${birthYear})` : `Birth Year ${birthYear}: No eligible age group`;
+        placeholder = `No events for ${birthYear}`;
+      }
+      eventSelects.forEach((sel, idx) => {
+        const previous = sel.value;
+        sel.replaceChildren(new Option(matched.length ? (idx === 0 ? 'Select Event 1' : 'None (Optional)') : placeholder, ''));
+        matched.forEach(item => sel.add(new Option(item.description ? `${item.eventName} (${item.description})` : item.eventName, item.eventName)));
+        if (matched.some(item => item.eventName === previous)) sel.value = previous;
+        sel.disabled = matched.length === 0;
+      });
+      syncMutuallyExclusiveOptions();
+    }
+
+    function syncMutuallyExclusiveOptions() {
+      const chosen = eventSelects.map(sel => sel.value);
+      eventSelects.forEach((sel, index) => {
+        const others = chosen.filter((value, i) => i !== index && value);
+        Array.from(sel.options).forEach(option => { if (option.value) option.disabled = others.includes(option.value); });
+      });
+    }
+
+    dobInput.addEventListener('change', updateEligibleEvents);
+  genderInput.addEventListener('change', updateEligibleEvents);
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!deadline || Date.now() > deadline.getTime()) {
+        fields.disabled = true;
+        showError('Registration for this event has closed.');
+        return;
+      }
+      if (!eventSelects[0] || !eventSelects[0].value) {
+        showError('Select an eligible event before registering.');
+        return;
+      }
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Submitting...';
+      statusMsg.className = 'status';
+      const selectedEvents = eventSelects.map(sel => sel.value);
+      const payload = {
+        EVN: eventId,
+        name: document.getElementById('name').value.trim(),
+        gender: document.getElementById('gender').value,
+        mobile: document.getElementById('mobile').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        dob: dobInput.value,
+        events: selectedEvents.filter(Boolean),
+        event1: selectedEvents[0] || '',
+        event2: selectedEvents[1] || '',
+        event3: selectedEvents[2] || ''
+      };
+      selectedEvents.forEach((value, index) => { payload[`event${index + 1}`] = value; });
+      try {
+        const response = await fetch(appsScriptUrl, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload)
+        });
+        if (!response.ok) throw new Error('Submission request failed.');
+        const result = await response.json();
+        if (!result.success) throw new Error(result.message || 'Submission failed.');
+        statusMsg.textContent = result.message || 'Registration saved successfully!';
+        statusMsg.className = 'status success';
+        form.reset();
+        updateEligibleEvents();
+      } catch (err) {
+        showError('Error: ' + err.message);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Register Swimmer';
+      }
+    });
+
+    loadConfiguration().then(loadEventRules).catch(err => showError(err.message || 'Could not load event configuration.'));
+  </script>
+</body>
+</html>
