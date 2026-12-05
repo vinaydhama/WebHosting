@@ -1,13 +1,16 @@
 {
     "HSC-26": {
-        "bannerImagePath": "",
-        "registrationLink": "https://script.google.com/macros/s/AKfycbwIQvL1LMGhK9TQOHXU4h5kf_57_Y8QIzs7lGtycBJV_XOdRgFQDMrIHW_4sOEd62DI/exec",
+        "MeetName":"Hassan Swimmers Club  Event 2026",
+        "bannerImagePath": "Regiser\\Eejo_E.png",
+        "LocationLink":"https://tinytechniques.com/Swimming/EventRegistration.html?EVN=HSC-26",
+        "EventAddress":" Swimmers Club Hassan ",
+        "registrationLink": "https://script.google.com/macros/s/AKfycbwIs0vKoAhLFoowZU3Oc347nOCfrESMjmSxw_z6OGLKMqbrQSLuX1GPGSSHn1TDek0E/exec",
         "registrationEndDate": "2099-12-31",
         "eventsPerSwimmer": 3,
         "EventList": [
             "100_IM_G01_B",
             "100_IM_G01_G",
-            "100_IM_G02_B",
+            "100_IM_G02_B", 
             "100_IM_G02_G",
             "100_IM_G03_B",
             "100_IM_G03_G",
