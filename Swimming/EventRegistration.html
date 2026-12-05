@@ -20,8 +20,14 @@
       --error-text: #991b1b;
     }
     * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
-    body { margin: 0; padding: 24px 16px; background: var(--bg); color: var(--text); }
-    .container { max-width: 620px; margin: 0 auto; background: var(--card); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 102, 153, 0.12); overflow: hidden; }
+    body { margin: 0; min-height: 100vh; padding: 24px 16px 180px; background: var(--bg); color: var(--text); }
+    .water-waves { position: fixed; z-index: 0; right: 0; bottom: 0; left: 0; height: 190px; overflow: hidden; pointer-events: none; }
+    .water-wave { position: absolute; bottom: -2px; left: -50%; width: 200%; height: 100%; }
+    .water-wave.wave-back { opacity: 0.34; animation: wave-drift 9s linear infinite alternate; }
+    .water-wave.wave-front { opacity: 0.3; animation: wave-drift 6s linear infinite alternate-reverse; }
+    @keyframes wave-drift { from { transform: translateX(-8%); } to { transform: translateX(8%); } }
+    @media (prefers-reduced-motion: reduce) { .water-wave { animation: none !important; } }
+    .container { position: relative; z-index: 1; max-width: 620px; margin: 0 auto; background: var(--card); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 102, 153, 0.12); overflow: hidden; }
     .banner { display: block; width: 100%; height: 76px; object-fit: contain; background: var(--brand-dark); }
     .banner[hidden] { display: none; }
     .header { display: grid; grid-template-columns: minmax(56px, 88px) minmax(0, 1fr) minmax(56px, 88px); align-items: center; gap: 12px; background: var(--brand-dark); color: #fff; padding: 14px 16px; text-align: center; }
@@ -113,6 +119,14 @@
   </style>
 </head>
 <body>
+  <div class="water-waves" aria-hidden="true">
+    <svg class="water-wave wave-back" viewBox="0 0 1440 190" preserveAspectRatio="none">
+      <path fill="#38bdf8" d="M0 74 C120 24 240 124 360 74 S600 24 720 74 960 124 1080 74 1320 24 1440 74 V190 H0Z"></path>
+    </svg>
+    <svg class="water-wave wave-front" viewBox="0 0 1440 190" preserveAspectRatio="none">
+      <path fill="#0284c7" d="M0 112 C120 162 240 62 360 112 S600 162 720 112 960 62 1080 112 1320 162 1440 112 V190 H0Z"></path>
+    </svg>
+  </div>
   <div class="container">
     <div class="header">
       <img id="permanentBanner" class="banner" src="Regiser/Eejo.png" alt="Eejo banner" />
