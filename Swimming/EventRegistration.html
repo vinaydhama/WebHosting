@@ -39,6 +39,9 @@
     .header .meta-line { display: flex; align-items: center; justify-content: center; gap: 7px; }
     .header .field-icon { color: currentColor; }
     .header a { display: inline-flex; align-items: center; gap: 7px; }
+    .header .invite-link { margin-top: 10px; padding: 8px 14px; border: 1px solid #7dd3fc; border-radius: 8px; background: var(--primary); font-size: 13px; font-weight: 600; text-decoration: none; }
+    .header .invite-link:hover { background: var(--primary-dark); }
+    .header .invite-link[hidden] { display: none; }
     form { padding: 24px; }
     fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -46,6 +49,9 @@
     .field { margin-bottom: 14px; }
     .field.full { grid-column: 1 / -1; }
     .field-hint { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+    .payment-status { margin: 6px 0 0; color: var(--primary-dark); font-size: 12px; line-height: 1.5; }
+    .cash-option { display: flex; align-items: center; gap: 9px; margin: 0 0 16px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: #f8fafc; cursor: pointer; }
+    .cash-option input { width: 18px; height: 18px; margin: 0; padding: 0; accent-color: var(--primary); }
     label { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
     .field-icon { width: 16px; height: 16px; flex: 0 0 16px; color: var(--primary); }
     input, select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; color: var(--text); }
@@ -110,8 +116,10 @@
     #downloadCardBtn { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 84px; padding: 12px 20px; }
     #downloadCardBtn .download-icon { width: 48px; height: 48px; flex: 0 0 48px; }
     .status { margin-top: 16px; padding: 12px; border-radius: 8px; font-size: 14px; display: none; }
+    .status.loading { display: block; margin: 0 0 16px; background: #e0f2fe; color: var(--primary-dark); }
     .status.success { display: block; background: var(--success-bg); color: var(--success-text); }
     .status.error { display: block; background: var(--error-bg); color: var(--error-text); }
+    #configurationStatus.error { margin: 0 0 16px; }
     .manager-qr { display: flex; align-items: center; gap: 12px; margin: 18px 0; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: #f8fafc; color: var(--text); text-decoration: none; }
     .manager-qr img { width: 76px; height: 76px; padding: 4px; background: #fff; border: 1px solid var(--border); border-radius: 6px; }
     .manager-qr-copy { display: grid; gap: 4px; font-size: 13px; }
@@ -135,6 +143,7 @@
         <p id="eventAddress" class="meet-address meta-line" hidden></p>
         <p id="locationLinkContainer" class="meta-line" hidden><a id="locationLink" target="_blank" rel="noopener noreferrer">View event location</a></p>
         <p id="registrationDeadline" class="meta-line"></p>
+        <a id="inviteLink" class="invite-link" target="_blank" rel="noopener noreferrer" hidden>View Invitation</a>
       </div>
       <img id="banner" class="banner"  alt="Swim meet banner" src="Register/HSC-26.png" />     
 
@@ -142,6 +151,8 @@
       
     </div>
     <form id="regForm" novalidate>
+      <div id="configurationStatus" class="status loading" role="status" aria-live="polite">Loading event details...</div>
+      <noscript><div class="status error">JavaScript is required to load the registration form.</div></noscript>
       <fieldset id="registrationFields" disabled>
         <div class="grid">
           <div class="field full"><label for="name">Swimmer Name *</label><input type="text" id="name" required placeholder="e.g., Tanvik" /></div>
@@ -159,6 +170,22 @@
           <div id="eventTitle" class="section-title">Select Events</div>
           <div id="eventFields" class="grid"></div>
         </section>
+        <section aria-labelledby="paymentTitle">
+          <div id="paymentTitle" class="section-title">Payment Confirmation</div>
+          <label class="cash-option" for="cashPayment"><input type="checkbox" id="cashPayment" /> Cash Payment</label>
+          <div class="grid">
+            <div class="field full">
+              <label id="paymentScreenshotLabel" for="paymentScreenshot">Payment Screenshot *</label>
+              <input type="file" id="paymentScreenshot" accept="image/*" required />
+              <p id="paymentScreenshotHint" class="field-hint">Required. Upload a clear UPI screenshot (maximum 5 MB). The transaction ID must be readable by OCR; enter any other missing details and check all values. OCR requires internet access and does not verify payment.</p>
+              <p id="paymentOcrStatus" class="payment-status" role="status" aria-live="polite"></p>
+            </div>
+            <div class="field"><label for="paymentAmount">Amount (INR) *</label><input type="number" id="paymentAmount" min="0.01" step="0.01" placeholder="e.g., 500.00" disabled /></div>
+            <div class="field"><label id="paymentTransactionLabel" for="paymentTransactionId">Transaction ID / UTR *</label><input type="text" id="paymentTransactionId" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{5,63}" placeholder="Review transaction ID" disabled /></div>
+            <div class="field"><label id="paymentReceiverLabel" for="paymentReceiverUpiId">Receiver's UPI ID *</label><input type="text" id="paymentReceiverUpiId" pattern="[A-Za-z0-9][A-Za-z0-9._\-]*@[A-Za-z0-9][A-Za-z0-9._\-]*" placeholder="receiver@bank" disabled /></div>
+            <div class="field"><label for="paymentDateTime">Payment Date and Time *</label><input type="text" id="paymentDateTime" placeholder="e.g., 19 Dec 2026, 10:30 AM" disabled /><p class="field-hint">Enter a complete date and time if either is missing.</p></div>
+          </div>
+        </section>
         <p class="registration-note">Register or update your events. Repeat submissions automatically update your latest entry.</p>
         <div id="submitProgress" class="submit-progress" role="dialog" aria-modal="true" aria-labelledby="submitProgressText" hidden>
           <div class="progress-card">
@@ -175,6 +202,7 @@
               <div id="detailsProgressStep" class="progress-step">Registration details added</div>
               <div id="photoProgressStep" class="progress-step">Profile photo waiting</div>
               <div id="idProofProgressStep" class="progress-step">ID upload waiting</div>
+              <div id="paymentProgressStep" class="progress-step">Payment screenshot waiting</div>
             </div>
             <div class="progress-track" aria-hidden="true"><span></span></div>
             <button type="button" id="downloadCardBtn" hidden>
@@ -195,6 +223,7 @@
     </form>
   </div>
 
+  <script src="payment-ocr.js"></script>
   <script>
     let appsScriptUrl;
     let eventRules = [
@@ -226,6 +255,101 @@
     let configuredEvents = null;
     let meetBannerUrl = null;
     let submittedCardData = null;
+    const cashPayment = document.getElementById('cashPayment');
+    const paymentScreenshot = document.getElementById('paymentScreenshot');
+    const paymentOcrStatus = document.getElementById('paymentOcrStatus');
+    const paymentInputs = {
+      amount: document.getElementById('paymentAmount'),
+      transactionId: document.getElementById('paymentTransactionId'),
+      receiverUpiId: document.getElementById('paymentReceiverUpiId'),
+      dateTime: document.getElementById('paymentDateTime')
+    };
+    let paymentOcrGeneration = 0;
+    let paymentOcrPending = false;
+    let paymentTransactionExtracted = false;
+
+    function updatePaymentMode() {
+      const cash = cashPayment.checked;
+      paymentOcrGeneration++;
+      paymentOcrPending = false;
+      paymentTransactionExtracted = false;
+      paymentScreenshot.value = '';
+      paymentScreenshot.required = !cash;
+      paymentScreenshot.closest('.field').classList.remove('invalid');
+      paymentScreenshot.removeAttribute('aria-invalid');
+      document.getElementById('paymentScreenshotLabel').textContent = cash ? 'Payment Screenshot (optional)' : 'Payment Screenshot *';
+      document.getElementById('paymentScreenshotHint').textContent = cash
+        ? 'Optional. Attach an image of the cash receipt (maximum 5 MB). Enter payment details manually; OCR is not required.'
+        : 'Required. Upload a clear UPI screenshot (maximum 5 MB). The transaction ID must be readable by OCR; enter any other missing details and check all values. OCR requires internet access and does not verify payment.';
+      document.getElementById('paymentReceiverLabel').textContent = cash ? 'Receiver *' : "Receiver's UPI ID *";
+      document.getElementById('paymentTransactionLabel').textContent = cash ? 'Transaction ID / UTR (not applicable)' : 'Transaction ID / UTR *';
+      paymentInputs.receiverUpiId.pattern = cash ? '.*\\S.*' : '[A-Za-z0-9][A-Za-z0-9._\\-]*@[A-Za-z0-9][A-Za-z0-9._\\-]*';
+      paymentInputs.receiverUpiId.placeholder = cash ? 'Name of person receiving cash' : 'receiver@bank';
+      Object.entries(paymentInputs).forEach(([key, input]) => {
+        input.value = '';
+        input.disabled = !cash || key === 'transactionId';
+        input.required = cash && key !== 'transactionId';
+        input.setCustomValidity('');
+        input.closest('.field').classList.remove('invalid');
+        input.removeAttribute('aria-invalid');
+      });
+      paymentOcrStatus.textContent = '';
+    }
+
+    cashPayment.addEventListener('change', updatePaymentMode);
+
+    paymentScreenshot.addEventListener('change', async () => {
+      const generation = ++paymentOcrGeneration;
+      const file = paymentScreenshot.files[0];
+      paymentOcrPending = false;
+      paymentTransactionExtracted = false;
+      if (cashPayment.checked) {
+        const sizeError = uploadSizeError(file, uploadSizeLimits.payment, 'Payment screenshot');
+        paymentOcrStatus.textContent = sizeError || (file && !file.type.startsWith('image/') ? 'Please choose an image file.' : '');
+        return;
+      }
+      Object.values(paymentInputs).forEach(input => { input.value = ''; input.required = Boolean(file); input.disabled = !file; });
+      paymentOcrStatus.textContent = '';
+      if (!file) return;
+      const sizeError = uploadSizeError(file, uploadSizeLimits.payment, 'Payment screenshot');
+      if (sizeError || !file.type.startsWith('image/')) {
+        paymentOcrStatus.textContent = sizeError || 'Please choose an image file.';
+        return;
+      }
+      paymentOcrPending = true;
+      paymentOcrStatus.textContent = 'Reading payment screenshot. This may take a moment…';
+      let timeoutId;
+      try {
+        const details = await Promise.race([
+          PaymentReceipt.recognize(file),
+          new Promise((_, reject) => { timeoutId = window.setTimeout(() => reject(new Error('OCR timed out')), 30000); })
+        ]);
+        if (generation !== paymentOcrGeneration) return;
+        paymentTransactionExtracted = Boolean(details.transactionId);
+        Object.entries(paymentInputs).forEach(([key, input]) => {
+          if (!input.value && details[key]) input.value = details[key];
+          if (key === 'dateTime') validatePaymentDateTime();
+          const valid = input.checkValidity();
+          input.closest('.field').classList.toggle('invalid', !valid);
+          input.setAttribute('aria-invalid', String(!valid));
+        });
+        const missing = Object.entries(paymentInputs).filter(([, input]) => !input.value.trim()).map(([key]) => ({
+          amount: 'amount', transactionId: 'transaction ID', receiverUpiId: 'receiver UPI ID', dateTime: 'payment date and time'
+        })[key]);
+        if (paymentInputs.dateTime.value && !/\d{1,2}:\d{2}/.test(paymentInputs.dateTime.value)) missing.push('payment time');
+        paymentOcrStatus.textContent = !paymentTransactionExtracted
+          ? 'Transaction ID could not be read. Upload a clearer payment screenshot with its transaction ID visible.'
+          : missing.length
+          ? `Could not detect ${missing.join(', ')}. Enter missing details manually and review all values.`
+          : 'Review and correct all extracted payment details before submitting.';
+      } catch (error) {
+        if (generation !== paymentOcrGeneration) return;
+        paymentOcrStatus.textContent = 'Could not read the transaction ID. Check your internet connection and upload a clear screenshot again.';
+      } finally {
+        window.clearTimeout(timeoutId);
+        if (generation === paymentOcrGeneration) paymentOcrPending = false;
+      }
+    });
 
     function getQrCodeUrl(size) {
       return `${qrServiceUrl}?size=${size}x${size}&format=png&data=${encodeURIComponent(eejoManagerUrl)}`;
@@ -326,7 +450,7 @@
       step.textContent = message;
     }
 
-    const uploadSizeLimits = { photo: 2 * 1024 * 1024, idProof: 5 * 1024 * 1024 };
+    const uploadSizeLimits = { photo: 2 * 1024 * 1024, idProof: 5 * 1024 * 1024, payment: 5 * 1024 * 1024 };
 
     function uploadSizeError(file, maxBytes, documentLabel) {
       return file && file.size > maxBytes
@@ -337,8 +461,11 @@
     function validateUploadSizes() {
       const photoFile = document.getElementById('photoInput').files[0];
       const idProofFile = document.getElementById('idProofInput').files[0];
+      const paymentFile = paymentScreenshot.files[0];
       return uploadSizeError(photoFile, uploadSizeLimits.photo, 'Swimmer photo') ||
-        uploadSizeError(idProofFile, uploadSizeLimits.idProof, 'ID proof');
+        uploadSizeError(idProofFile, uploadSizeLimits.idProof, 'ID proof') ||
+        uploadSizeError(paymentFile, uploadSizeLimits.payment, 'Payment screenshot') ||
+        (paymentFile && !paymentFile.type.startsWith('image/') ? 'Payment screenshot must be an image.' : null);
     }
 
     function readFileAsBase64(file, maxFileSize) {
@@ -371,7 +498,36 @@
       return `${safeSwimmerName}_${safeDob}_${documentType}${extension}`;
     }
 
+    function validatePaymentDateTime() {
+      const input = paymentInputs.dateTime;
+      if (input.disabled || !input.value.trim()) {
+        input.setCustomValidity('');
+        return;
+      }
+      const value = input.value.trim();
+      const months = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+      const month = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+      let year, monthNumber, day;
+      let match = value.match(/\b(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})\b/);
+      if (match) [, year, monthNumber, day] = match;
+      else if ((match = value.match(/\b(\d{1,2})[\/-](\d{1,2})[\/-](\d{4}|\d{2})\b/))) [, day, monthNumber, year] = match;
+      else if ((match = value.match(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?[\\s/-]+${month}(?:[\\s,/-]+|['’])(\\d{4}|\\d{2})\\b`, 'i')))) {
+        day = match[1]; monthNumber = months[match[2].slice(0, 3).toLowerCase()]; year = match[3];
+      } else if ((match = value.match(new RegExp(`\\b${month}\\s+(\\d{1,2})(?:st|nd|rd|th)?[,]?\\s+(\\d{4}|\\d{2})\\b`, 'i')))) {
+        monthNumber = months[match[1].slice(0, 3).toLowerCase()]; day = match[2]; year = match[3];
+      }
+      year = Number(year); monthNumber = Number(monthNumber); day = Number(day);
+      if (year > 0 && year < 100) year += 2000;
+      const date = new Date(year, monthNumber - 1, day);
+      const validDate = year >= 1900 && date.getFullYear() === year && date.getMonth() === monthNumber - 1 && date.getDate() === day;
+      const time = value.match(/\b(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?\b/i);
+      const validTime = time && Number(time[2]) < 60 && (!time[3] || Number(time[3]) < 60) &&
+        (time[4] ? Number(time[1]) >= 1 && Number(time[1]) <= 12 : Number(time[1]) <= 23);
+      input.setCustomValidity(validDate && validTime ? '' : 'Enter a valid payment date and time.');
+    }
+
     function validateRequiredFields() {
+      validatePaymentDateTime();
       const requiredControls = Array.from(fields.querySelectorAll('input[required], select[required]'));
       let firstInvalid = null;
       let isValid = true;
@@ -449,9 +605,14 @@
     }
 
     async function loadConfiguration() {
-      if (!eventId || !eventId.trim()) throw new Error('Missing EVN URL parameter.');
-      const response = await fetch('Register/Events.json');
-      if (!response.ok) throw new Error('Could not load event configuration.');
+      if (!eventId || !eventId.trim()) throw new Error('Missing event ID. Open the registration link provided by the event organizer (it must include ?EVN= followed by the event ID).');
+      let response;
+      try {
+        response = await fetch('Register/Events.json');
+      } catch (_) {
+        throw new Error('Could not load event configuration. Open this page through the website or a local web server, then check your connection and refresh.');
+      }
+      if (!response.ok) throw new Error('Could not load event configuration. Please check the event link and refresh the page.');
       const configurations = await response.json();
       if (!configurations || !Object.prototype.hasOwnProperty.call(configurations, eventId)) throw new Error('No configuration found for this EVN.');
       const config = configurations[eventId];
@@ -472,6 +633,12 @@
         locationLink.href = locationUrl;
         addFieldIcon(locationLink, 'location');
         document.getElementById('locationLinkContainer').hidden = false;
+      }
+      const inviteUrl = safeHttpUrl(config.InvitePath);
+      if (inviteUrl) {
+        const inviteLink = document.getElementById('inviteLink');
+        inviteLink.href = inviteUrl;
+        inviteLink.hidden = false;
       }
       try {
         const url = new URL(config.registrationLink);
@@ -935,6 +1102,15 @@
         showError('Registration for this event has closed.');
         return;
       }
+      if (paymentOcrPending) {
+        showError('Please wait for the payment screenshot to finish processing.');
+        return;
+      }
+      if (!cashPayment.checked && paymentScreenshot.files.length && !paymentTransactionExtracted) {
+        showError('The transaction ID must be read from the payment screenshot. Please upload a clearer screenshot and try again.');
+        paymentScreenshot.focus();
+        return;
+      }
       const validation = validateRequiredFields();
       if (!validation.isValid) {
         showError('Please complete all mandatory fields and correct any invalid entries.');
@@ -954,6 +1130,7 @@
       setProgressStep('detailsProgressStep', 'in-progress', 'Adding registration details...');
       setProgressStep('photoProgressStep', 'pending', 'Profile photo waiting');
       setProgressStep('idProofProgressStep', 'pending', 'ID upload waiting');
+      setProgressStep('paymentProgressStep', 'pending', 'Payment screenshot waiting');
       submitProgress.hidden = false;
       statusMsg.className = 'status';
       const selectedEvents = eventSelects.map(sel => sel.value);
@@ -975,24 +1152,53 @@
       try {
         const photoFile = document.getElementById('photoInput').files[0];
         const idProofFile = document.getElementById('idProofInput').files[0];
+        const paymentFile = paymentScreenshot.files[0];
+        const isCash = cashPayment.checked;
         setProgressStep('detailsProgressStep', 'complete', 'Registration details added');
         setProgressStep('photoProgressStep', photoFile ? 'in-progress' : 'skipped', photoFile ? 'Preparing profile photo...' : 'No profile photo selected');
         setProgressStep('idProofProgressStep', idProofFile ? 'in-progress' : 'skipped', idProofFile ? 'Preparing ID upload...' : 'No ID proof selected');
-        const [photo, idProof] = await Promise.all([
+        setProgressStep('paymentProgressStep', 'in-progress', paymentFile ? 'Preparing payment screenshot...' : 'Preparing cash payment details...');
+        const [photo, idProof, paymentImage] = await Promise.all([
           readFileAsBase64(photoFile, uploadSizeLimits.photo),
-          readFileAsBase64(idProofFile, uploadSizeLimits.idProof)
+          readFileAsBase64(idProofFile, uploadSizeLimits.idProof),
+          readFileAsBase64(paymentFile, uploadSizeLimits.payment)
         ]);
         if (photo) photo.fileName = buildUploadFileName(payload.name, payload.dob, 'Profile', photo.fileName);
         if (idProof) idProof.fileName = buildUploadFileName(payload.name, payload.dob, 'ID', idProof.fileName);
         payload.photo = photo;
         payload.idProof = idProof;
+        if (paymentImage) paymentImage.fileName = buildUploadFileName(payload.name, payload.dob, 'Payment', paymentImage.fileName);
+        const receiver = paymentInputs.receiverUpiId.value.trim();
+        payload.payment = {
+          method: isCash ? 'Cash' : 'UPI',
+          amount: paymentInputs.amount.value.trim(),
+          transactionId: isCash ? '' : paymentInputs.transactionId.value.trim(),
+          receiver: isCash ? receiver : '',
+          receiverUpiId: isCash ? '' : receiver,
+          dateTime: paymentInputs.dateTime.value.trim()
+        };
+        payload.paymentScreenshot = paymentImage;
+        payload.paymentMethod = payload.payment.method;
+        payload.paymentAmount = payload.payment.amount;
+        payload.paymentTransactionId = payload.payment.transactionId;
+        payload.paymentReceiver = payload.payment.receiver;
+        payload.paymentReceiverUpiId = payload.payment.receiverUpiId;
+        payload.paymentDateTime = payload.payment.dateTime;
         setProgressStep('photoProgressStep', photo ? 'in-progress' : 'skipped', photo ? 'Profile photo upload in progress...' : 'No profile photo selected');
         setProgressStep('idProofProgressStep', idProof ? 'in-progress' : 'skipped', idProof ? 'ID upload in progress...' : 'No ID proof selected');
+        setProgressStep('paymentProgressStep', 'in-progress', paymentImage ? 'Sending payment screenshot and details...' : 'Sending cash payment details...');
         await new Promise(resolve => requestAnimationFrame(resolve));
         const debugPayload = {
           ...payload,
+          payment: '[omitted from console]',
+          paymentAmount: '[omitted from console]',
+          paymentTransactionId: '[omitted from console]',
+          paymentReceiver: '[omitted from console]',
+          paymentReceiverUpiId: '[omitted from console]',
+          paymentDateTime: '[omitted from console]',
           photo: photo ? { fileName: photo.fileName, mimeType: photo.mimeType, base64: '[omitted from console]' } : null,
-          idProof: idProof ? { fileName: idProof.fileName, mimeType: idProof.mimeType, base64: '[omitted from console]' } : null
+          idProof: idProof ? { fileName: idProof.fileName, mimeType: idProof.mimeType, base64: '[omitted from console]' } : null,
+          paymentScreenshot: paymentImage ? { fileName: paymentImage.fileName, mimeType: paymentImage.mimeType, base64: '[omitted from console]' } : null
         };
         console.log('Final registration data sent (file contents omitted):', debugPayload);
         const response = await fetch(appsScriptUrl, {
@@ -1004,6 +1210,7 @@
         setProgressStep('detailsProgressStep', 'complete', 'Registration details added');
         setProgressStep('photoProgressStep', photo ? 'complete' : 'skipped', photo ? 'Profile photo uploaded' : 'No profile photo selected');
         setProgressStep('idProofProgressStep', idProof ? 'complete' : 'skipped', idProof ? 'ID proof uploaded' : 'No ID proof selected');
+        setProgressStep('paymentProgressStep', 'complete', paymentImage ? 'Payment screenshot and details sent' : 'Cash payment details sent');
         const groupNames = configuredGroups
           ? configuredGroups.filter(group => payload.dob >= group.from && payload.dob <= group.to).map(group => group.name)
           : [...new Set(eventRules.filter(rule => Number(payload.dob.slice(0, 4)) >= rule.minYear && Number(payload.dob.slice(0, 4)) <= rule.maxYear).map(rule => rule.ageGroup))];
@@ -1020,6 +1227,7 @@
         submitProgress.classList.add('complete');
         downloadCardBtn.hidden = false;
         form.reset();
+        updatePaymentMode();
         updateEligibleEvents();
       } catch (err) {
         showError('Error: ' + err.message);
@@ -1030,7 +1238,16 @@
       }
     });
 
-    loadConfiguration().then(loadEventRules).catch(err => showError(err.message || 'Could not load event configuration.'));
+    loadConfiguration().then(() => {
+      const configurationStatus = document.getElementById('configurationStatus');
+      configurationStatus.textContent = '';
+      configurationStatus.className = 'status';
+      return loadEventRules();
+    }).catch(err => {
+      const configurationStatus = document.getElementById('configurationStatus');
+      configurationStatus.textContent = err.message || 'Could not load event configuration. Please check your connection and refresh the page.';
+      configurationStatus.className = 'status error';
+    });
   </script>
 </body>
 </html>
