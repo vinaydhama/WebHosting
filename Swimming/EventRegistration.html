@@ -177,11 +177,11 @@
             <div class="field full">
               <label id="paymentScreenshotLabel" for="paymentScreenshot">Payment Screenshot *</label>
               <input type="file" id="paymentScreenshot" accept="image/*" required />
-              <p id="paymentScreenshotHint" class="field-hint">Required. Upload a clear UPI screenshot (maximum 5 MB). The transaction ID must be readable by OCR; enter any other missing details and check all values. OCR requires internet access and does not verify payment.</p>
+              <p id="paymentScreenshotHint" class="field-hint">Required. Upload a clear UPI screenshot (maximum 5 MB). Enter or review the payment details below. Automatic reading requires internet access and does not verify payment.</p>
               <p id="paymentOcrStatus" class="payment-status" role="status" aria-live="polite"></p>
             </div>
             <div class="field"><label for="paymentAmount">Amount (INR) *</label><input type="number" id="paymentAmount" min="0.01" step="0.01" placeholder="e.g., 500.00" disabled /></div>
-            <div class="field"><label id="paymentTransactionLabel" for="paymentTransactionId">Transaction ID / UTR *</label><input type="text" id="paymentTransactionId" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{5,63}" placeholder="Review transaction ID" disabled /></div>
+            <div class="field"><label id="paymentTransactionLabel" for="paymentTransactionId">Transaction ID / UTR (optional)</label><input type="text" id="paymentTransactionId" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{5,63}" placeholder="Enter transaction ID if available" disabled /></div>
             <div class="field"><label id="paymentReceiverLabel" for="paymentReceiverUpiId">Receiver's UPI ID *</label><input type="text" id="paymentReceiverUpiId" pattern="[A-Za-z0-9][A-Za-z0-9._\-]*@[A-Za-z0-9][A-Za-z0-9._\-]*" placeholder="receiver@bank" disabled /></div>
             <div class="field"><label for="paymentDateTime">Payment Date and Time *</label><input type="text" id="paymentDateTime" placeholder="e.g., 19 Dec 2026, 10:30 AM" disabled /><p class="field-hint">Enter a complete date and time if either is missing.</p></div>
           </div>
@@ -265,14 +265,10 @@
       dateTime: document.getElementById('paymentDateTime')
     };
     let paymentOcrGeneration = 0;
-    let paymentOcrPending = false;
-    let paymentTransactionExtracted = false;
 
     function updatePaymentMode() {
       const cash = cashPayment.checked;
       paymentOcrGeneration++;
-      paymentOcrPending = false;
-      paymentTransactionExtracted = false;
       paymentScreenshot.value = '';
       paymentScreenshot.required = !cash;
       paymentScreenshot.closest('.field').classList.remove('invalid');
@@ -280,9 +276,9 @@
       document.getElementById('paymentScreenshotLabel').textContent = cash ? 'Payment Screenshot (optional)' : 'Payment Screenshot *';
       document.getElementById('paymentScreenshotHint').textContent = cash
         ? 'Optional. Attach an image of the cash receipt (maximum 5 MB). Enter payment details manually; OCR is not required.'
-        : 'Required. Upload a clear UPI screenshot (maximum 5 MB). The transaction ID must be readable by OCR; enter any other missing details and check all values. OCR requires internet access and does not verify payment.';
+        : 'Required. Upload a clear UPI screenshot (maximum 5 MB). Enter or review the payment details below. Automatic reading requires internet access and does not verify payment.';
       document.getElementById('paymentReceiverLabel').textContent = cash ? 'Receiver *' : "Receiver's UPI ID *";
-      document.getElementById('paymentTransactionLabel').textContent = cash ? 'Transaction ID / UTR (not applicable)' : 'Transaction ID / UTR *';
+      document.getElementById('paymentTransactionLabel').textContent = cash ? 'Transaction ID / UTR (not applicable)' : 'Transaction ID / UTR (optional)';
       paymentInputs.receiverUpiId.pattern = cash ? '.*\\S.*' : '[A-Za-z0-9][A-Za-z0-9._\\-]*@[A-Za-z0-9][A-Za-z0-9._\\-]*';
       paymentInputs.receiverUpiId.placeholder = cash ? 'Name of person receiving cash' : 'receiver@bank';
       Object.entries(paymentInputs).forEach(([key, input]) => {
@@ -301,14 +297,12 @@
     paymentScreenshot.addEventListener('change', async () => {
       const generation = ++paymentOcrGeneration;
       const file = paymentScreenshot.files[0];
-      paymentOcrPending = false;
-      paymentTransactionExtracted = false;
       if (cashPayment.checked) {
         const sizeError = uploadSizeError(file, uploadSizeLimits.payment, 'Payment screenshot');
         paymentOcrStatus.textContent = sizeError || (file && !file.type.startsWith('image/') ? 'Please choose an image file.' : '');
         return;
       }
-      Object.values(paymentInputs).forEach(input => { input.value = ''; input.required = Boolean(file); input.disabled = !file; });
+      Object.entries(paymentInputs).forEach(([key, input]) => { input.value = ''; input.required = Boolean(file) && key !== 'transactionId'; input.disabled = !file; });
       paymentOcrStatus.textContent = '';
       if (!file) return;
       const sizeError = uploadSizeError(file, uploadSizeLimits.payment, 'Payment screenshot');
@@ -316,8 +310,7 @@
         paymentOcrStatus.textContent = sizeError || 'Please choose an image file.';
         return;
       }
-      paymentOcrPending = true;
-      paymentOcrStatus.textContent = 'Reading payment screenshot. This may take a moment…';
+      paymentOcrStatus.textContent = 'Reading payment screenshot. You can enter the details manually while you wait.';
       let timeoutId;
       try {
         const details = await Promise.race([
@@ -325,7 +318,6 @@
           new Promise((_, reject) => { timeoutId = window.setTimeout(() => reject(new Error('OCR timed out')), 30000); })
         ]);
         if (generation !== paymentOcrGeneration) return;
-        paymentTransactionExtracted = Boolean(details.transactionId);
         Object.entries(paymentInputs).forEach(([key, input]) => {
           if (!input.value && details[key]) input.value = details[key];
           if (key === 'dateTime') validatePaymentDateTime();
@@ -333,21 +325,18 @@
           input.closest('.field').classList.toggle('invalid', !valid);
           input.setAttribute('aria-invalid', String(!valid));
         });
-        const missing = Object.entries(paymentInputs).filter(([, input]) => !input.value.trim()).map(([key]) => ({
+        const missing = Object.entries(paymentInputs).filter(([, input]) => input.required && !input.value.trim()).map(([key]) => ({
           amount: 'amount', transactionId: 'transaction ID', receiverUpiId: 'receiver UPI ID', dateTime: 'payment date and time'
         })[key]);
         if (paymentInputs.dateTime.value && !/\d{1,2}:\d{2}/.test(paymentInputs.dateTime.value)) missing.push('payment time');
-        paymentOcrStatus.textContent = !paymentTransactionExtracted
-          ? 'Transaction ID could not be read. Upload a clearer payment screenshot with its transaction ID visible.'
-          : missing.length
+        paymentOcrStatus.textContent = missing.length
           ? `Could not detect ${missing.join(', ')}. Enter missing details manually and review all values.`
           : 'Review and correct all extracted payment details before submitting.';
       } catch (error) {
         if (generation !== paymentOcrGeneration) return;
-        paymentOcrStatus.textContent = 'Could not read the transaction ID. Check your internet connection and upload a clear screenshot again.';
+        paymentOcrStatus.textContent = 'Automatic reading failed or timed out. Enter the payment details manually; the transaction ID is optional.';
       } finally {
         window.clearTimeout(timeoutId);
-        if (generation === paymentOcrGeneration) paymentOcrPending = false;
       }
     });
 
@@ -528,7 +517,7 @@
 
     function validateRequiredFields() {
       validatePaymentDateTime();
-      const requiredControls = Array.from(fields.querySelectorAll('input[required], select[required]'));
+      const requiredControls = Array.from(fields.querySelectorAll('input[required], select[required], #paymentTransactionId:not(:disabled)'));
       let firstInvalid = null;
       let isValid = true;
       requiredControls.forEach(control => {
@@ -1102,15 +1091,6 @@
         showError('Registration for this event has closed.');
         return;
       }
-      if (paymentOcrPending) {
-        showError('Please wait for the payment screenshot to finish processing.');
-        return;
-      }
-      if (!cashPayment.checked && paymentScreenshot.files.length && !paymentTransactionExtracted) {
-        showError('The transaction ID must be read from the payment screenshot. Please upload a clearer screenshot and try again.');
-        paymentScreenshot.focus();
-        return;
-      }
       const validation = validateRequiredFields();
       if (!validation.isValid) {
         showError('Please complete all mandatory fields and correct any invalid entries.');
@@ -1122,6 +1102,8 @@
         showError(uploadError);
         return;
       }
+      // Ignore OCR results that arrive after submission starts.
+      paymentOcrGeneration++;
       submitBtn.disabled = true;
       submitBtn.textContent = 'Submitting...';
       downloadCardBtn.hidden = true;
