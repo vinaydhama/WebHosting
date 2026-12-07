@@ -45,12 +45,14 @@
     form { padding: 24px; }
     fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid[hidden] { display: none; }
     @media (max-width: 540px) { .grid { grid-template-columns: 1fr; } }
     .field { margin-bottom: 14px; }
     .field.full { grid-column: 1 / -1; }
     .field-hint { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
     .payment-status { margin: 6px 0 0; color: var(--primary-dark); font-size: 12px; line-height: 1.5; }
     .cash-option { display: flex; align-items: center; gap: 9px; margin: 0 0 16px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: #f8fafc; cursor: pointer; }
+    .cash-option[hidden] { display: none; }
     .cash-option input { width: 18px; height: 18px; margin: 0; padding: 0; accent-color: var(--primary); }
     label { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
     .field-icon { width: 16px; height: 16px; flex: 0 0 16px; color: var(--primary); }
@@ -159,8 +161,9 @@
           <div class="field"><label for="gender">Gender *</label><select id="gender" required><option value="">Select Gender</option><option value="Male">Male</option><option value="Female">Female</option></select></div>
           <div class="field"><label for="mobile">Mobile Number *</label><input type="tel" id="mobile" required pattern="[0-9]{10,15}" placeholder="10-digit mobile number" /></div>
           <div class="field"><label for="email">Email *</label><input type="email" id="email" required placeholder="swimmer@example.com" /></div>
-          <div class="field"><label for="school">School Name *</label><input type="text" id="school" required placeholder="Enter school name" /></div>
-          <div class="field"><label for="clubName">Club Name *</label><input type="text" id="clubName" required placeholder="Enter club name" /></div>
+          <div class="field"><label for="school">School Name</label><input type="text" id="school" aria-describedby="affiliationHint" placeholder="Enter school name" /></div>
+          <div class="field"><label for="clubName">Club Name</label><input type="text" id="clubName" aria-describedby="affiliationHint" placeholder="Enter club name" /></div>
+          <p id="affiliationHint" class="field-hint field full">* Enter a school name, a club name, or both.</p>
           <div class="field"><label for="photoInput">Swimmer Photo</label><input type="file" id="photoInput" accept="image/*" /><p class="field-hint">Maximum file size: 2 MB</p></div>
           <div class="field"><label for="idProofInput">ID Proof</label><input type="file" id="idProofInput" accept="image/*,.pdf,application/pdf" /><p class="field-hint">Maximum file size: 5 MB</p></div>
           <div class="field"><label for="dob">Date of Birth *</label><input type="date" id="dob" required /><div id="ageGroupBadge" class="age-badge" style="display:none;"></div></div>
@@ -172,14 +175,16 @@
         </section>
         <section aria-labelledby="paymentTitle">
           <div id="paymentTitle" class="section-title">Payment Confirmation</div>
-          <label class="cash-option" for="cashPayment"><input type="checkbox" id="cashPayment" /> Cash Payment</label>
+          <label class="cash-option" for="cashPayment" hidden><input type="checkbox" id="cashPayment" disabled /> Cash Payment</label>
           <div class="grid">
             <div class="field full">
               <label id="paymentScreenshotLabel" for="paymentScreenshot">Payment Screenshot *</label>
               <input type="file" id="paymentScreenshot" accept="image/*" required />
-              <p id="paymentScreenshotHint" class="field-hint">Required. Upload a clear UPI screenshot (maximum 5 MB). Enter or review the payment details below. Automatic reading requires internet access and does not verify payment.</p>
+              <p id="paymentScreenshotHint" class="field-hint">Required. Upload a clear UPI screenshot (maximum 5 MB).</p>
               <p id="paymentOcrStatus" class="payment-status" role="status" aria-live="polite"></p>
             </div>
+          </div>
+          <div id="paymentExtractionDetails" class="grid" hidden>
             <div class="field"><label for="paymentAmount">Amount (INR) *</label><input type="number" id="paymentAmount" min="0.01" step="0.01" placeholder="e.g., 500.00" disabled /></div>
             <div class="field"><label id="paymentTransactionLabel" for="paymentTransactionId">Transaction ID / UTR (optional)</label><input type="text" id="paymentTransactionId" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{5,63}" placeholder="Enter transaction ID if available" disabled /></div>
             <div class="field"><label id="paymentReceiverLabel" for="paymentReceiverUpiId">Receiver's UPI ID *</label><input type="text" id="paymentReceiverUpiId" pattern="[A-Za-z0-9][A-Za-z0-9._\-]*@[A-Za-z0-9][A-Za-z0-9._\-]*" placeholder="receiver@bank" disabled /></div>
@@ -256,6 +261,7 @@
     let meetBannerUrl = null;
     let submittedCardData = null;
     const cashPayment = document.getElementById('cashPayment');
+    cashPayment.checked = false;
     const paymentScreenshot = document.getElementById('paymentScreenshot');
     const paymentOcrStatus = document.getElementById('paymentOcrStatus');
     const paymentInputs = {
@@ -275,16 +281,16 @@
       paymentScreenshot.removeAttribute('aria-invalid');
       document.getElementById('paymentScreenshotLabel').textContent = cash ? 'Payment Screenshot (optional)' : 'Payment Screenshot *';
       document.getElementById('paymentScreenshotHint').textContent = cash
-        ? 'Optional. Attach an image of the cash receipt (maximum 5 MB). Enter payment details manually; OCR is not required.'
-        : 'Required. Upload a clear UPI screenshot (maximum 5 MB). Enter or review the payment details below. Automatic reading requires internet access and does not verify payment.';
+        ? 'Optional. Attach an image of the cash receipt (maximum 5 MB).'
+        : 'Required. Upload a clear UPI screenshot (maximum 5 MB).';
       document.getElementById('paymentReceiverLabel').textContent = cash ? 'Receiver *' : "Receiver's UPI ID *";
       document.getElementById('paymentTransactionLabel').textContent = cash ? 'Transaction ID / UTR (not applicable)' : 'Transaction ID / UTR (optional)';
       paymentInputs.receiverUpiId.pattern = cash ? '.*\\S.*' : '[A-Za-z0-9][A-Za-z0-9._\\-]*@[A-Za-z0-9][A-Za-z0-9._\\-]*';
       paymentInputs.receiverUpiId.placeholder = cash ? 'Name of person receiving cash' : 'receiver@bank';
-      Object.entries(paymentInputs).forEach(([key, input]) => {
+      Object.values(paymentInputs).forEach(input => {
         input.value = '';
-        input.disabled = !cash || key === 'transactionId';
-        input.required = cash && key !== 'transactionId';
+        input.disabled = true;
+        input.required = false;
         input.setCustomValidity('');
         input.closest('.field').classList.remove('invalid');
         input.removeAttribute('aria-invalid');
@@ -302,7 +308,7 @@
         paymentOcrStatus.textContent = sizeError || (file && !file.type.startsWith('image/') ? 'Please choose an image file.' : '');
         return;
       }
-      Object.entries(paymentInputs).forEach(([key, input]) => { input.value = ''; input.required = Boolean(file) && key !== 'transactionId'; input.disabled = !file; });
+      Object.values(paymentInputs).forEach(input => { input.value = ''; input.required = false; input.disabled = true; });
       paymentOcrStatus.textContent = '';
       if (!file) return;
       const sizeError = uploadSizeError(file, uploadSizeLimits.payment, 'Payment screenshot');
@@ -310,7 +316,6 @@
         paymentOcrStatus.textContent = sizeError || 'Please choose an image file.';
         return;
       }
-      paymentOcrStatus.textContent = 'Reading payment screenshot. You can enter the details manually while you wait.';
       let timeoutId;
       try {
         const details = await Promise.race([
@@ -319,22 +324,10 @@
         ]);
         if (generation !== paymentOcrGeneration) return;
         Object.entries(paymentInputs).forEach(([key, input]) => {
-          if (!input.value && details[key]) input.value = details[key];
-          if (key === 'dateTime') validatePaymentDateTime();
-          const valid = input.checkValidity();
-          input.closest('.field').classList.toggle('invalid', !valid);
-          input.setAttribute('aria-invalid', String(!valid));
+          input.value = details[key] || '';
         });
-        const missing = Object.entries(paymentInputs).filter(([, input]) => input.required && !input.value.trim()).map(([key]) => ({
-          amount: 'amount', transactionId: 'transaction ID', receiverUpiId: 'receiver UPI ID', dateTime: 'payment date and time'
-        })[key]);
-        if (paymentInputs.dateTime.value && !/\d{1,2}:\d{2}/.test(paymentInputs.dateTime.value)) missing.push('payment time');
-        paymentOcrStatus.textContent = missing.length
-          ? `Could not detect ${missing.join(', ')}. Enter missing details manually and review all values.`
-          : 'Review and correct all extracted payment details before submitting.';
       } catch (error) {
-        if (generation !== paymentOcrGeneration) return;
-        paymentOcrStatus.textContent = 'Automatic reading failed or timed out. Enter the payment details manually; the transaction ID is optional.';
+        // OCR is optional; the uploaded screenshot remains available for review.
       } finally {
         window.clearTimeout(timeoutId);
       }
@@ -529,6 +522,17 @@
           if (!firstInvalid && !control.disabled) firstInvalid = control;
         }
       });
+      const school = document.getElementById('school');
+      const club = document.getElementById('clubName');
+      const hasAffiliation = Boolean(school.value.trim() || club.value.trim());
+      [school, club].forEach(control => {
+        control.closest('.field').classList.toggle('invalid', !hasAffiliation);
+        control.setAttribute('aria-invalid', String(!hasAffiliation));
+      });
+      if (!hasAffiliation) {
+        isValid = false;
+        if (!firstInvalid) firstInvalid = school;
+      }
       // The first event is mandatory even when no events are currently eligible and its select is disabled.
       if (eventSelects[0] && !eventSelects[0].value) {
         isValid = false;
