@@ -219,12 +219,12 @@
           </div>
         </div>
         <button type="submit" id="submitBtn">Register Swimmer</button>
+        <div id="statusMsg" class="status" role="status" aria-live="polite"></div>
       </fieldset>
       <a id="managerQrLink" class="manager-qr" href="https://tinytechniques.com/Swimming/Eejo_Portal/html/Eejo_Intro.html" target="_blank" rel="noopener noreferrer">
         <img id="managerQrImage" alt="QR code to open Eejo Manager" />
         <span class="manager-qr-copy"><strong>Eejo Manager</strong><span>Scan to open the Eejo portal</span></span>
       </a>
-      <div id="statusMsg" class="status" role="status" aria-live="polite"></div>
     </form>
   </div>
 
@@ -545,11 +545,20 @@
 
     fields.addEventListener('input', validateRequiredFields);
     fields.addEventListener('change', validateRequiredFields);
-    ['photoInput', 'idProofInput'].forEach(inputId => {
-      document.getElementById(inputId).addEventListener('change', () => {
-        const sizeError = validateUploadSizes();
-        if (sizeError) showError(sizeError);
-      });
+    const photoInput = document.getElementById('photoInput');
+    photoInput.addEventListener('change', () => {
+      const photoError = uploadSizeError(photoInput.files[0], uploadSizeLimits.photo, 'Swimmer photo');
+      if (photoError) {
+        photoInput.value = '';
+        showError(photoError);
+      } else if (statusMsg.textContent.startsWith('Swimmer photo must be ')) {
+        statusMsg.textContent = '';
+        statusMsg.className = 'status';
+      }
+    });
+    document.getElementById('idProofInput').addEventListener('change', () => {
+      const sizeError = validateUploadSizes();
+      if (sizeError) showError(sizeError);
     });
 
     // A date-only deadline includes the whole day in the visitor's local time zone.
@@ -1026,6 +1035,7 @@
         renderAgeBadge(matched.length ? `Age Group (${birthYear}):` : `Birth Year ${birthYear}: No eligible age group`, groupNames);
         placeholder = `No events for ${birthYear}`;
       }
+      matched = matched.filter(item => !/relay/i.test(item.eventName) && !/relay/i.test(item.description || ''));
       eventSelects.forEach((sel, idx) => {
         const previous = sel.value;
         sel.replaceChildren(new Option(matched.length ? (idx === 0 ? 'Select Event 1' : 'None (Optional)') : placeholder, ''));
