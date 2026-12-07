@@ -1,11 +1,12 @@
 {
     "HSC-26": {
         "MeetName":"Hassan Swimmers Club  Event 2026",
-        "bannerImagePath": "Register//HSC-26.png",
-        "LocationLink":"https://maps.app.goo.gl/WEqdrvUZF8pi59nt5",
+        "bannerImagePath": "Register/HSC-26.png",
+        "InvitePath": "Register/invite-HSC-26.pdf",
+        "LocationLink":"https://www.google.com/maps/place/Hasanamba+Indoor+Stadium/data=!4m2!3m1!1s0x3ba548316f8dd7fb:0x9e8f144269f8af67?sa=X&ved=1t:242&ictx=111",
         "EventAddress":" Swimmers Club Hassan ",
         "registrationLink": "https://script.google.com/macros/s/AKfycbwIs0vKoAhLFoowZU3Oc347nOCfrESMjmSxw_z6OGLKMqbrQSLuX1GPGSSHn1TDek0E/exec",
-        "registrationEndDate": "2026-12-19",
+        "registrationEndDate": "2026-12-18",
         "eventsPerSwimmer": 3,
         "EventList": [
             "100_IM_G01_B",
