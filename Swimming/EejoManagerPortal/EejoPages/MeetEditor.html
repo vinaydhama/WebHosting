@@ -49,7 +49,9 @@
   }
 
   .editor-brand-lockup { display: flex; align-items: center; gap: 10px; margin-right: auto; color: #edf4ff; font-family: Inter, "Segoe UI", Arial, sans-serif; }
-  .editor-brand-mark { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid rgba(99, 211, 196, .35); border-radius: 12px; color: #63d3c4; background: rgba(99, 211, 196, .1); font-size: 11px; font-weight: 800; letter-spacing: .08em; }
+  .editor-brand-logo { width: 118px; height: auto; aspect-ratio: 2 / 1; flex: 0 0 auto; padding: 4px; border-radius: 8px; background: #0b2749; object-fit: contain; }
+  .editor-organiser-logo { width: 48px; height: 48px; flex: 0 0 auto; object-fit: contain; }
+  .editor-organiser-logo[hidden] { display: none; }
   .editor-brand-copy { display: grid; gap: 2px; }
   .editor-brand-copy span { color: #63d3c4; font-size: 9px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
   .editor-brand-copy strong { color: #edf4ff; font-size: 15px; font-weight: 750; white-space: nowrap; }
@@ -84,13 +86,22 @@
       padding: 10px;
     }
 
-    .editor-brand-lockup { width: 100%; margin: 0 0 4px; }
+    .editor-brand-lockup { width: 100%; gap: 9px; margin: 0 0 4px; }
+    .editor-brand-logo { width: 92px; }
+    .editor-organiser-logo { width: 42px; height: 42px; }
+    .editor-brand-copy strong { font-size: 14px; }
 
     .top-nav a {
       display: block;
       width: 100%;
       padding: 10px;
     }
+  }
+
+  @media (max-width: 360px) {
+    .editor-brand-logo { width: 78px; }
+    .editor-organiser-logo { width: 36px; height: 36px; }
+    .editor-brand-lockup { gap: 7px; }
   }
 </style>
 <style>
@@ -282,7 +293,8 @@
 
 <nav class="top-nav">
   <div class="editor-brand-lockup">
-    <div class="editor-brand-mark" aria-hidden="true">EEJO</div>
+    <img class="editor-brand-logo" src="../Img/eejo_logo.png" alt="Eejo logo">
+    <img class="editor-organiser-logo" id="editorOrganiserLogo" alt="Organiser logo" hidden>
     <div class="editor-brand-copy"><span>Meet operations</span><strong>Meet Editor</strong></div>
   </div>
   <nav class="menubar" aria-label="Main menu">
@@ -905,6 +917,30 @@
       NoofBoards = 5;
       var MeetUpdatedData;
 
+      function resolveMeetBannerImage(value) {
+        if (typeof value !== 'string' || !value.trim()) return '';
+        const input = value.trim();
+        if (/^https?:\/\//i.test(input)) return input;
+        if (/^[a-z][a-z0-9+.-]*:/i.test(input) || input.startsWith('/') || input.includes('\\')) return '';
+        try {
+          const parts = input.split('/').filter(part => part && part !== '.').map(decodeURIComponent);
+          if (!parts.length || parts.some(part => part === '..' || part === '.' || /[\/\\]/.test(part))) return '';
+          return '../' + parts.map(encodeURIComponent).join('/');
+        } catch (_) { return ''; }
+      }
+
+      function updateEditorOrganiserLogo(meet = MeetUpdatedData) {
+        const image = document.getElementById('editorOrganiserLogo');
+        if (!image) return;
+        const value = meet && (meet.bannerImagePath ?? meet.BannerImagePath ?? meet.BannerImagepath ?? meet['Banner Image Path'] ?? meet.bannerImage);
+        const src = resolveMeetBannerImage(value);
+        if (!src) { image.removeAttribute('src'); image.hidden = true; return; }
+        image.dataset.bannerSrc = src;
+        image.onerror = () => { if (image.dataset.bannerSrc === src) image.hidden = true; };
+        image.src = src;
+        image.hidden = false;
+      }
+
       var distencearray = [25, 50, 100, 200, 400, 800, 1000];
       var strokearray = ["FS", "BK", "BRS", "FLY", "IM", "IMRelay", "FSRelay", "KB"];
       var genderArray = ["B", "G", "M"];
@@ -1019,6 +1055,7 @@
           cloudMeetBaseline = selectedCloudMeetKey ? baseline : null;
           MeetUpdatedData = meet;
           Meetdteails = ExtractMeetInfo(meet);
+          updateEditorOrganiserLogo(meet);
           GenerateMeetTable(Meetdteails.MeetName, Meetdteails.MeetAddress, Meetdteails.MeetDate, Meetdteails.Boards);
           GenerateGroupTable(Meetdteails.GroupDetails); ReloadData('Groups');
           GenerateEventTable(Meetdteails.EventList); ReloadData('Events');
@@ -1693,6 +1730,7 @@
             try {
               await validateMeetEditorData(MeetUpdatedData);
               Meetdteails = ExtractMeetInfo(MeetUpdatedData, "");
+              updateEditorOrganiserLogo(MeetUpdatedData);
               GenerateMeetTable(Meetdteails.MeetName, Meetdteails.MeetAddress, Meetdteails.MeetDate, Meetdteails.Boards);
               GenerateGroupTable(Meetdteails.GroupDetails);
               ReloadData('Groups');
@@ -1725,6 +1763,7 @@
               const originalLive = JSON.stringify(MeetUpdatedData);
               await validateMeetEditorData(MeetUpdatedData);
               Meetdteails = ExtractMeetInfo(MeetUpdatedData, "");
+              updateEditorOrganiserLogo(MeetUpdatedData);
               GenerateMeetTable(Meetdteails.MeetName, Meetdteails.MeetAddress, Meetdteails.MeetDate, Meetdteails.Boards);
               GenerateGroupTable(Meetdteails.GroupDetails);
               ReloadData('Groups');
@@ -1796,6 +1835,7 @@
               MeetUpdatedData = Meetdteails.CurrentMeet;
               await validateMeetEditorData(MeetUpdatedData);
               Meetdteails = ExtractMeetInfo(MeetUpdatedData, value);
+              updateEditorOrganiserLogo(MeetUpdatedData);
               GenerateMeetTable(Meetdteails.MeetName, Meetdteails.MeetAddress, Meetdteails.MeetDate, Meetdteails.Boards);
               GenerateGroupTable(Meetdteails.GroupDetails);
               ReloadData('Groups');
@@ -1819,6 +1859,7 @@
                 const originalOffline = JSON.stringify(MeetUpdatedData);
                 await validateMeetEditorData(MeetUpdatedData);
                 Meetdteails = ExtractMeetInfo(MeetUpdatedData, value);
+                updateEditorOrganiserLogo(MeetUpdatedData);
                 GenerateMeetTable(Meetdteails.MeetName, Meetdteails.MeetAddress, Meetdteails.MeetDate, Meetdteails.Boards);
                 GenerateGroupTable(Meetdteails.GroupDetails);
                 ReloadData('Groups');

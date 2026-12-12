@@ -42,6 +42,15 @@
       <article class="tile"><div class="icon" aria-hidden="true">✎</div><h2>Meet Editor</h2><p>Prepare and update meet, event, and heat information.</p><a href="EejoPages/MeetEditor.html">Open Meet Editor →</a></article>
       <article class="tile"><div class="icon" aria-hidden="true">▥</div><h2>Meet Results</h2><p>View heat and event results and reports.</p><a href="EejoPages/MeetResults.html">Open Meet Results →</a></article>
       <article class="tile">
+        <div class="icon" aria-hidden="true">✓</div><h2>Results Validation</h2>
+        <p>Review the first three result rows and approve or reject events before public release.</p>
+        <form action="EejoPages/ResultsValidation.html" method="get">
+          <label for="validationMeetName">Firebase meet key</label>
+          <input id="validationMeetName" name="MeetName" type="text" placeholder="e.g. Hassan_Swimmers_Club_Event_2026" required pattern=".*\S.*" title="Enter the Firebase meet key">
+          <button type="submit">Open Results Validation →</button>
+        </form>
+      </article>
+      <article class="tile">
         <div class="icon" aria-hidden="true">★</div><h2>Public Results</h2>
         <p>View published event results for a Firebase meet.</p>
         <form action="EejoPages/PublicResults.html" method="get">

@@ -9,7 +9,8 @@
   <header>
     <div class="appbar-inner">
       <div class="brand" aria-label="App">
-        <span class="dot" aria-hidden="true"></span>
+        <img class="app-brand-logo" src="../Img/eejo_logo.png" alt="Eejo logo">
+        <img class="organiser-app-logo" id="organiserAppLogo" alt="Organiser logo" hidden>
         <span>Eejo Reports</span>
       </div>
 
@@ -23,6 +24,7 @@
 
       <nav class="menubar" aria-label="Main menu">
         <button type="button" class="menu-btn hide-on-print" onclick="refreshMeet()" title="Reload the selected source">↻ Refresh</button>
+        <button type="button" class="menu-btn hide-on-print" onclick="openResultsValidation()" title="Review event results before public release">✓ Validate Results</button>
         <div class="hide-on-print report-toolbar">
           <fieldset>
             <legend>Reports</legend>
@@ -210,6 +212,9 @@
     object-fit: contain;
     display: block;
   }
+  .header .eejo-report-logo { box-sizing: border-box; padding: 3px; border-radius: 4px; background-color: #0b2749; }
+  .header .logo[hidden] { display: none; }
+  .header .organiser-logo { width: 60px; }
 
   .header .title-wrap {
     flex: 1 1 auto;
@@ -453,7 +458,7 @@
 
                   <td
                     style="text-align:left !important; vertical-align:middle !important; padding:0 !important; margin:0 !important; border:0 !important; white-space:nowrap !important;">
-                    <img class="logo" src="../Img/eejo_logo.png" alt="EEJO Manager Logo" />
+                    <img class="logo eejo-report-logo" src="../Img/eejo_logo.png" alt="Eejo logo" />
                     <!-- <img class="logo" src="../Img/EejoPortalQR.png" alt="EEJO Manager Logo" /> -->
                   </td>
                   <td
@@ -469,7 +474,7 @@
                   </td>
                   <td
                     style="text-align:right !important; vertical-align:END !important; padding:0 !important; margin-top:'300px' !important; border:0 !important; white-space:nowrap !important;">
-                    <img width="60PX" src="../Img/Organisers_Logo.png" alt="EEJO Manager Logo"
+                    <img class="logo organiser-logo" id="organiserReportLogo" alt="Organiser logo" hidden
                       style="transform: translateY(5px) translateX(2PX);" />
 
                   </td>
@@ -573,21 +578,18 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
+      min-width: 0;
       margin-right: auto;
       color: var(--editor-text);
       font-weight: 700;
       letter-spacing: .02em;
     }
 
-    .brand .dot {
-      width: 12px;
-      height: 12px;
-      border: 3px solid rgba(99, 211, 196, .35);
-      border-radius: 50%;
-      background: var(--editor-accent);
-      box-shadow: 0 0 16px rgba(99, 211, 196, .4);
-    }
+    .app-brand-logo { width: clamp(96px, 9vw, 124px); height: auto; aspect-ratio: 2 / 1; flex: 0 0 auto; object-fit: contain; }
+    .organiser-app-logo { width: 48px; height: 48px; flex: 0 0 auto; object-fit: contain; }
+    .organiser-app-logo[hidden] { display: none; }
+    .brand > span { white-space: nowrap; font-size: clamp(15px, 1.4vw, 18px); }
 
     .menubar {
       display: flex;
@@ -699,6 +701,10 @@
   }
 
   @media screen and (max-width: 600px) {
+    .brand { gap: 9px; }
+    .app-brand-logo { width: 92px; }
+    .organiser-app-logo { width: 42px; height: 42px; }
+    .brand > span { font-size: 15px; }
     .appbar-inner {
       align-items: flex-start;
       flex-direction: column;
@@ -713,6 +719,13 @@
       margin-top: 12px;
       border-radius: 12px;
     }
+  }
+
+  @media screen and (max-width: 360px) {
+    .brand { gap: 7px; }
+    .app-brand-logo { width: 78px; }
+    .organiser-app-logo { width: 36px; height: 36px; }
+    .brand > span { font-size: 14px; }
   }
 
   @media print {
@@ -918,6 +931,40 @@
   let reviewedNameData = null;
   let reviewedNameSignature = "";
   let reviewedNameAliases = { swimmer: new Map(), school: new Map() };
+
+  function resolveMeetBannerImage(value) {
+    if (typeof value !== 'string' || !value.trim()) return '';
+    const input = value.trim();
+    if (/^https?:\/\//i.test(input)) return input;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(input) || input.startsWith('/') || input.includes('\\')) return '';
+    try {
+      const parts = input.split('/').filter(part => part && part !== '.').map(decodeURIComponent);
+      if (!parts.length || parts.some(part => part === '..' || part === '.' || /[\/\\]/.test(part))) return '';
+      return '../' + parts.map(encodeURIComponent).join('/');
+    } catch (_) { return ''; }
+  }
+
+  function updateResultsOrganiserLogo(meet) {
+    const value = meet && (meet.bannerImagePath ?? meet.BannerImagePath ?? meet.BannerImagepath ?? meet['Banner Image Path'] ?? meet.bannerImage);
+    const src = resolveMeetBannerImage(value);
+    ['organiserAppLogo', 'organiserReportLogo'].forEach(id => {
+      const image = document.getElementById(id);
+      if (!image) return;
+      if (!src) { image.removeAttribute('src'); image.hidden = true; return; }
+      image.dataset.bannerSrc = src;
+      image.onerror = () => { if (image.dataset.bannerSrc === src) image.hidden = true; };
+      image.src = src;
+      image.hidden = false;
+    });
+  }
+
+  function openResultsValidation() {
+    if (!resultsCloudKey) {
+      showToast('Load a meet from Firebase before validating results.', { type: 'error' });
+      return;
+    }
+    window.open(`ResultsValidation.html?MeetName=${encodeURIComponent(resultsCloudKey)}`, '_blank', 'noopener');
+  }
 
   function GenerateHeatExecutionProgress() {
     const data = typeof MeetUpdatedData === 'undefined' ? null : MeetUpdatedData;
@@ -1816,6 +1863,7 @@
     await yieldResultsPaint();
     if ((loadSequence !== null && loadSequence !== resultsLoadSequence) || calculationVersion !== resultsCalculationVersion) return false;
     MeetUpdatedData = MeetData;
+    updateResultsOrganiserLogo(MeetData);
     swClubGroupDict = {};
     AvblClubNames = {};
     AvblGroup = {};
@@ -1841,6 +1889,8 @@
       // --- HeatList: now a dict keyed by HeatID ---
       Object.entries(eventDetail.HeatList || {}).forEach(([heatKey, heatObj]) => {
         if (!heatObj) return;
+        const heatIdentifier = String(heatObj.HeatID || heatKey);
+        const heatNumber = heatIdentifier.match(/_(\d+)$/)?.[1] ?? heatObj.HeatNo ?? heatObj.HeatNumber ?? heatIdentifier;
 
         // BoardList may be dict or array; normalize to values
         toValues(heatObj.BoardList).forEach(Board => {
@@ -1861,7 +1911,9 @@
             SwimerClub: resolveReviewedName(Board.ClubName || SwClubAndGrp.SwClub || '', "school"),
             Group: HeatDetails.Group,
             SwimStatus: Number(Board.SwimStatus ?? 0),
-            SwimTimings: SwimTimings // or Board.SwimTimings if you prefer the raw value
+            SwimTimings: SwimTimings,
+            HeatNumber: heatNumber,
+            LaneNumber: Board.BoardID ?? Board.LaneID ?? Board.BoardNo ?? Board.LaneNo ?? ''
           });
         });
       });
@@ -2676,13 +2728,13 @@
 
   function plotEventTblNew() {
 
-    let headers = ["Sl.NO", "Rank", "Name", "Club/School", "Status", "Timings", "Points"];
+    let headers = ["Sl.NO", "Rank", "Name", "Club/School", "Heat", "Lane", "Status", "Timings", "Points"];
     AvblReports = [];
     if (resultsCloudKey && Object.keys(EventResultsDict).length) {
       const uploadAll = document.createElement('button');
       uploadAll.type = 'button'; uploadAll.className = 'hide-on-print';
-      uploadAll.textContent = 'Upload all event results';
-      uploadAll.addEventListener('click', () => publishEventResults(null, uploadAll));
+      uploadAll.textContent = 'Update all event results';
+      uploadAll.addEventListener('click', () => updateEventResults(null, uploadAll));
       document.getElementById('resultsContainer').appendChild(uploadAll);
     }
 
@@ -2697,14 +2749,14 @@
       AvblReports.push({ value: TableID, text: "Event" + Eventdisplay.EventDetailsDict.EventID + " " + Eventdisplay.EventDetailsDict.EventID })
       let TableTitleToShow = "Event " + Eventdisplay.EventDetailsDict.EventID + " : " + " " + Eventdisplay.fullname;
 
-      const rows = value.map(d => [d.SlNO, d.Rank, d.SwimmerName, d.SwimmerClubSchool, d.SwimStatus, d.SwimTimings, d.Points]);
+      const rows = value.map(d => [d.SlNO, d.Rank, d.SwimmerName, d.SwimmerClubSchool, d.HeatNumber ?? '—', d.LaneNumber ?? '—', d.SwimStatus, d.SwimTimings, d.Points]);
       buildTable({ containerId: 'resultsContainer', columns: headers, rows, TableID, TableTitle: TableTitleToShow });
       if (resultsCloudKey) {
         const table = document.getElementById(TableID);
         const upload = document.createElement('button');
-        upload.type = 'button'; upload.className = 'hide-on-print'; upload.textContent = 'Upload event results';
-        upload.setAttribute('aria-label', `Upload results for ${key}`);
-        upload.addEventListener('click', () => publishEventResults(key, upload));
+        upload.type = 'button'; upload.className = 'hide-on-print'; upload.textContent = 'Update Event Result';
+        upload.setAttribute('aria-label', `Update results for ${key}; this stages them for review`);
+        upload.addEventListener('click', () => updateEventResults(key, upload));
         table.tHead.rows[0].cells[0].appendChild(upload);
       }
 
@@ -2776,7 +2828,8 @@
       swClubGroupDict[swimmer.SwName].EventDetails = swClubGroupDict[swimmer.SwName].EventDetails + "Event " + FormatedEvent.EventDetailsDict.EventID + " " + FormatedEvent.fullname + " : " + "  " + DQMsg[swimmer.SwimStatus] + " " + formatResultTime(resultTime) + ";"
       Rowdata.push({
         "SlNO": eventIndex + 1, "Rank": sortedBoards[eventIndex].value, "SwimmerName": swimmer.SwName, "SwimmerClubSchool": swimmer.SwimerClub, "SwimStatus":
-          DQMsg[swimmer.SwimStatus], "SwimTimings": formatResultTime(resultTime), "Points": currentScore
+          DQMsg[swimmer.SwimStatus], "SwimTimings": formatResultTime(resultTime), "Points": currentScore,
+        "HeatNumber": swimmer.HeatNumber, "LaneNumber": swimmer.LaneNumber
       });
     }
     EventResultsDict[eventNameID] = Rowdata;

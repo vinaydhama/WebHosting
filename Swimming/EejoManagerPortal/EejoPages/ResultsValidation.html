@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08111f">
+  <title>Eejo Manager · Results Validation</title>
+  <style>
+    :root { color-scheme:dark; --bg:#08111f; --panel:#101c2d; --panel2:#0b2749; --line:#2b405b; --text:#edf4ff; --muted:#9aabc0; --accent:#63d3c4; --gold:#f8cc39; --green:#087c54; --red:#b64040; }
+    * { box-sizing:border-box; }
+    body { min-height:100vh; margin:0; color:var(--text); background:radial-gradient(ellipse at 12% 0%,#153342 0,transparent 38%),var(--bg); font:15px/1.5 Inter,"Segoe UI",Arial,sans-serif; }
+    button,input,textarea { font:inherit; }
+    .topbar { position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; align-items:center; gap:14px; padding:12px clamp(12px,3vw,32px); border-bottom:2px solid var(--gold); background:#071a32f5; box-shadow:0 10px 28px #0005; }
+    .brand { display:flex; align-items:center; gap:12px; margin-right:auto; }
+    .brand img { width:clamp(92px,9vw,120px); aspect-ratio:2/1; padding:4px; border-radius:8px; background:var(--panel2); object-fit:contain; }
+    .brand strong { display:block; font-size:clamp(17px,2vw,24px); line-height:1.15; }
+    .brand small { color:var(--accent); font-weight:700; }
+    .actionbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+    button,.button { min-height:40px; padding:9px 14px; border:1px solid var(--line); border-radius:9px; color:var(--text); background:#142943; font-weight:750; cursor:pointer; text-decoration:none; }
+    button:hover,.button:hover { border-color:var(--accent); }
+    button:disabled { opacity:.48; cursor:not-allowed; }
+    #approveButton { border-color:#15946a; background:#087c54; }
+    #rejectButton { border-color:#a44949; background:#762e38; }
+    main { width:min(1250px,calc(100% - 24px)); margin:22px auto 40px; }
+    .load-panel,.review-panel { border:1px solid var(--line); border-radius:14px; background:linear-gradient(145deg,#ffffff06,transparent 55%),var(--panel); box-shadow:0 16px 40px #0003; }
+    .load-panel { display:flex; flex-wrap:wrap; align-items:end; gap:10px; padding:16px; }
+    .load-panel label,.reviewer label { display:grid; gap:5px; color:var(--muted); font-size:12px; font-weight:750; }
+    input { min-height:40px; min-width:min(330px,80vw); padding:8px 11px; border:1px solid #40536a; border-radius:8px; color:var(--text); background:#091321; }
+    #loadButton { color:#06201e; border-color:var(--accent); background:var(--accent); }
+    #message { min-height:28px; margin:12px 4px; color:var(--muted); }
+    #message.error { color:#ff9f9f; }
+    .meet-title { margin:20px 2px 12px; font-size:clamp(20px,3vw,30px); }
+    .event-tabs { display:flex; gap:8px; margin:0 0 14px; padding:2px 2px 8px; overflow:auto; }
+    .event-tabs button { flex:0 0 auto; }
+    .event-tabs button[aria-current="true"] { border-color:var(--gold); background:var(--panel2); }
+    .event-tabs .tab-status { display:inline-block; margin-left:7px; color:var(--accent); font-size:11px; }
+    .review-panel { overflow:hidden; }
+    .event-heading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding:14px 18px; border-bottom:2px solid var(--gold); background:var(--panel2); }
+    .event-heading h2 { margin:0; font-size:clamp(18px,2.4vw,25px); }
+    .status { padding:5px 10px; border-radius:999px; background:#34445a; color:#fff; font-size:12px; font-weight:800; text-transform:uppercase; }
+    .status.ready { background:#79530a; }.status.published { background:var(--green); }.status.rejected { background:var(--red); }
+    .reviewer { display:flex; flex-wrap:wrap; align-items:end; gap:10px; padding:12px 16px; border-bottom:1px solid var(--line); }
+    .reviewer input { min-width:min(270px,75vw); }
+    .instructions { margin:0; padding:12px 16px; color:var(--muted); font-size:13px; }
+    .table-scroll { overflow-x:auto; }
+    table { width:100%; min-width:820px; border-collapse:collapse; }
+    th,td { padding:10px 12px; border-top:1px solid #334b66; text-align:left; vertical-align:middle; }
+    th { color:#b6cce3; background:#102f51; font-size:11px; letter-spacing:.06em; text-transform:uppercase; }
+    td { background:#133354; }
+    tr:nth-child(even) td { background:#102c4a; }
+    .check-cell { width:100px; text-align:center; }
+    .check-cell input { min-width:22px; min-height:22px; width:22px; height:22px; accent-color:var(--accent); vertical-align:middle; }
+    .review-sample { color:var(--accent); font-size:12px; font-weight:750; }
+    .swimmer { font-weight:800; }.club { display:block; color:#b4c9de; font-size:12px; }
+    .event-empty { padding:28px; text-align:center; color:var(--muted); }
+    .footer-note { margin:14px 4px; color:#74859b; font-size:12px; }
+    @media(max-width:680px) { .topbar { align-items:flex-start; } .brand { width:100%; } .actionbar { width:100%; } .actionbar button,.actionbar .button { flex:1 1 auto; } main { width:calc(100% - 14px); margin-top:12px; } .event-heading { padding:12px; } th,td { padding:9px 8px; } }
+    @media print { .topbar,.load-panel,.event-tabs,.reviewer,.instructions,.check-cell,.footer-note { display:none!important; } body { background:#fff; color:#111; } main { width:100%; margin:0; } .review-panel { border:0; box-shadow:none; } .event-heading { background:#eef4fa; color:#111; } table { min-width:0; } th,td { color:#111; background:#fff!important; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img src="../Img/eejo_logo.png" alt="Eejo logo"><div><strong>Results Validation</strong><small>Review before public release</small></div></div>
+    <div class="actionbar">
+      <button id="approveButton" type="button" disabled>Publish Approved Event</button>
+      <button id="rejectButton" type="button" disabled>Reject Event</button>
+      <a class="button" href="MeetResults.html">Back to Meet Results</a>
+    </div>
+  </header>
+  <main>
+    <section class="load-panel" aria-label="Load Firebase meet">
+      <label>Firebase meet key<input id="meetKey" autocomplete="off" placeholder="e.g. Hassan_Swimmers_Club_Event_2026"></label>
+      <button id="loadButton" type="button">Load Results</button>
+    </section>
+    <div id="message" role="status" aria-live="polite"></div>
+    <h1 class="meet-title" id="meetTitle" hidden></h1>
+    <nav id="eventTabs" class="event-tabs" aria-label="Events awaiting review" hidden></nav>
+    <section id="reviewPanel" class="review-panel" hidden>
+      <div class="event-heading"><h2 id="eventTitle"></h2><span id="eventStatus" class="status"></span></div>
+      <div class="reviewer"><label>Reviewer name (optional)<input id="reviewerName" maxlength="100" placeholder="Enter reviewer name"></label><span id="checkProgress"></span></div>
+      <p class="instructions">Review the cross-reference details and check each of the first three result rows. Publishing makes this event visible on Public Results. Rejecting records the decision but keeps the results private.</p>
+      <div class="table-scroll"><table><thead><tr><th class="check-cell">Review</th><th>Place</th><th>Swimmer / Club</th><th>Heat</th><th>Lane</th><th>Status</th><th>Time</th><th>Points</th></tr></thead><tbody id="resultRows"></tbody></table></div>
+    </section>
+    <p class="footer-note">Only events in “Ready to Publish” are awaiting review. Approval and rejection are saved to Firebase with an ETag check. Public Results displays approved/published events only.</p>
+  </main>
+  <script>
+    const MeetDataFirebaseURL = 'https://riviera-certificates-test-default-rtdb.firebaseio.com/Eejo/Events';
+    const params = new URLSearchParams(location.search);
+    const keyInput = document.getElementById('meetKey');
+    const message = document.getElementById('message');
+    const tabs = document.getElementById('eventTabs');
+    const panel = document.getElementById('reviewPanel');
+    const rowsBody = document.getElementById('resultRows');
+    let meetKey = '';
+    let meetData = null;
+    let activeEventKey = '';
+    let eventEntries = [];
+    let activeEvent = null;
+    let checkedRows = new Set();
+    let busy = false;
+
+    function setMessage(text, isError = false) { message.textContent = text; message.classList.toggle('error', isError); }
+    function normalizeRows(results) { return Array.isArray(results) ? results : results && typeof results === 'object' ? Object.values(results) : []; }
+    function stateOf(event) { return String(event?.EventStatus || event?.EventResults?.Status || event?.ResultStatus || (event?.EventResults?.Published ? 'Published' : 'Not Submitted')); }
+    function displayValue(value, fallback = '—') { return value === 0 ? '0' : value == null || value === '' ? fallback : String(value); }
+    function safeMeetKey(value) { return /^[A-Za-z0-9_-]+$/.test(value) ? value : ''; }
+    function statusClass(status) { const state = status.toLowerCase(); return state.includes('publish') ? state === 'published' ? 'published' : 'ready' : state === 'rejected' ? 'rejected' : ''; }
+    function eventLabel(event, key) { return `Event ${displayValue(event.eventID || event.EventID || key)} : ${event.eventName || event.EventName || key}`; }
+    function swimmerKey(value) { return String(value ?? '').trim().replace(/\s+/g, ' ').toLocaleLowerCase(); }
+    function heatLaneIndex(event) {
+      const bySwimmer = new Map();
+      Object.entries(event?.HeatList || {}).forEach(([heatKey, heat]) => {
+        const heatId = String(heat?.HeatID || heatKey);
+        const heatNumber = heatId.match(/_(\d+)$/)?.[1] ?? heat?.HeatNo ?? heat?.HeatNumber ?? heatId;
+        const boards = heat?.BoardList;
+        const entries = Array.isArray(boards) ? boards.map((board, index) => [String(index), board]) : Object.entries(boards || {});
+        entries.forEach(([boardKey, board]) => {
+          const name = swimmerKey(board?.SwimerName ?? board?.SwimmerName);
+          if (!name) return;
+          const match = { heatNumber, laneNumber: board?.BoardID ?? board?.LaneID ?? board?.BoardNo ?? board?.LaneNo ?? boardKey };
+          const existing = bySwimmer.get(name) || [];
+          existing.push(match);
+          bySwimmer.set(name, existing);
+        });
+      });
+      return bySwimmer;
+    }
+    function stableStringify(value) {
+      if (Array.isArray(value)) return '[' + value.map(stableStringify).join(',') + ']';
+      if (value && typeof value === 'object') return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + stableStringify(value[key])).join(',') + '}';
+      return JSON.stringify(value);
+    }
+    function setBusy(value) { busy = value; document.getElementById('loadButton').disabled = value; updateActions(); }
+    function sortedRows(event) {
+      return normalizeRows(event?.EventResults?.Results).map((row, index) => ({ row: row || {}, index })).sort((a, b) => {
+        const rankA = Number(a.row.Rank), rankB = Number(b.row.Rank);
+        const aRanked = Number.isFinite(rankA) && rankA > 0 && !a.row.SwimStatus;
+        const bRanked = Number.isFinite(rankB) && rankB > 0 && !b.row.SwimStatus;
+        return aRanked && bRanked ? rankA - rankB || a.index - b.index : aRanked ? -1 : bRanked ? 1 : a.index - b.index;
+      }).map(item => item.row);
+    }
+    function renderTabs() {
+      tabs.replaceChildren();
+      eventEntries.forEach(([key, event]) => {
+        const button = document.createElement('button');
+        button.type = 'button'; button.setAttribute('aria-current', key === activeEventKey ? 'true' : 'false');
+        button.append(document.createTextNode(eventLabel(event, key)));
+        const badge = document.createElement('span'); badge.className = 'tab-status'; badge.textContent = stateOf(event); button.appendChild(badge);
+        button.addEventListener('click', () => selectEvent(key)); tabs.appendChild(button);
+      });
+      tabs.hidden = eventEntries.length < 2;
+    }
+    function selectEvent(key) {
+      activeEventKey = key;
+      activeEvent = meetData?.EventDetails?.[key] || null;
+      checkedRows = new Set();
+      if (!activeEvent?.EventResults) { panel.hidden = true; return; }
+      document.getElementById('eventTitle').textContent = eventLabel(activeEvent, key);
+      const status = stateOf(activeEvent);
+      const statusBadge = document.getElementById('eventStatus');
+      statusBadge.textContent = status; statusBadge.className = 'status ' + statusClass(status);
+      const rows = sortedRows(activeEvent);
+      const heatLaneBySwimmer = heatLaneIndex(activeEvent);
+      rowsBody.replaceChildren();
+      const sampleSize = Math.min(3, rows.length);
+      rows.forEach((row, index) => {
+        const tr = document.createElement('tr');
+        const checkCell = document.createElement('td'); checkCell.className = 'check-cell';
+        if (index < sampleSize) {
+          const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.setAttribute('aria-label', `Check result row ${index + 1}`);
+          checkbox.addEventListener('change', () => { checkbox.checked ? checkedRows.add(index) : checkedRows.delete(index); updateActions(); });
+          checkCell.appendChild(checkbox);
+          if (index === 0) { const hint = document.createElement('span'); hint.className = 'review-sample'; hint.textContent = 'Check first 3'; checkCell.append(document.createElement('br'), hint); }
+        } else checkCell.textContent = '—';
+        tr.appendChild(checkCell);
+        const place = document.createElement('td'); place.textContent = displayValue(row.Rank); tr.appendChild(place);
+        const swimmerCell = document.createElement('td');
+        const swimmer = document.createElement('span'); swimmer.className = 'swimmer'; swimmer.textContent = displayValue(row.SwimmerName); swimmerCell.appendChild(swimmer);
+        const club = document.createElement('span'); club.className = 'club'; club.textContent = displayValue(row.SwimmerClubSchool, ''); swimmerCell.appendChild(club); tr.appendChild(swimmerCell);
+        const matches = heatLaneBySwimmer.get(swimmerKey(row.SwimmerName)) || [];
+        const uniqueMatch = matches.length && matches.every(match => String(match.heatNumber) === String(matches[0].heatNumber) && String(match.laneNumber) === String(matches[0].laneNumber)) ? matches[0] : null;
+        const heatNumber = row.HeatNumber ?? uniqueMatch?.heatNumber;
+        const laneNumber = row.LaneNumber ?? uniqueMatch?.laneNumber;
+        [heatNumber, laneNumber].forEach(value => { const td = document.createElement('td'); td.textContent = displayValue(value); tr.appendChild(td); });
+        const resultStatus = document.createElement('td'); resultStatus.textContent = displayValue(row.SwimStatus); tr.appendChild(resultStatus);
+        const time = document.createElement('td'); time.textContent = displayValue(row.SwimTimings); tr.appendChild(time);
+        const points = document.createElement('td'); points.textContent = displayValue(row.Points); tr.appendChild(points);
+        rowsBody.appendChild(tr);
+      });
+      if (!rows.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 8; td.className = 'event-empty'; td.textContent = 'No result rows were submitted for review.'; tr.appendChild(td); rowsBody.appendChild(tr); }
+      document.getElementById('checkProgress').textContent = sampleSize < 3
+        ? `${checkedRows.size} of ${sampleSize} swimmer(s) checked`
+        : `${checkedRows.size} of 3 first result rows checked`;
+      panel.hidden = false;
+      renderTabs(); updateActions();
+    }
+    function updateActions() {
+      const pending = activeEvent && stateOf(activeEvent).toLowerCase() === 'ready to publish';
+      const totalRows = sortedRows(activeEvent).length;
+      const requiredChecks = totalRows < 3 ? totalRows : 3;
+      const ready = pending && totalRows > 0 && checkedRows.size === requiredChecks && !busy;
+      document.getElementById('approveButton').disabled = !ready;
+      document.getElementById('rejectButton').disabled = !ready;
+    }
+    async function loadMeet(value = keyInput.value.trim()) {
+      const validKey = safeMeetKey(value.trim());
+      if (!validKey) { setMessage('Enter a valid Firebase meet key (letters, digits, underscore or hyphen).', true); return; }
+      setBusy(true); panel.hidden = true; tabs.hidden = true; setMessage('Loading meet results…');
+      try {
+        const response = await fetch(`${MeetDataFirebaseURL}/${encodeURIComponent(validKey)}.json`, { cache: 'no-store' });
+        if (!response.ok) throw new Error(`Firebase returned HTTP ${response.status}.`);
+        const data = await response.json();
+        if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('The Firebase meet is missing or invalid.');
+        meetKey = validKey; meetData = data; keyInput.value = validKey;
+        const events = data.EventDetails && typeof data.EventDetails === 'object' ? Object.entries(data.EventDetails) : [];
+        eventEntries = events.filter(([, event]) => event?.EventResults && ['ready to publish', 'published', 'rejected'].includes(stateOf(event).toLowerCase()));
+        const pending = eventEntries.filter(([, event]) => stateOf(event).toLowerCase() === 'ready to publish');
+        eventEntries = [...pending, ...eventEntries.filter(([, event]) => stateOf(event).toLowerCase() !== 'ready to publish')];
+        document.getElementById('meetTitle').textContent = data.MeetName || validKey;
+        document.getElementById('meetTitle').hidden = false;
+        if (!eventEntries.length) { setMessage('No event results are waiting for validation yet. Use “Update Event Result” in Meet Results to stage results.'); tabs.hidden = true; return; }
+        setMessage(`${pending.length} event(s) ready for review. Select an event, check the first three rows, then publish or reject.`);
+        selectEvent(eventEntries[0][0]);
+      } catch (error) { setMessage(error.message || 'Could not load the meet.', true); }
+      finally { setBusy(false); updateActions(); }
+    }
+    function sourceEvent(event) { const copy = { ...event }; delete copy.EventResults; delete copy.eventStatus; delete copy.EventStatus; delete copy.ResultStatus; return copy; }
+    async function updateReview(decision) {
+      const totalRows = sortedRows(activeEvent).length;
+      const requiredChecks = totalRows < 3 ? totalRows : 3;
+      if (busy || !activeEvent || !totalRows || checkedRows.size !== requiredChecks) return;
+      const button = document.getElementById(decision === 'Published' ? 'approveButton' : 'rejectButton');
+      setBusy(true); button.disabled = true; setMessage(`Saving ${decision === 'Published' ? 'approval' : 'rejection'}…`);
+      try {
+        const url = `${MeetDataFirebaseURL}/${encodeURIComponent(meetKey)}.json`;
+        const response = await fetch(url, { cache: 'no-store', headers: { 'X-Firebase-ETag': 'true' } });
+        if (!response.ok) throw new Error(`Could not check the latest meet (HTTP ${response.status}).`);
+        const remote = await response.json(); const etag = response.headers.get('ETag');
+        if (!remote || !etag || stableStringify(sourceEvent(remote.EventDetails?.[activeEventKey] || {})) !== stableStringify(sourceEvent(activeEvent))) throw new Error('Event source data changed. Reload and review it again.');
+        if (stableStringify(remote.EventDetails?.[activeEventKey]?.EventResults) !== stableStringify(activeEvent.EventResults)) throw new Error('These results changed after they were loaded. Reload and review the latest version.');
+        const event = remote.EventDetails[activeEventKey];
+        if (stateOf(event).toLowerCase() !== 'ready to publish') throw new Error(`This event is no longer awaiting review (${stateOf(event)}).`);
+        const now = new Date().toISOString();
+        const resultData = { ...event.EventResults, Published: decision === 'Published', Status: decision, Review: { Status: decision === 'Published' ? 'Approved' : 'Rejected', Reviewer: document.getElementById('reviewerName').value.trim(), ReviewedAt: now, CheckedRows: [...checkedRows].map(index => index + 1) } };
+        if (decision === 'Published') resultData.PublishedAt = now; else delete resultData.PublishedAt;
+        event.EventResults = resultData; event.EventStatus = decision; delete event.ResultStatus;
+        const put = await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'If-Match': etag }, body: JSON.stringify(remote) });
+        if (put.status === 412) throw new Error('The meet changed during review. Reload and verify again.');
+        if (!put.ok) throw new Error(`Firebase rejected the decision (HTTP ${put.status}).`);
+        meetData = remote; activeEvent = event;
+        setMessage(decision === 'Published' ? 'Approved and published. This event is now available on Public Results.' : 'Event rejected. Its results remain private.');
+        await loadMeet(meetKey);
+      } catch (error) { setMessage(error.message || 'Could not save the review decision.', true); }
+      finally { setBusy(false); updateActions(); }
+    }
+    document.getElementById('loadButton').addEventListener('click', () => loadMeet());
+    keyInput.addEventListener('keydown', event => { if (event.key === 'Enter') loadMeet(); });
+    document.getElementById('approveButton').addEventListener('click', () => updateReview('Published'));
+    document.getElementById('rejectButton').addEventListener('click', () => updateReview('Rejected'));
+    const initialKey = params.get('MeetName') || params.get('Meetname') || '';
+    if (initialKey) { keyInput.value = initialKey; loadMeet(initialKey); }
+  </script>
+</body>
+</html>

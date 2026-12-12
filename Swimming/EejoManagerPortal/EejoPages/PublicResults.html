@@ -809,7 +809,8 @@
         const subtitle = !Array.isArray(data) ? [data.MeetAddress, data.MeetDate].filter(value => typeof value === 'string' && value.trim()).join(' · ') : '';
         document.getElementById('meetSubtitle').textContent = subtitle || 'Published event results';
         const organiser = document.getElementById('organiserLogo');
-        const banner = !Array.isArray(data) ? safeBannerImage(data.BannerImagepath || data.bannerImagePath || data.bannerImage || '') : '';
+        const bannerPath = !Array.isArray(data) ? (data.bannerImagePath ?? data.BannerImagePath ?? data.BannerImagepath ?? data['Banner Image Path'] ?? data.bannerImage ?? '') : '';
+        const banner = safeBannerImage(bannerPath);
         if (banner) { organiser.src = banner; organiser.hidden = false; } else { organiser.removeAttribute('src'); organiser.hidden = true; }
         msg.textContent = '';
         setupSelector(selectedId);

@@ -12,7 +12,7 @@ function resultsSourceInputs(meet) {
   const events = {};
   Object.entries(meet?.EventDetails || {}).forEach(([key, event]) => {
     if (!event || typeof event !== 'object') { events[key] = event; return; }
-    const { EventResults, eventStatus, ...source } = event;
+    const { EventResults, eventStatus, EventStatus, ResultStatus, ...source } = event;
     events[key] = source;
   });
   return canonicalResultsSource({ EventDetails: events, EventList: meet?.EventList, SwimmerDetails: meet?.SwimmerDetails });
@@ -35,11 +35,11 @@ function confirmResultsPublish(message) {
   });
 }
 
-async function publishEventResults(eventId, button) {
+async function updateEventResults(eventId, button) {
   if (resultsPublishInProgress) return;
   resultsPublishInProgress = true;
   button.disabled = true;
-  const feedback = beginResultsProgress('Checking event results before upload…');
+  const feedback = beginResultsProgress('Checking event results before staging for review…');
   let writing = false;
   let timer;
   const controller = new AbortController();
@@ -51,15 +51,18 @@ async function publishEventResults(eventId, button) {
     if (!meetKey || !baseline) throw new Error('Load this meet from Firebase before uploading results.');
     if (resultsCalculationInProgress) throw new Error('Wait for results calculation to finish before uploading.');
     if (!Array.isArray(pointsArray)) throw new Error('Select a valid points scheme and recalculate results.');
-    const ids = eventId === null ? Object.keys(EventResultsDict) : [eventId];
+    const ids = eventId === null
+      ? Object.keys(EventResultsDict).filter(id => Array.isArray(EventResultsDict[id]) && EventResultsDict[id].length > 0)
+      : [eventId];
     if (!ids.length || ids.some(id => !Object.prototype.hasOwnProperty.call(EventResultsDict, id) || !resultsEventKeys[id])) {
       throw new Error('Results are missing or event identifiers are ambiguous. Reload and review the meet.');
     }
+    if (ids.some(id => !Array.isArray(EventResultsDict[id]) || !EventResultsDict[id].length)) throw new Error('An event has no result rows to stage for review.');
     const eventKeys = ids.map(id => resultsEventKeys[id]);
     if (new Set(eventKeys).size !== eventKeys.length) throw new Error('Event keys are ambiguous.');
     const records = ids.map((id, i) => ({
       key: eventKeys[i], data: {
-        Published: true, PublishedAt: new Date().toISOString(), EventID: id,
+        Published: false, Status: 'Ready to Publish', UpdatedAt: new Date().toISOString(), EventID: id,
         PrecisionDigits: resultPrecisionDigits, PointsScheme: [...pointsArray],
         Results: JSON.parse(JSON.stringify(EventResultsDict[id]))
       }
@@ -85,18 +88,26 @@ async function publishEventResults(eventId, button) {
       if (!await confirmResultsPublish(text)) { finishResultsProgress(feedback, 'Results upload cancelled.', 'info'); return; }
     }
     if (resultsCloudKey !== meetKey || resultsLoadSequence !== sequence || resultsCalculationVersion !== calculationVersion || resultsCalculationInProgress || !button.isConnected) throw new Error('The selected meet or results changed. Recalculate before uploading.');
-    records.forEach(({ key, data }) => { remote.EventDetails[key].EventResults = data; });
+    records.forEach(({ key, data }) => {
+      remote.EventDetails[key].EventResults = data;
+      remote.EventDetails[key].eventStatus = 4;
+      remote.EventDetails[key].EventStatus = 'Ready to Publish';
+    });
     timer = setTimeout(() => controller.abort(), 30000);
     writing = true;
-    updateResultsProgress(feedback, 'Uploading event results to Firebase…');
+    updateResultsProgress(feedback, 'Staging event results in Firebase…');
     const put = await fetch(url, { method: 'PUT', signal: controller.signal, headers: { 'Content-Type': 'application/json', 'If-Match': etag }, body: JSON.stringify(remote) });
     if (!put.ok) throw new Error(put.status === 412 ? 'The Firebase meet changed during upload. Reload and recalculate.' : `Firebase rejected the upload (HTTP ${put.status}).`);
     if (resultsCloudKey === meetKey && resultsLoadSequence === sequence) {
-      records.forEach(({ key, data }) => { resultsCloudBaseline.EventDetails[key].EventResults = data; });
+      records.forEach(({ key, data }) => {
+        resultsCloudBaseline.EventDetails[key].EventResults = data;
+        resultsCloudBaseline.EventDetails[key].eventStatus = 4;
+        resultsCloudBaseline.EventDetails[key].EventStatus = 'Ready to Publish';
+      });
     }
     updateResultsProgress(feedback, 'Cloud results saved. Saving local copy…');
     const local = await mirrorFirebaseUpload(url);
-    const message = local.ok ? `Uploaded ${records.length} event result(s) and saved the local copy.` : 'Cloud results saved, but the local copy failed. Check folder access and try again.';
+    const message = local.ok ? `Updated ${records.length} event result(s); they are ready for review.` : 'Results are staged in Firebase, but the local copy failed. Check folder access and try again.';
     finishResultsProgress(feedback, message, local.ok ? 'success' : 'error');
   } catch (error) {
     const message = writing && (error.name === 'AbortError' || error instanceof TypeError)
