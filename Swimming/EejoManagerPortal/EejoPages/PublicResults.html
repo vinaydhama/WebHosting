@@ -109,7 +109,7 @@
     }
 
     .event-picker { position:relative; min-width:min(360px, 70vw); }
-    .event-picker summary { cursor:pointer; padding:9px 12px; border:1px solid var(--editor-line); border-radius:9px; background:#0b1626; list-style:none; }
+    .event-picker summary { cursor:pointer; padding:9px 12px; border:1px solid var(--editor-line); border-radius:9px; color:var(--editor-accent); background:#0b1626; font-weight:700; list-style:none; }
     .event-picker summary::after { content:' ▾'; float:right; }
     .event-picker-list { position:absolute; z-index:1200; top:calc(100% + 6px); left:0; right:0; max-height:min(65vh, 500px); overflow:auto; padding:6px; border:1px solid #426b66; border-radius:10px; background:#0b1626; box-shadow:0 12px 25px #0008; }
     .event-picker-list button { display:block; width:100%; margin:3px 0; padding:10px; border:1px solid #247a5b; border-radius:7px; background:#103d30; color:#d5ffe8; text-align:left; cursor:pointer; }
@@ -461,6 +461,56 @@
     @media (prefers-reduced-motion: reduce) {
       .pool * { animation: none !important; }
     }
+
+    /* Public scoreboard */
+    html, body { background:#081628; }
+    .pool { display:none; }
+    header { background:#071a32; border-bottom:2px solid #f8cc39; }
+    .appbar-inner { max-width:1300px; margin:auto; }
+    .brand { flex:1 1 420px; min-width:0; gap:14px; }
+    .brand-logo { width:58px; height:58px; flex:0 0 58px; object-fit:contain; background:transparent; }
+    .brand-logo[hidden] { display:none; }
+    .brand-copy { min-width:0; }
+    .brand-copy strong { display:block; font-size:clamp(17px,2.4vw,27px); line-height:1.15; overflow-wrap:anywhere; }
+    .brand-copy small { display:block; margin-top:4px; color:#f8cc39; font-size:13px; }
+    .page { width:min(1300px,calc(100% - 24px)); margin:18px auto 28px; padding:0; overflow:visible; border:1px solid #35516e; border-radius:12px; background:#0b2038; box-shadow:0 18px 50px #0008; }
+    #msg { margin:12px 16px; }
+    .updates-banner { margin:12px; }
+    .scoreboard-event { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:16px 20px; border-bottom:2px solid #f8cc39; background:#0b2749; }
+    .scoreboard-event h4 { flex:1 1 300px; margin:0; padding:0; border:0; color:#fff; background:none; font-size:clamp(19px,2.4vw,30px); }
+    .scoreboard-status { padding:7px 14px; border-radius:5px; background:#087c54; color:#fff; font-size:12px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
+    .scoreboard-scroll { overflow-x:auto; }
+    .report-table { min-width:560px; table-layout:fixed; font-size:clamp(14px,1.7vw,21px); }
+    .report-table thead th { padding:10px; border:0; color:#a9c5e1; background:#102f51; font-size:12px; letter-spacing:.06em; text-align:left; text-transform:uppercase; }
+    .report-table tbody tr td { padding:9px 10px; border:0; border-top:1px solid #416180; color:#fff; background:#133354; }
+    .report-table tbody tr:nth-child(even) td { background:#102c4a; }
+    .report-table tbody tr:hover td { background:#1b456c; }
+    .report-table .c-rank { width:78px; text-align:center; }
+    .report-table .c-photo { width:66px; text-align:center; }
+    .report-table .c-time { width:160px; text-align:right; font-variant-numeric:tabular-nums; }
+    .report-table .c-points { width:90px; text-align:center; }
+    .report-table .nm { font-size:1.05em; }
+    .report-table .club { margin-top:2px; color:#aec6df; font-size:.72em; font-weight:500; }
+    .report-table .mobile-time { display:none; }
+    .report-table .photo { width:44px; height:44px; border-radius:50%; }
+    .report-table .rank-medal { display:inline-grid; width:38px; height:38px; place-items:center; border-radius:5px; color:#071827; font-weight:900; }
+    .report-table .rank-gold { background:#ffce30; }.report-table .rank-silver { background:#d2dbe5; }.report-table .rank-bronze { background:#d8944d; }
+    .scoreboard-empty { padding:28px; color:#b9c9db; text-align:center; }
+    @media (max-width:600px) {
+      .brand { flex-basis:100%; } .brand-logo { width:46px; height:46px; flex-basis:46px; } .selector, .event-picker { width:100%; } .page { width:calc(100% - 12px); margin:8px auto; padding:0; } .scoreboard-event { padding:12px; }
+      .report-table { min-width:0; }
+      .report-table thead th, .report-table tbody tr td { padding:8px 4px; }
+      .report-table thead th { font-size:10px; }
+      .report-table .c-rank { width:46px; }
+      .report-table .c-photo { width:50px; }
+      .report-table .c-points { width:48px; }
+      .report-table .c-time { display:none; }
+      .report-table .mobile-time { display:flex; align-items:center; gap:5px; margin-top:4px; font-weight:700; font-variant-numeric:tabular-nums; }
+      .report-table .mobile-time svg { width:14px; height:14px; flex:0 0 14px; color:#f8cc39; }
+      .report-table .nm, .report-table .club { overflow-wrap:anywhere; }
+      .report-table .pill { padding:2px 4px; }
+    }
+    @media print { header { position:static; } .selector, .updates-banner { display:none !important; } .page { width:100%; box-shadow:none; } }
   </style>
 </head>
 
@@ -494,14 +544,14 @@
   <header>
     <div class="appbar-inner">
       <div class="brand">
-        <span class="dot" aria-hidden="true"></span>
-        <span id="title">Eejo Results</span>
+        <img class="brand-logo" src="../Img/eejo_logo.png" alt="Eejo logo">
+        <img class="brand-logo" id="organiserLogo" alt="Organiser logo" hidden>
+        <div class="brand-copy"><strong id="title">Eejo Results</strong><small id="meetSubtitle">Published event results</small></div>
       </div>
       <div class="selector">
-        <span id="eventPickerLabel">Select Event</span>
         <select id="eventSelect" hidden aria-hidden="true" tabindex="-1"></select>
         <details id="eventPicker" class="event-picker">
-          <summary id="eventPickerSummary" aria-labelledby="eventPickerLabel eventPickerSummary">Select an event</summary>
+          <summary id="eventPickerSummary" aria-label="Select event">Select an event</summary>
           <div id="eventPickerList" class="event-picker-list" aria-label="Available event results"></div>
         </details>
       </div>
@@ -582,6 +632,18 @@
       } catch (_) { return ''; }
     }
 
+    function safeBannerImage(value) {
+      if (typeof value !== 'string' || !value.trim()) return '';
+      const input = value.trim();
+      if (/^(?:https?:)?\/\//i.test(input)) return safePhoto(input.startsWith('//') ? 'https:' + input : input);
+      if (/^[a-z][a-z0-9+.-]*:/i.test(input) || input.startsWith('/') || input.includes('\\')) return '';
+      try {
+        const parts = input.split('/').filter(part => part && part !== '.').map(decodeURIComponent);
+        if (!parts.length || parts.some(part => part === '..' || part === '.' || /[\/\\]/.test(part))) return '';
+        return '../' + parts.map(encodeURIComponent).join('/');
+      } catch (_) { return ''; }
+    }
+
     function findSwimmer(name) {
       if (Object.prototype.hasOwnProperty.call(Swimmers, name)) return Swimmers[name];
       const target = String(name ?? '').trim().toLocaleLowerCase();
@@ -650,10 +712,12 @@
       const box = document.getElementById("resultsContainer");
       if (!ev || ev.Status !== "Completed") { box.innerHTML = ""; return; }
 
-      const results = ev.Results ?? [];
-      const isMedal = r => !r.SwimStatus && MEDALS[r.Rank];
-      const podium = results.filter(isMedal).sort((a, b) => a.Rank - b.Rank);
-      const rest = results.filter(r => !isMedal(r));
+      const results = (Array.isArray(ev.Results) ? ev.Results : []).map((row, index) => ({ row, index })).sort((a, b) => {
+        const rankA = Number(a.row.Rank), rankB = Number(b.row.Rank);
+        const aRanked = Number.isFinite(rankA) && rankA > 0 && !a.row.SwimStatus;
+        const bRanked = Number.isFinite(rankB) && rankB > 0 && !b.row.SwimStatus;
+        return aRanked && bRanked ? rankA - rankB || a.index - b.index : aRanked ? -1 : bRanked ? 1 : a.index - b.index;
+      });
       const photoOf = r => safePhoto(findSwimmer(r.SwimmerName)?.PhotoPath_FB);
       const img = (r, cls) => {
         const photo = photoOf(r);
@@ -661,39 +725,27 @@
         return '<img class="' + cls + ' photo-image" loading="lazy" referrerpolicy="no-referrer" src="' + esc(photo || fallback) + '" data-fallback="' + esc(fallback) + '" alt="' + esc(photo ? 'Photo of ' + r.SwimmerName : 'Default swimmer portrait') + '">';
       };
 
-      let html = '<h4>Event ' + esc(ev["Event No"]) + ' : ' + esc(String(ev["Event Name"]).trim()) + '</h4>';
-
-      if (podium.length) {
-        html += '<div class="podium">';
-        for (const r of podium) {
-          const m = MEDALS[r.Rank];
-          html += '<div class="pcard ' + m[1] + '">' +
-            '<span class="medal-icon" title="' + m[2] + '">' + m[0] + '</span>' +
-            img(r, 'photo big') +
-            '<div class="nm">' + esc(r.SwimmerName) + '</div>' +
-            '<div class="club">' + esc(r.SwimmerClubSchool) + '</div>' +
-            '<div class="tm">' + esc(r.SwimTimings) + '</div>' +
-            '</div>';
-        }
-        html += '</div>';
-      }
-
-      html += '<table class="report-table"><thead><tr>' +
-        '<th>Rank</th><th>Photo</th><th>Name / Club</th><th>Time</th>' +
+      let html = '<div class="scoreboard-event"><h4>Event ' + esc(ev["Event No"]) + ' : ' + esc(String(ev["Event Name"]).trim()) + '</h4><span class="scoreboard-status">Published</span></div>';
+      if (!results.length) html += '<div class="scoreboard-empty">No swimmer results have been published for this event.</div>';
+      else html += '<div class="scoreboard-scroll"><table class="report-table"><thead><tr>' +
+        '<th class="c-rank">Place</th><th class="c-photo">Photo</th><th>Swimmer / Club</th><th class="c-time">Time</th><th class="c-points">Points</th>' +
         '</tr></thead><tbody>';
 
-      for (const r of rest) {
-        const chip = r.SwimStatus
-          ? '<span class="pill ' + (r.SwimStatus === 'DQ' ? 'dq' : 'ab') + '">' + esc(r.SwimStatus) + '</span>'
-          : '<span class="chip">' + esc(r.Rank) + '</span>';
+      for (const { row: r } of results) {
+        const rank = Number(r.Rank);
+        const medal = !r.SwimStatus && Number.isInteger(rank) && rank >= 1 && rank <= 3 ? MEDALS[rank] : null;
+        const chip = r.SwimStatus ? '<span class="pill ' + (r.SwimStatus === 'DQ' ? 'dq' : 'ab') + '">' + esc(r.SwimStatus) + '</span>' :
+          medal ? '<span class="rank-medal rank-' + medal[1] + '">' + esc(rank) + '</span>' : '<span>' + esc(rank > 0 ? rank : '—') + '</span>';
+        const time = r.SwimStatus ? '—' : esc(r.SwimTimings || '—');
         html += '<tr>' +
           '<td class="c-rank">' + chip + '</td>' +
           '<td class="c-photo">' + img(r, 'photo') + '</td>' +
-          '<td><div class="nm">' + esc(r.SwimmerName) + '</div><div>' + esc(r.SwimmerClubSchool) + '</div></td>' +
-          '<td class="tm">' + (r.SwimStatus ? '' : esc(r.SwimTimings)) + '</td>' +
+          '<td><div class="nm">' + esc(r.SwimmerName) + '</div><div class="club">' + esc(r.SwimmerClubSchool) + '</div><div class="mobile-time"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg><span>' + time + '</span></div></td>' +
+          '<td class="c-time tm">' + time + '</td>' +
+          '<td class="c-points">' + esc(r.Points ?? '—') + '</td>' +
           '</tr>';
       }
-      box.innerHTML = html + '</tbody></table>';
+      box.innerHTML = results.length ? html + '</tbody></table></div>' : html;
       box.querySelectorAll('.photo-image').forEach(image => {
         const fallback = () => {
           if (!image.dataset.fallback) return;
@@ -754,6 +806,11 @@
         const displayName = !Array.isArray(data) && data.MeetName ? data.MeetName : MeetName;
         document.getElementById("title").textContent = displayName + " - Event Results";
         document.title = "EEJO | " + displayName;
+        const subtitle = !Array.isArray(data) ? [data.MeetAddress, data.MeetDate].filter(value => typeof value === 'string' && value.trim()).join(' · ') : '';
+        document.getElementById('meetSubtitle').textContent = subtitle || 'Published event results';
+        const organiser = document.getElementById('organiserLogo');
+        const banner = !Array.isArray(data) ? safeBannerImage(data.BannerImagepath || data.bannerImagePath || data.bannerImage || '') : '';
+        if (banner) { organiser.src = banner; organiser.hidden = false; } else { organiser.removeAttribute('src'); organiser.hidden = true; }
         msg.textContent = '';
         setupSelector(selectedId);
       } catch (e) {
@@ -768,6 +825,7 @@
       if (event) { latestEventUpdates.delete(eventIdentity(event)); setupSelector(eventIdentity(event)); }
     });
     document.getElementById('dismissResultsUpdate').addEventListener('click', () => { document.getElementById('resultsUpdateBanner').hidden = true; });
+    document.getElementById('organiserLogo').addEventListener('error', event => { event.currentTarget.hidden = true; });
     init();
     setInterval(init, .5 * 60 * 1000);
   </script>
