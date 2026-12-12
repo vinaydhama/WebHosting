@@ -27,6 +27,7 @@
     .tile form { display:grid; gap:8px; margin-top:auto; }
     .tile label { color:var(--muted); font-size:12px; font-weight:700; }
     .tile input { width:100%; min-width:0; padding:10px 12px; border:1px solid #40536a; border-radius:9px; color:var(--text); background:#091321; font:inherit; }
+    .tile select { width:100%; min-width:0; padding:10px 12px; border:1px solid #40536a; border-radius:9px; color:var(--text); background:#091321; font:inherit; }
     .tile button { padding:11px 14px; border:0; border-radius:9px; background:var(--accent); color:#06201e; font:inherit; font-weight:800; cursor:pointer; }
     .tile button:focus-visible, .tile input:focus-visible { outline:3px solid white; outline-offset:3px; }
     footer { margin-top:30px; color:#74859b; font-size:12px; }
@@ -59,8 +60,42 @@
           <button type="submit">Open Public Results →</button>
         </form>
       </article>
+      <article class="tile">
+        <div class="icon" aria-hidden="true">▧</div><h2>Certificates</h2>
+        <p>Open a published certificate by meet, heat/event name, and optional result key.</p>
+        <form id="certificateNavigationForm" action="EejoPages/Certificate.html" method="get">
+          <label for="certificateMeetName">Firebase meet key</label>
+          <input id="certificateMeetName" name="MeetName" type="text" placeholder="e.g. Hassan_Swimmers_Club_Event_2026" required pattern="[A-Za-z0-9_-]+" title="Enter the Firebase meet key">
+          <label for="certificateHeatName">Heat / event name (optional)</label>
+          <input id="certificateHeatName" name="HeatName" type="text" placeholder="e.g. 100_IM_G02_G">
+          <label for="certificateResultKey">Result key (optional)</label>
+          <input id="certificateResultKey" type="text" placeholder="Paste certificate result key">
+          <label for="certificateKeyParameter">Key URL parameter</label>
+          <select id="certificateKeyParameter"><option value="ResultKey">ResultKey</option><option value="Key">Key</option></select>
+          <label for="certificateKeyEncoding">Key format</label>
+          <select id="certificateKeyEncoding"><option value="raw">Raw key</option><option value="base64url">Base64URL encoded</option></select>
+          <button type="submit">Open Certificate Center →</button>
+        </form>
+      </article>
     </section>
     <footer>Eejo Manager · Local network access</footer>
   </main>
+  <script>
+    document.getElementById('certificateNavigationForm').addEventListener('submit', event => {
+      const form = event.currentTarget;
+      const value = document.getElementById('certificateResultKey').value.trim();
+      if (!value) return;
+      const keyField = document.createElement('input');
+      keyField.type = 'hidden';
+      keyField.name = document.getElementById('certificateKeyParameter').value;
+      keyField.value = value;
+      form.appendChild(keyField);
+      if (document.getElementById('certificateKeyEncoding').value === 'base64url') {
+        const encoding = document.createElement('input');
+        encoding.type = 'hidden'; encoding.name = 'KeyEncoding'; encoding.value = 'base64url';
+        form.appendChild(encoding);
+      }
+    });
+  </script>
 </body>
 </html>
