@@ -192,6 +192,8 @@
       display: block;
       margin: 0 auto;
     }
+    .photo-placeholder { display:grid; place-items:center; background:#d8e4e6; color:#42615e; font-size:11px; text-align:center; }
+    .photo-image[hidden], .photo-placeholder[hidden] { display:none; }
 
     .c-photo { width: 80px; text-align: center; }
     .c-rank { width: 70px; text-align: center; }
@@ -562,15 +564,36 @@
       }).sort((a, b) => a.order - b.order);
     }
 
-    // Only allow http(s) photo URLs.
+    // Drive sharing pages return HTML rather than image bytes; use their thumbnail endpoint.
     function safePhoto(url) {
-      return /^https?:\/\//i.test(url ?? "") ? url : "";
+      try {
+        const parsed = new URL(String(url ?? '').trim());
+        if (!['http:', 'https:'].includes(parsed.protocol)) return '';
+        if (parsed.hostname.toLowerCase() !== 'drive.google.com') return parsed.href;
+        const match = parsed.pathname.match(/^\/file\/d\/([a-zA-Z0-9_-]+)(?:\/|$)/);
+        const id = match?.[1] || (/^\/(?:open|uc|thumbnail)\/?$/.test(parsed.pathname) ? parsed.searchParams.get('id') : null);
+        if (!id || !/^[a-zA-Z0-9_-]+$/.test(id)) return '';
+        const image = new URL('https://drive.google.com/thumbnail');
+        image.searchParams.set('id', id);
+        image.searchParams.set('sz', 'w400');
+        const resourceKey = parsed.searchParams.get('resourcekey');
+        if (resourceKey && /^[a-zA-Z0-9_-]+$/.test(resourceKey)) image.searchParams.set('resourcekey', resourceKey);
+        return image.href;
+      } catch (_) { return ''; }
     }
 
     function findSwimmer(name) {
-      if (Swimmers[name]) return Swimmers[name];
-      const key = Object.keys(Swimmers).find(k => k.trim().toLowerCase() === String(name).trim().toLowerCase());
+      if (Object.prototype.hasOwnProperty.call(Swimmers, name)) return Swimmers[name];
+      const target = String(name ?? '').trim().toLocaleLowerCase();
+      const key = Object.keys(Swimmers).find(k => k.trim().toLocaleLowerCase() === target || String(Swimmers[k]?.Name ?? '').trim().toLocaleLowerCase() === target);
       return key ? Swimmers[key] : null;
+    }
+
+    function defaultSwimmerPhoto(result) {
+      const gender = String(findSwimmer(result.SwimmerName)?.Gender ?? result.Gender ?? '').trim().toLowerCase();
+      if (['g', 'girl', 'girls', 'f', 'female', 'woman', 'women'].includes(gender)) return '../Img/swimmer-girl.svg';
+      if (['b', 'boy', 'boys', 'm', 'male', 'man', 'men'].includes(gender)) return '../Img/swimmer-boy.svg';
+      return '../Img/swimmer-default.svg';
     }
 
     function eventIdentity(ev) { return String(ev.sourceKey ?? (String(ev['Event No'] ?? '') + ':' + String(ev['Event Name'] ?? ''))); }
@@ -632,7 +655,11 @@
       const podium = results.filter(isMedal).sort((a, b) => a.Rank - b.Rank);
       const rest = results.filter(r => !isMedal(r));
       const photoOf = r => safePhoto(findSwimmer(r.SwimmerName)?.PhotoPath_FB);
-      const img = (r, cls) => { const p = photoOf(r); return p ? '<img class="' + cls + '" loading="lazy" src="' + esc(p) + '" alt="' + esc(r.SwimmerName) + '">' : '<div class="' + cls + '"></div>'; };
+      const img = (r, cls) => {
+        const photo = photoOf(r);
+        const fallback = defaultSwimmerPhoto(r);
+        return '<img class="' + cls + ' photo-image" loading="lazy" referrerpolicy="no-referrer" src="' + esc(photo || fallback) + '" data-fallback="' + esc(fallback) + '" alt="' + esc(photo ? 'Photo of ' + r.SwimmerName : 'Default swimmer portrait') + '">';
+      };
 
       let html = '<h4>Event ' + esc(ev["Event No"]) + ' : ' + esc(String(ev["Event Name"]).trim()) + '</h4>';
 
@@ -667,6 +694,17 @@
           '</tr>';
       }
       box.innerHTML = html + '</tbody></table>';
+      box.querySelectorAll('.photo-image').forEach(image => {
+        const fallback = () => {
+          if (!image.dataset.fallback) return;
+          const url = image.dataset.fallback;
+          image.dataset.fallback = '';
+          image.alt = 'Default swimmer portrait';
+          image.src = url;
+        };
+        image.addEventListener('error', fallback, { once: true });
+        if (image.complete && !image.naturalWidth) fallback();
+      });
     }
 
     let resultsLoading = false;
