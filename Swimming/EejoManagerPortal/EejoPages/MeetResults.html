@@ -1,0 +1,2805 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <title>EEJO Manager | Meet Results Eejo Manager v2.0 &copy; 2025-26 &phone; +91 9620538528</title>
+  <meta content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no' name='viewport'>
+
+  <header>
+    <div class="appbar-inner">
+      <div class="brand" aria-label="App">
+        <span class="dot" aria-hidden="true"></span>
+        <span>Eejo Reports</span>
+      </div>
+
+      <!-- Mobile hamburger -->
+      <button class="nav-toggle" aria-controls="main-menu" aria-expanded="false" aria-label="Toggle menu" type="button">
+        <span class="bars" aria-hidden="true"></span>
+      </button>
+
+      <!-- Main menu -->
+
+
+      <nav class="menubar" aria-label="Main menu">
+        <button type="button" class="menu-btn hide-on-print" onclick="refreshMeet()" title="Reload the selected source">↻ Refresh</button>
+        <div class="hide-on-print report-toolbar">
+          <fieldset>
+            <legend>Reports</legend>
+            <label for="dynamic1">Select Heat</label>
+            <select id="dynamic1" name="dynamic1"></select>
+            <label for="AvblTbls">Select Report</label>
+            <button id="open">Open Points Dialog</button>
+            <button type="button" onclick="chooseCloudMirrorDirectory()" title="Choose EejoManagerPortal/Data/Heat for local cloud copies">Choose local Heat folder</button>
+            <select id="AvblTbls" name="AvblTbls"></select>
+            <label for="resultPrecisionDigits">Timing precision (decimal digits):</label>
+            <select id="resultPrecisionDigits" name="resultPrecisionDigits" aria-label="Timing precision in decimal digits">
+              <option value="0">0</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4" selected>4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+            </select>
+          </fieldset>
+        </div>
+
+        <!-- REPORTS (separate top-level menu) -->
+        <div class="menu-item">
+          <button id="Report-btn" class="menu-btn" aria-haspopup="true" aria-expanded="false"
+            aria-controls="Report-menu">
+            Reports ▾
+          </button>
+          <ul id="Report-menu" class="dropdown" role="menu" aria-labelledby="Report-btn">
+            <li role="none">
+              <!-- <button role="menuitem" data-action= " " class="kbd">Live</span> -->
+
+              <button id="localhost" role="menuitem" class="kbd"
+                onclick=" initResultSheet('tblHeatDetails'); GenerateHeatDetailsTable(0)"> Heat List
+                <input type="file" id="LocalFileSelector" style="display:none" ;>
+              </button>
+
+              <button id="localhost" role="menuitem" class="kbd"
+                onclick="initResultSheet('tblHeatResults'); GenerateHeatDetailsTable(1)"> Heat Results
+                <input type="file" id="LocalFileSelector" style="display:none" ;>
+              </button>
+
+              <button id="localhost" role="menuitem" class="kbd"
+                onclick="initResultSheet('tblEventResults'); UpdateReportTitle(6); plotEventTblNew();"> Event Results
+                <input type="file" id="LocalFileSelector" style="display:none" ;>
+              </button>
+
+              <button role="menuitem" class="kbd" onclick="exportEventResultsJson()"> Export Event Results (JSON)
+              </button>
+
+              <button id="localhost" role="menuitem" class="kbd" onclick="initResultSheet(); PltClubWiseResult(3)">
+                Club wise Entry
+                <input type="file" id="LocalFileSelector" style="display:none" ;>
+              </button>
+
+              <button id="localhost" role="menuitem" class="kbd" onclick="initResultSheet(); PltClubWiseResult(4)">
+                Club wise Result
+                <input type="file" id="LocalFileSelector" style="display:none" ;>
+              </button>
+
+              <button id="localhost" role="menuitem" class="kbd"
+                onclick='{initResultSheet(); UpdateReportTitle(5) ; pltICGroup() }'> IC Groupwise
+                <input type="file" id="LocalFileSelector" style="display:none" ;>
+              </button>
+
+              <button id="localhost" role="menuitem" class="kbd"
+                onclick="initResultSheet('Club_Wise_IC'); pltClubIC(2);"> IC Club
+                wise
+                <input type="file" id="LocalFileSelector" style="display:none" ;>
+              </button>
+
+              <button id="heat-execution-report" role="menuitem" class="kbd" onclick="GenerateHeatExecutionProgress()"> Heat Execution Progress
+              </button>
+            </li>
+
+          </ul>
+        </div>
+        <!-- FILE (top-level, to the right of Reports) -->
+        <div class="menu-item">
+          <button id="File-btn" class="menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="File-menu">
+            File ▾
+          </button>
+          <ul id="File-menu" class="dropdown" role="menu" aria-labelledby="File-btn">
+            <li role="none">
+              <button id="localhost" role="menuitem" class="kbd" onclick=openFilePicker()> Local
+                <input type="file" id="LocalFileSelector" style="display:none" ;>
+              </button>
+            </li>
+            <li role="none" style="position: relative;">
+              <button role="menuitem" class="kbd" id="Onlineradiobtn"
+                onclick='{ SelectedSource={Type:"GetRunningHeatData"};LoadHeatNames("GetRunningHeatData")}'> Live
+              </button>
+            </li>
+            <li role="none" style="position: relative;">
+              <button role="menuitem" class="kbd" id="Onlineradiobtn"
+                onclick='{ SelectedSource={Type:"Online"};LoadHeatNames("Online")}'> Online
+              </button>
+            </li>
+            <li role="none" style="position: relative;">
+              <button role="menuitem" class="kbd" id="Offlineradiobtn"
+                onclick='{SelectedSource={Type:"Offline"};LoadHeatNames("Offline")}'>
+                Offline
+              </button>
+            </li>
+            <li role="none" style="position: relative;">
+              <button role="menuitem" class="kbd" id="Offlineradiobtn" onclick=refreshMeet()>
+                Refresh
+              </button>
+            </li>
+          </ul>
+        </div>
+      </nav>
+
+
+    </div>
+  </header>
+
+</head>
+<style>
+  /* ===== CONFIG ===== */
+  :root {
+    --paper-size: A4;
+    --paper-orientation: portrait;
+    --page-margin-top: 30mm;
+    --page-margin-right: 5mm;
+    --page-margin-bottom: 16mm;
+    --page-margin-left: 5mm;
+    --header-height: 13mm;
+    --footer-height: 5mm;
+    --border-color: #000;
+    --thead-bg: #f2f2f2;
+    --font: Arial, sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --accent: #0b6cf0;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font);
+    color: #000;
+    background: #fff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  .page {
+    max-width: 210mm;
+    margin-top: 10px;
+    outline: 1px solid #e5e5e5;
+    background: #fff;
+  }
+
+  .header,
+  .footer {
+    box-sizing: border-box;
+    left: 0;
+    right: 0;
+    padding: 0 12mm;
+    color: #000;
+    background: #fff;
+    z-index: 10;
+  }
+
+  .header {
+    position: sticky;
+    top: 0;
+    height: var(--header-height);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8mm;
+    border-bottom: 2px solid var(--border-color);
+  }
+
+  .header .logo {
+    height: calc(var(--header-height) - 3mm);
+    width: 50px;
+    object-fit: contain;
+    display: block;
+  }
+
+  .header .title-wrap {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+
+  .header h1 {
+    margin: 0;
+    font-size: 14pt;
+    font-weight: 600;
+  }
+
+  .header .meta {
+    font-size: 10pt;
+    color: #333;
+  }
+
+  .footer {
+    position: sticky;
+    bottom: 0;
+    height: var(--footer-height);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 2px solid var(--border-color);
+    font-size: 10pt;
+  }
+
+  .footer .page-counter::after {
+    content: "Page 1 of 1";
+  }
+
+  .print-spacer-header {
+    height: calc(var(--header-height) + 10px);
+  }
+
+  .print-spacer-footer {
+    height: calc(var(--footer-height) + 10px);
+  }
+
+  .content {
+    padding: 15mm 12mm;
+  }
+
+  .actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8mm;
+  }
+
+  .actions button {
+    appearance: none;
+    border: 1px solid #ccc;
+    background: #f9f9f9;
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 10pt;
+  }
+
+  .actions button.primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+
+
+  /* --- Only apply to tables you opt-in with class="report-table" --- */
+  .report-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: auto;
+    font-size: 10pt;
+    margin-top: 0;
+  }
+
+  .report-table + .report-table {
+    margin-top: 3mm;
+  }
+
+  .report-table thead h4 {
+    margin: 0 0 1mm;
+  }
+
+  @media print {
+    .report-table thead tr:first-child td {
+      padding-top: 0 !important;
+    }
+  }
+
+  .report-table tbody td,
+  .report-table tfoot td {
+    border: 1.2pt solid var(--border-color);
+    padding: 3pt;
+    vertical-align: top;
+    overflow-wrap: break-word;
+  }
+
+  /* Use your CSS variable for header background */
+  .report-table thead th {
+    background: grey;
+    padding: 0px;
+    /* previously 'silver' */
+    font-weight: 600;
+    text-align: center;
+  }
+
+  /* Printing: keep header/footer rows together for these specific tables only */
+  @media print {
+    .report-table tbody tr {
+      page-break-inside: avoid;
+    }
+  }
+
+  @page {
+    size: var(--paper-size) var(--paper-orientation);
+    margin: var(--page-margin-top) var(--page-margin-right) var(--page-margin-bottom) var(--page-margin-left);
+
+    @bottom-left {
+      content: "EEJO Manager";
+      box-sizing: border-box;
+      padding: 2mm 0 0 7mm;
+      border-top: 2px solid var(--border-color);
+      font: 10pt var(--font);
+      vertical-align: top;
+    }
+
+    @bottom-center {
+      content: "v2.0 © 2025–26 · +91 9620538528";
+      box-sizing: border-box;
+      padding-top: 2mm;
+      border-top: 2px solid var(--border-color);
+      font: 10pt var(--font);
+      text-align: center;
+      vertical-align: top;
+    }
+
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      box-sizing: border-box;
+      padding: 2mm 7mm 0 0;
+      border-top: 2px solid var(--border-color);
+      font: 10pt var(--font);
+      text-align: right;
+      vertical-align: top;
+    }
+  }
+
+  @media print {
+    header,
+    .appbar-inner {
+      display: none !important;
+    }
+
+    .page {
+      margin: 0;
+      outline: none;
+    }
+
+    .header {
+      position: fixed;
+    }
+
+    .header {
+      top: 0;
+      height: var(--header-height);
+      background: #fff;
+    }
+
+    .footer {
+      display: none;
+    }
+
+    thead {
+      display: table-header-group;
+    }
+
+    tfoot {
+      display: table-footer-group;
+    }
+
+    .print-spacer-header,
+    .print-spacer-footer {
+      display: block;
+      break-inside: avoid;
+    }
+
+    .content {
+      padding: var(--header-height) 12mm 0;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+    }
+
+    .content,
+    .page {
+      transform: none !important;
+      filter: none !important;
+    }
+  }
+</style>
+
+
+
+<body width="100%" height="100%">
+  <div id="execution-progress-options" class="hide-on-print" hidden>
+    <fieldset>
+      <legend>Race progress and finish forecast (snapshot only)</legend>
+      <label>Earliest next race (optional) <input id="execution-start" type="time" step="1"></label>
+      <label>Snapshot not before (optional) <input id="execution-asof" type="time" step="1"></label>
+      <label>Planned meet start (or first recorded start) <input id="execution-plan-start" type="time" step="1"></label>
+      <label>Planned end <input id="execution-target" type="time" step="1" value="18:00"></label>
+      <label>Turnaround (seconds) <input id="execution-turnaround" type="number" min="0" max="3600" value="30"></label>
+      <label>Race duration when no samples (seconds) <input id="execution-duration" type="number" min="1" max="86400" value="120"></label>
+      <label>Break (minutes) <input id="execution-break" type="number" min="0" max="1440" value="0"></label>
+      <label>Break after remaining races <input id="execution-break-after" type="number" min="0" step="1" value="0"></label>
+      <span>0 = before the next race. One break is added. Snapshot and forecast cannot move before the current local clock or last recorded finish. Recalculate does not fetch new results.</span>
+      <button type="button" onclick="GenerateHeatExecutionProgress()">Recalculate</button>
+    </fieldset>
+  </div>
+  <div class="page">
+    <div class="header">
+
+      <div class="title-wrap">
+
+        <table width="100%" border="0" cellspacing="0" cellpadding="0"
+          style="border:0 !important; border-collapse:separate !important; margin:0 !important; padding:0 !important;">
+          <tr>
+            <td style="padding:0 !important; margin:0 !important; border:0 !important;">
+
+              <!-- Actual header table -->
+              <table width="100%" border="0" cellspacing="0" cellpadding="0"
+                style="height:12mm !important; border:0 !important; margin-top:0 !important; padding:0 !important;">
+                <tr style="height:12mm !important;">
+
+                  <td
+                    style="text-align:left !important; vertical-align:middle !important; padding:0 !important; margin:0 !important; border:0 !important; white-space:nowrap !important;">
+                    <img class="logo" src="../Img/EejoPortalQR.png" alt="EEJO Manager Logo" />
+                  </td>
+
+                  <td
+                    style="text-align:left !important; vertical-align:middle !important; padding:0 !important; margin:0 !important; border:0 !important; white-space:nowrap !important;">
+                    <img class="logo" src="../Img/eejo_logo.png" alt="EEJO Manager Logo" />
+                    <!-- <img class="logo" src="../Img/EejoPortalQR.png" alt="EEJO Manager Logo" /> -->
+                  </td>
+                  <td
+                    style="text-align:center !important; vertical-align:middle !important; padding:0 !important; margin:0 !important; border:0 !important;">
+                    <h5 id="MeetHeaderName"
+                      style="margin:0 !important; padding:0 !important; font-size:14px !important; line-height:1.2 !important; font-weight:700 !important;">
+                      Eejo Meet Report Generator
+                    </h5>
+                    <h6 id="ReportTitle"
+                      style="margin:0 !important; padding:0 !important; font-size:12px !important; line-height:1.2 !important; font-weight:600 !important; color:#555 !important;">
+                      Heat List
+                    </h6>
+                  </td>
+                  <td
+                    style="text-align:right !important; vertical-align:END !important; padding:0 !important; margin-top:'300px' !important; border:0 !important; white-space:nowrap !important;">
+                    <img width="60PX" src="../Img/Organisers_Logo.png" alt="EEJO Manager Logo"
+                      style="transform: translateY(5px) translateX(2PX);" />
+
+                  </td>
+                </tr>
+              </table>
+
+            </td>
+          </tr>
+        </table>
+
+
+      </div>
+    </div>
+    <div class="content">
+      <div id="resultsContainer"></div>
+    </div>
+<!-- 
+    <div>
+      <table id="tblHeatDetails" class="report-table">
+      </table>
+    </div> -->
+
+    <div class="footer">
+      <div>EEJO Manager</div>
+      <div class="meta"> v2.0 © 2025–26 · +91 9620538528</div>
+      <div class="page-counter"></div>
+    </div>
+
+
+  </div>
+
+  </div>
+  </div>
+
+
+  <br>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,minimum-scale=1">
+  <title>Eejo Meet Report Generator</title>
+
+</body>
+
+<script charset="utf-8" type="text/javascript" src="../bootstrap/js/MultiSelectScript.js"></script>
+<script charset="utf-8" type="text/javascript" src="../bootstrap/js/FireBaseDataRetrive.js"></script>
+<script charset="utf-8" type="text/javascript" src="../bootstrap/js/LiveTimeDisplayHelper.js"></script>
+<script charset="utf-8" type="text/javascript" src="../bootstrap/js/FireBaseEventEditorHelper.js"></script>
+<script charset="utf-8" type="text/javascript" src="../bootstrap/js/FileMenu.js"></script>
+
+
+
+<script charset="utf-8" type="text/javascript" src="../bootstrap/js/Utility.js"></script>
+<script charset="utf-8" type="text/javascript" src="../bootstrap/js/CloudUploadMirror.js"></script>
+<script charset="utf-8" type="text/javascript" src="../bootstrap/js/MeetResultsPublish.js"></script>
+<script charset="utf-8" type="text/javascript" src="../bootstrap/js/HeatExecutionProgress.js"></script>
+<link rel="stylesheet" type="text/css" href="../bootstrap/css/HeatExecutionProgress.css">
+<link rel="stylesheet" type="text/css" href="../bootstrap/css/MultiSelectStyle.css">
+<link rel="stylesheet" type="text/css" href="../bootstrap/css/GeneralStyle.css">
+<link rel="stylesheet" type="text/css" href="../bootstrap/css/FileMenu.css">
+
+<style id="meet-results-editor-theme">
+  @media screen {
+    :root {
+      --editor-page: #08111f;
+      --editor-panel: #101c2d;
+      --editor-line: rgba(156, 180, 210, .16);
+      --editor-text: #edf4ff;
+      --editor-muted: #91a4bd;
+      --editor-accent: #63d3c4;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+      color: var(--editor-text);
+      background:
+        radial-gradient(ellipse at 12% 0%, rgba(40, 182, 165, .12), transparent 38%),
+        radial-gradient(ellipse at 100% 15%, rgba(91, 130, 190, .14), transparent 36%),
+        var(--editor-page);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 1100;
+      padding: 8px clamp(12px, 2.4vw, 30px);
+      border-bottom: 1px solid var(--editor-line);
+      background: rgba(16, 28, 45, .96);
+      box-shadow: 0 10px 34px rgba(0, 0, 0, .2);
+      backdrop-filter: blur(14px);
+    }
+
+    .appbar-inner {
+      display: flex;
+      min-height: 52px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-right: auto;
+      color: var(--editor-text);
+      font-weight: 700;
+      letter-spacing: .02em;
+    }
+
+    .brand .dot {
+      width: 12px;
+      height: 12px;
+      border: 3px solid rgba(99, 211, 196, .35);
+      border-radius: 50%;
+      background: var(--editor-accent);
+      box-shadow: 0 0 16px rgba(99, 211, 196, .4);
+    }
+
+    .menubar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 0;
+      border: 0;
+    }
+
+    .menu-btn {
+      min-height: 42px;
+      padding: 9px 14px;
+      border: 1px solid var(--editor-line);
+      border-radius: 10px;
+      color: var(--editor-text);
+      background: rgba(255, 255, 255, .045);
+      font: 650 13px/1.2 Inter, "Segoe UI", Arial, sans-serif;
+    }
+
+    .menu-btn:hover,
+    .menu-btn[aria-expanded="true"] {
+      border-color: rgba(99, 211, 196, .45);
+      color: var(--editor-accent);
+      background: rgba(99, 211, 196, .1);
+    }
+
+    .dropdown {
+      top: calc(100% + 8px);
+      border: 1px solid var(--editor-line);
+      border-radius: 12px;
+      background: var(--editor-panel);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, .34);
+    }
+
+    .dropdown button,
+    .dropdown a {
+      min-height: 40px;
+      border-radius: 8px;
+      color: var(--editor-text);
+      font: 500 13px/1.35 Inter, "Segoe UI", Arial, sans-serif;
+    }
+
+    .dropdown button:hover,
+    .dropdown a:hover {
+      color: var(--editor-accent);
+      background: rgba(99, 211, 196, .1);
+    }
+
+    .page {
+      width: min(210mm, calc(100% - 28px));
+      margin: 20px auto 30px;
+      overflow: hidden;
+      border: 1px solid var(--editor-line);
+      border-radius: 16px;
+      outline: none;
+      background: #fff;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, .28);
+    }
+
+    #resultsContainer .report-table,
+    #resultsContainer .report-table th,
+    #resultsContainer .report-table td {
+      color: #000;
+    }
+
+    .hide-on-print fieldset {
+      display: flex;
+      width: fit-content;
+      max-width: calc(100% - 28px);
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 16px auto 0;
+      padding: 12px 16px;
+      border: 1px solid var(--editor-line);
+      border-radius: 12px;
+      color: var(--editor-text);
+      background: rgba(16, 28, 45, .92);
+    }
+
+    .hide-on-print fieldset legend,
+    .hide-on-print fieldset label {
+      color: var(--editor-accent);
+      font-weight: 700;
+    }
+
+    .report-toolbar {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .report-toolbar fieldset {
+      min-width: 0;
+      max-width: 100%;
+      margin: 0;
+      padding: 6px 10px 10px;
+    }
+
+    .hide-on-print fieldset select,
+    .hide-on-print fieldset button {
+      min-height: 38px;
+      padding: 7px 11px;
+      border: 1px solid var(--editor-line);
+      border-radius: 9px;
+      color: var(--editor-text);
+      background: #0b1626;
+    }
+  }
+
+  @media screen and (max-width: 600px) {
+    .appbar-inner {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+
+    .menubar {
+      width: 100%;
+    }
+
+    .page {
+      width: calc(100% - 16px);
+      margin-top: 12px;
+      border-radius: 12px;
+    }
+  }
+
+  @media print {
+    .page {
+      width: auto;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    #nameReviewDialog {
+      display: none !important;
+    }
+  }
+
+  #nameReviewDialog {
+    width: min(900px, calc(100% - 32px));
+    max-height: 85vh;
+    padding: 0;
+    border: 1px solid rgba(156, 180, 210, .25);
+    border-radius: 14px;
+    color: #edf4ff;
+    background: #101c2d;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .5);
+  }
+
+  #nameReviewDialog::backdrop {
+    background: rgba(3, 8, 16, .72);
+    backdrop-filter: blur(3px);
+  }
+
+  #nameReviewDialog .name-review-content {
+    max-height: 85vh;
+    overflow: auto;
+    padding: 22px;
+  }
+
+  #nameReviewDialog .name-review-header { position: sticky; top: -22px; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; background: #101c2d; }
+  #nameReviewDialog .name-review-header h2 { margin: 0; }
+  #nameReviewDialog .review-table-scroll { max-width: 100%; overflow-x: auto; }
+  #nameReviewDialog .review-table-scroll table { table-layout: fixed; }
+  #nameReviewDialog .review-table-scroll th, #nameReviewDialog .review-table-scroll td { min-width: 0; overflow-wrap: anywhere; }
+  #nameReviewDialog .review-table-scroll th { position: relative; padding-right: 16px; }
+  #nameReviewDialog .review-resize-handle { position: absolute; top: 0; right: 0; width: 12px; height: 100%; cursor: col-resize; touch-action: none; z-index: 1; }
+  #nameReviewDialog .review-resize-handle::after { content: ''; position: absolute; top: 20%; bottom: 20%; right: 5px; border-right: 2px solid #71869e; }
+  #nameReviewDialog .review-resize-handle:focus-visible { outline: 2px solid #63d3c4; outline-offset: -2px; }
+  #nameReviewDialog .review-table-scroll input[type="text"] { min-width: 0; box-sizing: border-box; }
+
+  #nameReviewDialog h2 { margin: 0 0 8px; color: #63d3c4; }
+  #nameReviewDialog p { color: #c2cede; }
+  #nameReviewDialog table { width: 100%; border-collapse: collapse; }
+  #nameReviewDialog th, #nameReviewDialog td { padding: 9px; border-bottom: 1px solid rgba(156, 180, 210, .16); text-align: left; vertical-align: top; }
+  #nameReviewDialog th { color: #91a4bd; }
+  #nameReviewDialog .name-review-entry { min-width: 0; margin-bottom: 8px; }
+  #nameReviewDialog .name-review-entry:last-child { margin-bottom: 0; }
+  #nameReviewDialog .name-review-entry strong { display: block; color: #edf4ff; }
+  #nameReviewDialog .name-review-entry small { display: block; margin-top: 3px; color: #91a4bd; line-height: 1.4; }
+  #nameReviewDialog .missing-details-table input[type="text"] { min-width: 90px; }
+  #nameReviewDialog .missing-details-table .validation-apply { min-width: 0; }
+  #nameReviewDialog input[type="text"] { width: 100%; padding: 8px; border: 1px solid rgba(156, 180, 210, .25); border-radius: 7px; color: #edf4ff; background: #0b1626; }
+  #nameReviewDialog input[type="text"]:disabled { opacity: .45; }
+  #nameReviewDialog .name-review-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  #nameReviewDialog button { padding: 9px 14px; border: 1px solid rgba(156, 180, 210, .25); border-radius: 8px; color: #edf4ff; background: #16253a; cursor: pointer; }
+  #nameReviewDialog button[type="submit"] { border-color: #28b6a5; color: #08111f; background: #63d3c4; font-weight: 700; }
+  #nameReviewDialog .name-review-save-options { display: grid; gap: 8px; margin-top: 18px; padding: 12px; border: 1px solid rgba(156, 180, 210, .16); border-radius: 9px; }
+  #nameReviewDialog .name-review-save-options label { display: flex; align-items: flex-start; gap: 8px; color: #c2cede; }
+  #app-toast.show { display: block !important; }
+  #app-toast { background:#263546 !important; }
+  #app-toast.success { background:#198754 !important; }
+  #app-toast.error { background:#b72b3d !important; }
+  #app-toast.loading { background:#263546 !important; }
+  #app-toast .row { display:inline-flex; align-items:center; gap:10px; }
+  #app-toast .spinner { width:16px; height:16px; border:2px solid #ffffff66; border-top-color:white; border-radius:50%; animation:results-toast-spin .8s linear infinite; }
+  @keyframes results-toast-spin { to { transform:rotate(360deg); } }
+  #resultsProgress { position:fixed; z-index:9998; top:12px; right:12px; max-width:min(420px,90vw); padding:10px 14px; border:1px solid #55d4bf88; border-radius:9px; color:#e7fff8; background:#102a31; box-shadow:0 6px 24px #0007; font:600 13px/1.4 system-ui,sans-serif; }
+  #resultsProgress[hidden] { display:none; }
+</style>
+
+
+<div id="BusyIndicatorpop"></div>
+<div id="resultsProgress" role="status" aria-live="polite" hidden></div>
+<div id="app-toast" role="status" aria-live="polite" style="display:none; position:fixed; z-index:9999; bottom:24px; left:50%; transform:translateX(-50%); max-width:80vw; padding:12px 16px; border-radius:8px; color:white; background:#9f2535;"></div>
+<dialog id="resultsPublishDialog" aria-labelledby="resultsPublishTitle" style="width:min(650px,calc(100% - 32px));padding:24px;border:1px solid #e6a650;border-radius:14px;color:#edf4ff;background:#101c2d;">
+  <form id="resultsPublishForm">
+    <h2 id="resultsPublishTitle">Confirm results upload</h2>
+    <p id="resultsPublishMessage"></p>
+    <button type="button" id="resultsPublishCancel">Cancel</button>
+    <button type="submit">Upload results</button>
+  </form>
+</dialog>
+<dialog id="nameReviewDialog" aria-labelledby="nameReviewTitle">
+  <form id="nameReviewForm" method="dialog" class="name-review-content">
+    <div class="name-review-header">
+      <h2 id="nameReviewTitle">Review similar names</h2>
+      <button type="button" id="closeNameReview" aria-label="Close review and continue without changes" title="Continue without applying changes">✕</button>
+    </div>
+    <p>Possible duplicate swimmer or school names were found. Mark a pair as the same only when appropriate, then enter the spelling to use for result calculations. Unchecked pairs remain separate. Drag a table header edge to resize its column, or use the arrow keys on a focused resize handle.</p>
+    <div id="nameReviewCandidates"></div>
+    <section id="missingDetailValidation" hidden>
+      <h2>Missing swimmer details</h2>
+      <p>Review swimmers with a missing group, gender, school/club, or roster record. Select Apply for each row to include your corrections.</p>
+      <div id="missingDetailCandidates"></div>
+    </section>
+    <fieldset class="name-review-save-options">
+      <legend>After applying confirmed corrections</legend>
+      <label><input type="checkbox" id="saveNameCorrectionsLive" checked> Update running/live meet</label>
+      <label><input type="checkbox" id="saveNameCorrectionsLocal" checked> Save to Meet Editor local Heats folder (.EejoHeat)</label>
+      <label><input type="checkbox" id="saveNameCorrectionsDisk" checked> Save a JSON copy to a location I choose</label>
+    </fieldset>
+    <div class="name-review-actions">
+      <button type="button" id="cancelNameReview">Continue without merging</button>
+      <button type="submit">Apply and calculate results</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module">
+  import { openPointsPicker } from '../bootstrap/js/pointsPicker.js';
+
+  const btn = document.getElementById('open');
+  const log = document.getElementById('log');
+
+  btn.addEventListener('click', async () => {
+    // Call the dialog and wait for the result
+    const selectedPoints = await openPointsPicker({
+      initialSchemeId: 1,
+      schemes: [
+        { id: 1, label: 'Option 1 — 7,5,3 then 0s', array: [7, 5, 3, 0, 0, 0, 0, 0, 0, 0] },
+        { id: 2, label: 'Option 2 — 10,6,4,2,1 then 0s', array: [10, 6, 4, 2, 1, 0, 0, 0, 0, 0] },
+        { id: 3, label: 'Option 3 — 9..1 then zeros', array: [9, 7, 6, 5, 4, 3, 2, 1, 0, 0] },
+      ]
+    });
+    if (Array.isArray(selectedPoints)) {
+      pointsArray = selectedPoints;
+      if (typeof MeetUpdatedData !== 'undefined' && MeetUpdatedData) {
+        const showingEvents = getEl('ReportTitle')?.innerText === ReporTitles[6];
+        if (await SerachSwimRecords(MeetUpdatedData) && showingEvents) {
+          initResultSheet('tblEventResults'); UpdateReportTitle(6); plotEventTblNew();
+        }
+      }
+    }
+
+    // if (pointsArray) {
+    //   log.textContent = `Received array:\n${JSON.stringify(pointsArray)}\nTotal = ${pointsArray.reduce((a,b)=>a+b,0)}`;
+    //   // Use pointsArray wherever you need (store, compute, send to backend, etc.)
+    // } else {
+    //   log.textContent = 'User cancelled.';
+    // }
+  });
+</script>
+
+<script>
+  MeetDataFirebaseURL = "https://riviera-certificates-test-default-rtdb.firebaseio.com/Eejo/Events";
+  FirebaseURLToWrite = MeetDataFirebaseURL + '/';
+  let pointsArray = [7, 5, 3, 0, 0, 0, 0, 0, 0, 0];
+  let resultPrecisionDigits = 4;
+  let AvblReports = [];
+  let SelectedReportList = [];
+  let SelectedMeetName = [];
+  let SelectedEventName = [];
+  let MeetNameArray = [];
+  let EventNameArray = [];
+  let swClubGroupDict = {};
+  let AvblClubNames = {};
+  let AvblGroup = {};
+  let SelectedSource = {};
+  let resultsLoadSequence = 0;
+  let resultsRefreshSource = null;
+  let resultsRefreshing = false;
+  let resultsCloudKey = null;
+  let resultsCloudBaseline = null;
+  let resultsEventKeys = {};
+  let resultsPublishInProgress = false;
+  let resultsCalculationVersion = 0;
+  let resultsCalculationInProgress = false;
+  let resultsFeedbackVersion = 0;
+  function beginResultsProgress(message) {
+    const token = ++resultsFeedbackVersion;
+    updateResultsProgress(token, message);
+    return token;
+  }
+  function updateResultsProgress(token, message) {
+    if (token !== resultsFeedbackVersion) return;
+    const progress = document.getElementById('resultsProgress');
+    progress.textContent = message; progress.hidden = false;
+    showToast(message, { type: 'loading', persistent: true });
+  }
+  function finishResultsProgress(token, message, type = 'success') {
+    if (token !== resultsFeedbackVersion) return;
+    document.getElementById('resultsProgress').hidden = true;
+    showToast(message, { type, persistent: type === 'error', duration: 6000 });
+  }
+  function pauseResultsProgress(token) {
+    if (token !== resultsFeedbackVersion) return;
+    document.getElementById('resultsProgress').hidden = true;
+    hideToast();
+  }
+  const yieldResultsPaint = () => new Promise(resolve => setTimeout(resolve, 0));
+  let headers = [];
+  let Meetdteails = [];
+  let EventResultsDict = {};
+  let RowdataClubwise = [];
+  let reviewedNameData = null;
+  let reviewedNameSignature = "";
+  let reviewedNameAliases = { swimmer: new Map(), school: new Map() };
+
+  function GenerateHeatExecutionProgress() {
+    const data = typeof MeetUpdatedData === 'undefined' ? null : MeetUpdatedData;
+    initResultSheet();
+    UpdateReportTitle(7);
+    document.querySelector('.page').classList.add('execution-wide');
+    document.getElementById('execution-progress-options').hidden = false;
+    if (data) document.getElementById('MeetHeaderName').textContent = data.MeetName || '';
+    const numberOption = (id, fallback, min, max) => {
+      const input = document.getElementById(id);
+      const value = input.value.trim() === '' ? fallback : Number(input.value);
+      return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+    };
+    const options = {
+      start: document.getElementById('execution-start').value,
+      asOf: document.getElementById('execution-asof').value,
+      planStart: document.getElementById('execution-plan-start').value,
+      target: document.getElementById('execution-target').value || '18:00',
+      turnaround: numberOption('execution-turnaround', 30, 0, 3600),
+      fallbackDuration: numberOption('execution-duration', 120, 1, 86400),
+      breakSeconds: numberOption('execution-break', 0, 0, 1440) * 60,
+      breakAfter: Math.floor(numberOption('execution-break-after', 0, 0, Number.MAX_SAFE_INTEGER)),
+    };
+    HeatExecutionProgress.render(document.getElementById('resultsContainer'), data, options);
+    AvblReports = [{ value: 'heat-execution-progress', text: 'Heat Execution Progress', selected: true }];
+    SelectedReportList = ['heat-execution-progress'];
+    InitTblSelection(AvblReports);
+  }
+
+  document.querySelectorAll('#execution-progress-options input').forEach(input => {
+    input.addEventListener('change', GenerateHeatExecutionProgress);
+  });
+
+
+  let Rowdata = [];
+  let rows = [];
+
+  let SwDictByGroup = {};
+  let SwDictByclub = {};
+  let Dictclubscore = {}
+
+  cmdurlwithHost = "http://" + GetEejoHostID() + ":5002";
+  //cmdurlwithHost = "http://192.168.7.241:5002";
+  //cmdurlwithHost = "http://LocalHost:5002";
+
+  showhide("BusyIndicatorpop");
+
+  document.getElementById('resultPrecisionDigits').addEventListener('change', async function () {
+    resultPrecisionDigits = Number(this.value);
+
+    if (typeof MeetUpdatedData === 'undefined' || !MeetUpdatedData) return;
+
+    const showingEventResults = getEl("ReportTitle")?.innerText === ReporTitles[6];
+    Object.values(swClubGroupDict).forEach(swimmer => {
+      swimmer.TotalScore = 0;
+      swimmer.EventDetails = "";
+    });
+
+    const completed = await SerachSwimRecords(MeetUpdatedData);
+    if (showingEventResults && completed) {
+      initResultSheet();
+      UpdateReportTitle(6);
+      plotEventTblNew();
+    }
+  });
+
+
+  function ClearTable(TableName) {
+    var tableHeaderRowCount = 0;
+    if (TableName == 'tblMeet') {
+      tableHeaderRowCount = 0;
+    }
+
+    var table = document.getElementById(TableName);
+    if (table) {
+      var rowCount = table.rows.length;
+      for (var i = tableHeaderRowCount; i < rowCount; i++) {
+        table.deleteRow(tableHeaderRowCount);
+      }
+    }
+  }
+
+  function openFilePicker() {
+    document.getElementById('LocalFileSelector').click();
+  }
+
+  document.getElementById('LocalFileSelector').addEventListener('change', function (event) {
+    ++resultsLoadSequence;
+    resultsCloudKey = null; resultsCloudBaseline = null;
+    const file = event.target.files[0]; // Get the first selected file
+
+
+    if (file) {
+      resultsRefreshSource = null;
+      const feedback = beginResultsProgress('Reading the selected local meet…');
+      const reader = new FileReader();
+
+      reader.onload = function (e) {
+        try {
+          const jsonData = JSON.parse(e.target.result);
+          MeetUpdatedData = jsonData;
+          SerachSwimRecords(MeetUpdatedData).then(completed => { if (completed) resultsRefreshSource = { type: 'Local', name: file.name }; });
+
+        } catch (error) {
+          console.error("Error parsing JSON:", error);
+          finishResultsProgress(feedback, 'Could not read the selected JSON file.', 'error');
+        }
+      };
+
+      reader.onerror = function (e) {
+        console.error("Error reading file:", e);
+        finishResultsProgress(feedback, 'Could not read the selected file.', 'error');
+      };
+
+      reader.readAsText(file); // Read the file content as text
+    }
+  });
+
+  async function LoadHeatNames(HeatFileSource) {
+    const loadSequence = ++resultsLoadSequence;
+    resultsRefreshSource = null;
+    resultsCloudKey = null; resultsCloudBaseline = null;
+    const feedback = HeatFileSource === 'Online' ? null : beginResultsProgress('Loading meet data…');
+
+    switch (HeatFileSource) {
+
+      case "GetRunningHeatData":
+        cmdurl = cmdurlwithHost + "/SetLiveHeatCommands?CmdName=GetRunningHeatData";
+        try {
+          let response = await fetch(cmdurl);
+          let data = await response.json();
+          MeetUpdatedData = data.commandReturnData;
+          if (data.commandReturnData != "") {
+            if (await SerachSwimRecords(MeetUpdatedData, loadSequence)) resultsRefreshSource = { type: 'GetRunningHeatData' };
+
+            // Meetdteails = ExtractMeetInfo(MeetDataFirebase, "");
+            // GenerateHeatDetailsTable(Meetdteails.HeatList)
+          }
+        } catch (error) {
+          console.error('Error fetching data:', error);
+          if (loadSequence === resultsLoadSequence) finishResultsProgress(feedback, 'Could not load live meet data.', 'error');
+        }
+        break;
+      case "Online":
+        await FetchEventNames(loadSequence);
+        break;
+
+      case "Offline":
+        cmdurl = cmdurlwithHost + "/getAvailableHeatNames";
+        try {
+          let response = await fetch(cmdurl);
+          let data = await response.json();
+          // console.log(data);
+          MeetNameArray = LoadHeatFileName(data);
+          NoofBoards = MeetNameArray.Boards;
+          initMeetNames(HeatFileSource);
+          finishResultsProgress(feedback, 'Offline meet list loaded. Select a meet.');
+          // Meetdteails = ExtractMeetInfo(MeetNameArray, "");
+          // GenerateHeatDetailsTable(Meetdteails.HeatList)
+
+        } catch (error) {
+          console.error('Error fetching data:', error);
+          if (loadSequence === resultsLoadSequence) finishResultsProgress(feedback, 'Could not load offline meet list.', 'error');
+        }
+
+        break;
+
+      case "Local":
+
+        try {
+
+          MeetNameArray = LoadHeatFileName(data);
+          NoofBoards = MeetNameArray.Boards;
+          initMeetNames(HeatFileSource);
+          // Meetdteails = ExtractMeetInfo(MeetNameArray, "");
+          // GenerateHeatDetailsTable(0,Meetdteails.HeatList)
+
+        } catch (error) {
+          console.error('Error fetching data:', error);
+        }
+        break;
+
+      default:
+        break;
+    }
+  }
+
+  function UpdateSwClubAndGroup(SwimmerDetails) {
+    SwimmerDetails = SwimmerDetails && typeof SwimmerDetails === 'object' ? SwimmerDetails : {};
+    const SwKeys = Object.keys(SwimmerDetails).filter(key => key !== "length" && SwimmerDetails[key] && typeof SwimmerDetails[key] === 'object');
+
+    SwKeys.forEach(swname => {
+      const canonicalName = resolveReviewedName(SwimmerDetails[swname].Name || swname, "swimmer");
+      const canonicalClub = resolveReviewedName(SwimmerDetails[swname].Club, "school");
+      swClubGroupDict[canonicalName] = { SwClub: canonicalClub, SwGroup: SwimmerDetails[swname].Group + "_" + SwimmerDetails[swname].Gender, TotalScore: 0, EventDetails: "" }
+
+      if ((canonicalClub in AvblClubNames) == false) {
+        AvblClubNames[canonicalClub] = 0;
+      }
+      if ((SwimmerDetails[swname].Group in AvblGroup) == false) {
+        AvblGroup[SwimmerDetails[swname].Group] = 0;
+      }
+    });
+  }
+
+
+  // --- small helpers ---
+  const isDict = (obj) => !!obj && typeof obj === 'object' && !Array.isArray(obj);
+  const toValues = (maybeDictOrArray) => isDict(maybeDictOrArray) ? Object.values(maybeDictOrArray) : (Array.isArray(maybeDictOrArray) ? maybeDictOrArray : []);
+
+  function normalizedNameKey(value) {
+    return String(value ?? "").toLocaleLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  }
+
+  function nameEditDistance(left, right) {
+    const previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+    for (let i = 1; i <= left.length; i++) {
+      let diagonal = previous[0];
+      previous[0] = i;
+      for (let j = 1; j <= right.length; j++) {
+        const above = previous[j];
+        previous[j] = Math.min(
+          previous[j] + 1,
+          previous[j - 1] + 1,
+          diagonal + (left[i - 1] === right[j - 1] ? 0 : 1)
+        );
+        diagonal = above;
+      }
+    }
+    return previous[right.length];
+  }
+
+  function collectMeetNames(MeetData) {
+    const names = { swimmer: new Set(), school: new Set() };
+    Object.keys(MeetData?.SwimmerDetails ?? {}).forEach(name => names.swimmer.add(name.trim()));
+    Object.values(MeetData?.SwimmerDetails ?? {}).forEach(swimmer => {
+      if (swimmer?.Club) names.school.add(String(swimmer.Club).trim());
+    });
+
+    toValues(MeetData?.EventDetails).forEach(event => {
+      toValues(event?.HeatList).forEach(heat => {
+        toValues(heat?.BoardList).forEach(board => {
+          if (board?.SwimerName) names.swimmer.add(String(board.SwimerName).trim());
+          if (board?.ClubName) names.school.add(String(board.ClubName).trim());
+        });
+      });
+    });
+
+    for (const kind of Object.keys(names)) {
+      names[kind] = [...names[kind]].filter(Boolean).sort((a, b) => a.localeCompare(b));
+    }
+    return names;
+  }
+
+  function findSimilarNamePairs(names) {
+    const pairs = [];
+    for (let first = 0; first < names.length; first++) {
+      const leftKey = normalizedNameKey(names[first]);
+      if (!leftKey) continue;
+      for (let second = first + 1; second < names.length; second++) {
+        const rightKey = normalizedNameKey(names[second]);
+        if (!rightKey || leftKey === rightKey && names[first] === names[second]) continue;
+        const longest = Math.max(leftKey.length, rightKey.length);
+        if (longest < 4) continue;
+        const similarity = 1 - nameEditDistance(leftKey, rightKey) / longest;
+        if (similarity >= 0.84) pairs.push([names[first], names[second]]);
+      }
+    }
+    return pairs;
+  }
+
+  function collectMissingSwimmerDetails(MeetData) {
+    const roster = MeetData?.SwimmerDetails ?? {};
+    const validations = new Map();
+    const getValidation = (name, rosterName = "") => {
+      const key = normalizedNameKey(name);
+      if (!key) return null;
+      if (!validations.has(key)) {
+        validations.set(key, {
+          name: String(name).trim(),
+          rosterName,
+          club: "",
+          group: "",
+          gender: "",
+          missing: new Set(),
+          evidence: new Set()
+        });
+      }
+      const validation = validations.get(key);
+      if (rosterName && !validation.rosterName) validation.rosterName = rosterName;
+      return validation;
+    };
+
+    Object.entries(roster).forEach(([name, swimmer]) => {
+      const validation = getValidation(name, name);
+      if (!validation) return;
+      validation.club = String(swimmer?.Club ?? "").trim();
+      validation.group = String(swimmer?.Group ?? "").trim();
+      validation.gender = String(swimmer?.Gender ?? "").trim();
+      if (!validation.club) validation.missing.add("School / club");
+      if (!validation.group) validation.missing.add("Group");
+      if (!validation.gender) validation.missing.add("Gender");
+    });
+
+    toValues(MeetData?.EventDetails).forEach(event => {
+      const eventId = String(event?.eventID ?? "");
+      const inferred = eventId.match(/(?:^|_)G(\d+)_([BG])(?:_|$)/i);
+      const inferredGroup = inferred ? `G${inferred[1]}` : "";
+      const inferredGender = inferred ? inferred[2].toUpperCase() : "";
+
+      toValues(event?.HeatList).forEach(heat => {
+        toValues(heat?.BoardList).forEach(board => {
+          const name = String(board?.SwimerName ?? board?.SwimerID ?? "").trim();
+          if (!name) return;
+          const matchingRosterName = Object.keys(roster).find(key => normalizedNameKey(key) === normalizedNameKey(name));
+          const validation = getValidation(name, matchingRosterName || "");
+          if (!validation) return;
+
+          if (!validation.club && board?.ClubName) validation.club = String(board.ClubName).trim();
+          if (!String(board?.ClubName ?? "").trim()) validation.missing.add("Heat school / club");
+          if (!validation.group) validation.group = inferredGroup;
+          if (!validation.gender) validation.gender = inferredGender;
+          if (!matchingRosterName) validation.missing.add("Roster record");
+          if (!validation.club) validation.missing.add("School / club");
+          if (!validation.group) validation.missing.add("Group");
+          if (!validation.gender) validation.missing.add("Gender");
+          const evidence = [eventId && `Event: ${eventId}`, heat?.HeatID && `Heat: ${heat.HeatID}`].filter(Boolean).join(" · ");
+          if (evidence) validation.evidence.add(evidence);
+        });
+      });
+    });
+
+    return [...validations.values()]
+      .filter(validation => validation.missing.size > 0)
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  function getMeetReviewSignature(MeetData) {
+    const names = collectMeetNames(MeetData);
+    const missingDetails = collectMissingSwimmerDetails(MeetData);
+    return JSON.stringify({
+      names,
+      missingDetails: missingDetails.map(item => ({
+        name: item.name,
+        missing: [...item.missing],
+        group: item.group,
+        gender: item.gender,
+        club: item.club
+      }))
+    });
+  }
+
+  function getNameCandidateDetails(MeetData, kind, candidateName) {
+    const targetKey = normalizedNameKey(candidateName);
+    const details = new Set();
+    const swimmerDetails = MeetData?.SwimmerDetails ?? {};
+
+    if (kind === "swimmer") {
+      Object.entries(swimmerDetails).forEach(([name, swimmer]) => {
+        if (normalizedNameKey(name) !== targetKey) return;
+        details.add([
+          swimmer?.Club ? `Club: ${swimmer.Club}` : "",
+          swimmer?.Group ? `Group: ${swimmer.Group}` : "",
+          swimmer?.Gender ? `Gender: ${swimmer.Gender}` : ""
+        ].filter(Boolean).join(" · "));
+      });
+    } else {
+      Object.entries(swimmerDetails).forEach(([name, swimmer]) => {
+        if (normalizedNameKey(swimmer?.Club) !== targetKey) return;
+        details.add(`Swimmer: ${name} · Group: ${swimmer?.Group || "Unknown"} · Gender: ${swimmer?.Gender || "Unknown"}`);
+      });
+    }
+
+    toValues(MeetData?.EventDetails).forEach(event => {
+      toValues(event?.HeatList).forEach(heat => {
+        toValues(heat?.BoardList).forEach(board => {
+          const boardName = String(board?.SwimerName ?? "").trim();
+          const boardSchool = String(board?.ClubName ?? "").trim();
+          if (kind === "swimmer" && normalizedNameKey(boardName) === targetKey) {
+            details.add([
+              boardSchool ? `Club: ${boardSchool}` : "",
+              event?.eventID ? `Event: ${event.eventID}` : "",
+              heat?.HeatID ? `Heat: ${heat.HeatID}` : ""
+            ].filter(Boolean).join(" · "));
+          } else if (kind === "school" && normalizedNameKey(boardSchool) === targetKey) {
+            details.add([
+              boardName ? `Swimmer: ${boardName}` : "",
+              event?.eventID ? `Event: ${event.eventID}` : "",
+              heat?.HeatID ? `Heat: ${heat.HeatID}` : ""
+            ].filter(Boolean).join(" · "));
+          }
+        });
+      });
+    });
+
+    const summary = [...details].filter(Boolean);
+    if (!summary.length) return "No roster or heat details available";
+    const visible = summary.slice(0, 4);
+    if (summary.length > visible.length) visible.push(`and ${summary.length - visible.length} more record(s)`);
+    return visible.join(" | ");
+  }
+
+  function resolveReviewedName(value, kind) {
+    const original = String(value ?? "").trim();
+    const aliases = reviewedNameAliases[kind];
+    let resolved = original;
+    const visited = new Set();
+    while (resolved && aliases.has(normalizedNameKey(resolved))) {
+      const key = normalizedNameKey(resolved);
+      if (visited.has(key)) break;
+      visited.add(key);
+      resolved = aliases.get(key);
+    }
+    return resolved;
+  }
+
+  function makeReviewColumnsResizable(table) {
+    const headers = [...table.querySelectorAll('thead th')];
+    if (!headers.length) return;
+    const widths = headers.map(header => Math.max(50, header.getBoundingClientRect().width));
+    const columns = document.createElement('colgroup');
+    const updateWidths = () => {
+      [...columns.children].forEach((column, index) => { column.style.width = `${widths[index]}px`; });
+      table.style.width = `${widths.reduce((sum, width) => sum + width, 0)}px`;
+    };
+    headers.forEach((header, index) => {
+      columns.appendChild(document.createElement('col'));
+      const handle = document.createElement('span');
+      handle.className = 'review-resize-handle';
+      handle.tabIndex = 0;
+      handle.setAttribute('role', 'separator');
+      handle.setAttribute('aria-orientation', 'vertical');
+      handle.setAttribute('aria-label', `Resize ${header.textContent.trim()} column`);
+      handle.title = 'Drag to resize column';
+      handle.addEventListener('pointerdown', event => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        const startX = event.clientX;
+        const startWidth = widths[index];
+        handle.setPointerCapture(event.pointerId);
+        const move = moveEvent => { widths[index] = Math.max(50, startWidth + moveEvent.clientX - startX); updateWidths(); };
+        const finish = () => { handle.removeEventListener('pointermove', move); handle.removeEventListener('lostpointercapture', finish); };
+        handle.addEventListener('pointermove', move);
+        handle.addEventListener('lostpointercapture', finish);
+      });
+      handle.addEventListener('keydown', event => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        widths[index] = Math.max(50, widths[index] + (event.key === 'ArrowRight' ? 10 : -10));
+        updateWidths();
+      });
+      header.appendChild(handle);
+    });
+    table.prepend(columns);
+    updateWidths();
+  }
+
+  async function reviewSimilarMeetNames(MeetData) {
+    const names = collectMeetNames(MeetData);
+    const missingDetails = collectMissingSwimmerDetails(MeetData);
+    const signature = getMeetReviewSignature(MeetData);
+    if (MeetData === reviewedNameData && signature === reviewedNameSignature) return null;
+
+    reviewedNameData = MeetData;
+    reviewedNameSignature = signature;
+    reviewedNameAliases = { swimmer: new Map(), school: new Map() };
+    const candidates = [
+      ...findSimilarNamePairs(names.swimmer).map(pair => ({ kind: "swimmer", label: "Swimmer", pair })),
+      ...findSimilarNamePairs(names.school).map(pair => ({ kind: "school", label: "School / club", pair }))
+    ];
+    if (!candidates.length && !missingDetails.length) return null;
+
+    const dialog = document.getElementById("nameReviewDialog");
+    const container = document.getElementById("nameReviewCandidates");
+    if (!dialog?.showModal || !container) return;
+
+    container.replaceChildren();
+    container.replaceChildren();
+    const missingContainer = document.getElementById("missingDetailCandidates");
+    const missingSection = document.getElementById("missingDetailValidation");
+    missingContainer.replaceChildren();
+    missingSection.hidden = missingDetails.length === 0;
+
+    if (candidates.length) {
+      const table = document.createElement("table");
+      table.innerHTML = "<thead><tr><th>Type</th><th>Candidate names and details</th><th>Same?</th><th>Use this spelling in results</th></tr></thead>";
+      const tbody = document.createElement("tbody");
+
+      candidates.forEach(({ kind, label, pair }) => {
+        const row = document.createElement("tr");
+        const typeCell = document.createElement("td");
+        typeCell.textContent = label;
+        const namesCell = document.createElement("td");
+        pair.forEach(name => {
+          const entry = document.createElement("div");
+          entry.className = "name-review-entry";
+          const nameLabel = document.createElement("strong");
+          nameLabel.textContent = name;
+          const detailsLabel = document.createElement("small");
+          detailsLabel.textContent = getNameCandidateDetails(MeetData, kind, name);
+          entry.append(nameLabel, detailsLabel);
+          namesCell.appendChild(entry);
+        });
+        const sameCell = document.createElement("td");
+        const sameCheckbox = document.createElement("input");
+        sameCheckbox.type = "checkbox";
+        sameCheckbox.setAttribute("aria-label", `Treat ${pair[0]} and ${pair[1]} as the same ${label.toLowerCase()}`);
+        sameCell.appendChild(sameCheckbox);
+        const canonicalCell = document.createElement("td");
+        const canonicalInput = document.createElement("input");
+        canonicalInput.type = "text";
+        canonicalInput.value = pair[0];
+        canonicalInput.disabled = true;
+        canonicalInput.setAttribute("aria-label", `Canonical ${label.toLowerCase()} spelling for ${pair[0]} and ${pair[1]}`);
+        sameCheckbox.addEventListener("change", () => {
+          canonicalInput.disabled = !sameCheckbox.checked;
+          if (sameCheckbox.checked) canonicalInput.focus();
+        });
+        canonicalCell.appendChild(canonicalInput);
+        row.append(typeCell, namesCell, sameCell, canonicalCell);
+        tbody.appendChild(row);
+      });
+
+      table.appendChild(tbody);
+      const scroll = document.createElement('div'); scroll.className = 'review-table-scroll'; scroll.appendChild(table); container.appendChild(scroll);
+    } else {
+      container.textContent = "No similar names found.";
+    }
+
+    if (missingDetails.length) {
+      const table = document.createElement("table");
+      table.className = "missing-details-table";
+      table.innerHTML = "<thead><tr><th>Apply</th><th>Swimmer</th><th>Missing details</th><th>School / club</th><th>Group</th><th>Gender</th><th>Source details</th></tr></thead>";
+      const tbody = document.createElement("tbody");
+      missingDetails.forEach((validation, index) => {
+        const row = document.createElement("tr");
+        const applyCell = document.createElement("td");
+        const applyCheckbox = document.createElement("input");
+        applyCheckbox.type = "checkbox";
+        applyCheckbox.className = "validation-apply";
+        applyCheckbox.setAttribute("aria-label", `Apply details for ${validation.name}`);
+        applyCell.appendChild(applyCheckbox);
+
+        const nameCell = document.createElement("td");
+        nameCell.textContent = validation.name;
+        const missingCell = document.createElement("td");
+        missingCell.textContent = [...validation.missing].join(", ");
+
+        const inputs = {};
+        ["club", "group", "gender"].forEach(field => {
+          const cell = document.createElement("td");
+          const input = document.createElement("input");
+          input.type = "text";
+          input.value = validation[field];
+          input.dataset.validationField = field;
+          input.setAttribute("aria-label", `${field} for ${validation.name}`);
+          cell.appendChild(input);
+          inputs[field] = input;
+          row.appendChild(cell);
+        });
+
+        const evidenceCell = document.createElement("td");
+        evidenceCell.textContent = [...validation.evidence].slice(0, 2).join(" | ") || "Roster";
+        row.prepend(applyCell, nameCell, missingCell);
+        row.dataset.validationIndex = String(index);
+        row.appendChild(evidenceCell);
+        tbody.appendChild(row);
+      });
+      table.appendChild(tbody);
+      const scroll = document.createElement('div'); scroll.className = 'review-table-scroll'; scroll.appendChild(table); missingContainer.appendChild(scroll);
+    }
+
+    const reviewForm = document.getElementById("nameReviewForm");
+    const cancelButton = document.getElementById("cancelNameReview");
+    const closeButton = document.getElementById("closeNameReview");
+    const reviewResult = await new Promise(resolve => {
+      const finish = result => {
+        reviewForm.removeEventListener("submit", onSubmit);
+        cancelButton.removeEventListener("click", onCancel);
+        closeButton.removeEventListener("click", onCancel);
+        dialog.removeEventListener("cancel", onCancel);
+        resolve(result);
+      };
+      const onSubmit = event => {
+        event.preventDefault();
+        const aliases = { swimmer: new Map(), school: new Map() };
+        [...(container.querySelector("tbody")?.rows ?? [])].forEach((row, index) => {
+          const candidate = candidates[index];
+          const same = row.cells[2].querySelector("input").checked;
+          const canonical = row.cells[3].querySelector("input").value.trim();
+          if (!same || !canonical) return;
+          candidate.pair.forEach(name => aliases[candidate.kind].set(normalizedNameKey(name), canonical));
+        });
+        const validatedDetails = [...missingContainer.querySelectorAll("tbody tr")]
+          .filter(row => row.querySelector(".validation-apply")?.checked)
+          .map(row => ({
+            name: missingDetails[Number(row.dataset.validationIndex)].name,
+            rosterName: missingDetails[Number(row.dataset.validationIndex)].rosterName,
+            isNewRoster: missingDetails[Number(row.dataset.validationIndex)].missing.has("Roster record"),
+            club: row.querySelector('[data-validation-field="club"]').value.trim(),
+            group: row.querySelector('[data-validation-field="group"]').value.trim(),
+            gender: row.querySelector('[data-validation-field="gender"]').value.trim()
+          }));
+        const incompleteNewRecord = validatedDetails.find(item =>
+          item.isNewRoster && (!item.club || !item.group || !item.gender)
+        );
+        if (incompleteNewRecord) {
+          alert(`Enter school/club, group, and gender before adding ${incompleteNewRecord.name} to the swimmer roster.`);
+          return;
+        }
+        const result = {
+          aliases,
+          validatedDetails,
+          updateLive: document.getElementById("saveNameCorrectionsLive").checked,
+          saveLocal: document.getElementById("saveNameCorrectionsLocal").checked,
+          saveToChosenDisk: document.getElementById("saveNameCorrectionsDisk").checked,
+          fileHandlePromise: null
+        };
+        finish(result);
+        dialog.close();
+        if (result.saveToChosenDisk && (aliases.swimmer.size || aliases.school.size || validatedDetails.length) && window.showSaveFilePicker) {
+          const fileStem = String(MeetData?.FireBaseName || MeetData?.MeetName || "CorrectedMeet")
+            .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_")
+            .trim() || "CorrectedMeet";
+          try {
+            result.fileHandlePromise = window.showSaveFilePicker({
+              suggestedName: `${fileStem}.json`,
+              types: [{ description: "JSON file", accept: { "application/json": [".json"] } }]
+            }).then(
+              handle => ({ handle }),
+              error => error?.name === "AbortError" ? ({ error }) : ({ fallback: true })
+            );
+          } catch {
+            result.fileHandlePromise = Promise.resolve({ fallback: true });
+          }
+        }
+      };
+      const onCancel = event => {
+        if (event) event.preventDefault();
+        finish(null);
+        dialog.close();
+      };
+      reviewForm.addEventListener("submit", onSubmit);
+      cancelButton.addEventListener("click", onCancel);
+      closeButton.addEventListener("click", onCancel);
+      dialog.addEventListener("cancel", onCancel);
+      dialog.showModal();
+      pauseResultsProgress(resultsFeedbackVersion);
+      dialog.querySelectorAll('.review-table-scroll table').forEach(makeReviewColumnsResizable);
+    });
+
+    if (reviewResult) reviewedNameAliases = reviewResult.aliases;
+    return reviewResult;
+  }
+
+  function applyReviewedNameCorrections(MeetData) {
+    const swimmerDetails = MeetData?.SwimmerDetails;
+    if (swimmerDetails && typeof swimmerDetails === "object" && !Array.isArray(swimmerDetails)) {
+      const correctedSwimmers = {};
+      Object.entries(swimmerDetails).forEach(([name, swimmer]) => {
+        const canonicalName = resolveReviewedName(name, "swimmer");
+        const correctedRecord = {
+          ...swimmer,
+          Name: swimmer?.Name ? resolveReviewedName(swimmer.Name, "swimmer") : canonicalName,
+          Club: resolveReviewedName(swimmer?.Club, "school")
+        };
+        const existing = correctedSwimmers[canonicalName];
+        if (!existing) {
+          correctedSwimmers[canonicalName] = correctedRecord;
+          return;
+        }
+
+        const mergedEvents = [...(existing.Events ?? []), ...(correctedRecord.Events ?? [])];
+        correctedSwimmers[canonicalName] = {
+          ...correctedRecord,
+          ...existing,
+          Name: canonicalName,
+          Club: resolveReviewedName(existing.Club || correctedRecord.Club, "school"),
+          Events: [...new Map(mergedEvents.map(event => [event?.EventName, event])).values()]
+        };
+      });
+      MeetData.SwimmerDetails = correctedSwimmers;
+    }
+
+    toValues(MeetData?.EventDetails).forEach(event => {
+      toValues(event?.HeatList).forEach(heat => {
+        toValues(heat?.BoardList).forEach(board => {
+          if (board?.SwimerName) {
+            const previousName = String(board.SwimerName).trim();
+            const canonicalName = resolveReviewedName(previousName, "swimmer");
+            if (board.SwimerID && normalizedNameKey(board.SwimerID) === normalizedNameKey(previousName)) {
+              board.SwimerID = canonicalName;
+            }
+            board.SwimerName = canonicalName;
+          }
+          if (board?.ClubName) board.ClubName = resolveReviewedName(board.ClubName, "school");
+        });
+      });
+    });
+  }
+
+  function applyValidatedSwimmerDetails(MeetData, validatedDetails) {
+    if (!validatedDetails?.length) return;
+    if (!MeetData.SwimmerDetails || typeof MeetData.SwimmerDetails !== "object" || Array.isArray(MeetData.SwimmerDetails)) {
+      MeetData.SwimmerDetails = {};
+    }
+
+    validatedDetails.forEach(item => {
+      const canonicalName = resolveReviewedName(item.name, "swimmer");
+      const existingKey = Object.keys(MeetData.SwimmerDetails).find(key =>
+        normalizedNameKey(key) === normalizedNameKey(canonicalName) ||
+        (item.rosterName && normalizedNameKey(key) === normalizedNameKey(item.rosterName))
+      );
+      const existing = existingKey ? MeetData.SwimmerDetails[existingKey] : null;
+      const record = existing ? { ...existing } : {
+        Name: canonicalName,
+        DOB: "",
+        Events: []
+      };
+
+      record.Name = canonicalName;
+      if (item.club) record.Club = resolveReviewedName(item.club, "school");
+      if (item.group) record.Group = item.group;
+      if (item.gender) record.Gender = item.gender;
+
+      if (existingKey && existingKey !== canonicalName) delete MeetData.SwimmerDetails[existingKey];
+      MeetData.SwimmerDetails[canonicalName] = record;
+
+      if (record.Club) {
+        toValues(MeetData?.EventDetails).forEach(event => {
+          toValues(event?.HeatList).forEach(heat => {
+            toValues(heat?.BoardList).forEach(board => {
+              const boardName = String(board?.SwimerName ?? board?.SwimerID ?? "").trim();
+              if (boardName && normalizedNameKey(resolveReviewedName(boardName, "swimmer")) === normalizedNameKey(canonicalName) && !String(board.ClubName ?? "").trim()) {
+                board.ClubName = resolveReviewedName(record.Club, "school");
+              }
+            });
+          });
+        });
+      }
+    });
+  }
+
+  async function persistReviewedMeetCorrections(MeetData, actions) {
+    const fileStem = String(MeetData?.FireBaseName || MeetData?.MeetName || "CorrectedMeet")
+      .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_")
+      .trim() || "CorrectedMeet";
+    const jsonBody = JSON.stringify(MeetData, null, 2);
+    const jobs = [];
+
+    if (actions.updateLive) {
+      jobs.push({
+        label: "Live update",
+        url: `${cmdurlwithHost}/SetLiveHeatDataCommands?CmdName=SetRunningHeatData`,
+        body: jsonBody
+      });
+    }
+    if (actions.saveLocal) {
+      const fileName = `${fileStem}.EejoHeat`;
+      jobs.push({
+        label: "Local JSON save",
+        url: `${cmdurlwithHost}/SetLiveHeatDataCommands?CmdName=SaveHeatFileToLocalFile&FileNametoSave=${encodeURIComponent(fileName)}`,
+        body: jsonBody
+      });
+    }
+
+    const tasks = jobs.map(async job => {
+      try {
+        const response = await fetch(job.url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: job.body
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload?.detail || payload?.message || `HTTP ${response.status}`);
+        return { label: job.label, ok: true };
+      } catch (error) {
+        console.error(`${job.label} failed`, error);
+        return { label: job.label, ok: false, error: error.message };
+      }
+    });
+
+    if (actions.saveToChosenDisk) {
+      tasks.push((async () => {
+        try {
+          let handle = null;
+          if (actions.fileHandlePromise) {
+            const pickerResult = await actions.fileHandlePromise;
+            if (pickerResult.error) throw pickerResult.error;
+            handle = pickerResult.handle || null;
+          }
+
+          if (handle) {
+            const writable = await handle.createWritable();
+            await writable.write(jsonBody);
+            await writable.close();
+            return { label: `Chosen disk file (${handle.name})`, ok: true };
+          }
+
+          const blob = new Blob([jsonBody], { type: "application/json" });
+          const downloadUrl = URL.createObjectURL(blob);
+          const downloadLink = document.createElement("a");
+          downloadLink.href = downloadUrl;
+          downloadLink.download = `${fileStem}.json`;
+          document.body.appendChild(downloadLink);
+          downloadLink.click();
+          downloadLink.remove();
+          URL.revokeObjectURL(downloadUrl);
+          return { label: "JSON download", ok: true };
+        } catch (error) {
+          const cancelled = error?.name === "AbortError";
+          if (!cancelled) console.error("Chosen disk JSON save failed", error);
+          return { label: "Chosen disk JSON save", ok: false, error: cancelled ? "cancelled" : error.message };
+        }
+      })());
+    }
+
+    const results = await Promise.all(tasks);
+
+    const summary = results.map(result => `${result.label}: ${result.ok ? "saved" : `failed (${result.error})`}`).join("\n");
+    if (summary) alert(`Name corrections were applied to the meet data.\n${summary}`);
+  }
+
+  function getResultTimeSeconds(value) {
+    // 12.34 is the legacy no-time sentinel used by LiveBoard test data.
+    if (value === 12.34 || (typeof value === 'string' && value.trim() === '12.34')) return 0;
+    const seconds = swimTimeToSeconds(value);
+    if (!Number.isFinite(seconds) || seconds <= 0) return 0;
+
+    const digits = Math.max(0, Math.min(6, Number(resultPrecisionDigits) || 0));
+    const scale = 10 ** digits;
+    return Math.round((seconds + Number.EPSILON) * scale) / scale;
+  }
+
+  function roundResultSeconds(value) {
+    return getResultTimeSeconds(value);
+  }
+
+  function formatResultTime(value) {
+    const digits = Math.max(0, Math.min(6, Number(resultPrecisionDigits) || 0));
+    const scale = 10 ** digits;
+    const ticks = Math.round(roundResultSeconds(value) * scale);
+    const minutes = Math.floor(ticks / (60 * scale));
+    const remainder = ticks % (60 * scale);
+    const wholeSeconds = Math.floor(remainder / scale);
+    const time = `${String(minutes).padStart(2, '0')}:${String(wholeSeconds).padStart(2, '0')}`;
+    if (digits === 0) return time;
+
+    const fraction = String(ticks % scale).padStart(digits, '0');
+    return `${time}.${fraction}`;
+  }
+
+
+  async function SerachSwimRecords(MeetData = MeetUpdatedData, loadSequence = null) {
+    if (!MeetData) return;
+    const calculationVersion = ++resultsCalculationVersion;
+    resultsCalculationInProgress = true;
+    const feedback = beginResultsProgress('Preparing swimmer and event validation…');
+    await yieldResultsPaint();
+    try {
+    const eventList = Array.isArray(MeetData.EventList) ? MeetData.EventList : Object.values(MeetData.EventList || {});
+
+    let nameReviewActions = null;
+    try {
+      nameReviewActions = await reviewSimilarMeetNames(MeetData);
+    } catch (error) {
+      console.error("Name review failed; result calculation was cancelled.", error);
+      if (calculationVersion === resultsCalculationVersion) resultsCalculationInProgress = false;
+      finishResultsProgress(feedback, 'Could not validate meet data.', 'error');
+      return;
+    }
+    if ((loadSequence !== null && loadSequence !== resultsLoadSequence) || calculationVersion !== resultsCalculationVersion) {
+      if (calculationVersion === resultsCalculationVersion) resultsCalculationInProgress = false;
+      return false;
+    }
+
+    const hasConfirmedMerges =
+      reviewedNameAliases.swimmer.size > 0 || reviewedNameAliases.school.size > 0;
+    const hasValidatedDetails = Boolean(nameReviewActions?.validatedDetails?.length);
+    if (nameReviewActions && (hasConfirmedMerges || hasValidatedDetails)) {
+      if (hasConfirmedMerges) applyReviewedNameCorrections(MeetData);
+      applyValidatedSwimmerDetails(MeetData, nameReviewActions.validatedDetails);
+      reviewedNameSignature = getMeetReviewSignature(MeetData);
+      if (nameReviewActions.updateLive || nameReviewActions.saveLocal || nameReviewActions.saveToChosenDisk) {
+        updateResultsProgress(feedback, 'Saving approved corrections…');
+        await persistReviewedMeetCorrections(MeetData, nameReviewActions);
+      }
+    }
+
+    if ((loadSequence !== null && loadSequence !== resultsLoadSequence) || calculationVersion !== resultsCalculationVersion) {
+      if (calculationVersion === resultsCalculationVersion) resultsCalculationInProgress = false;
+      return false;
+    }
+
+    updateResultsProgress(feedback, 'Calculating event and swimmer results…');
+    await yieldResultsPaint();
+    if ((loadSequence !== null && loadSequence !== resultsLoadSequence) || calculationVersion !== resultsCalculationVersion) return false;
+    MeetUpdatedData = MeetData;
+    swClubGroupDict = {};
+    AvblClubNames = {};
+    AvblGroup = {};
+    UpdateSwClubAndGroup(MeetData.SwimmerDetails ?? {});
+
+    EventResultsDict = {};
+    resultsEventKeys = {};
+    let EventCounter = 0;
+    let MeetHeaderName = getEl("MeetHeaderName");
+    if (MeetHeaderName) {
+      MeetHeaderName.innerHTML = MeetData.MeetName
+    }
+
+    // --- EventDetails: now a dict keyed by eventID ---
+    Object.entries(MeetData.EventDetails || {}).forEach(([eventKey, eventDetail]) => {
+      if (!eventDetail) return;
+      const eventID = eventDetail.eventID || eventKey;
+      if (Object.prototype.hasOwnProperty.call(resultsEventKeys, eventID)) resultsEventKeys[eventID] = null;
+      else resultsEventKeys[eventID] = eventKey;
+      EventCounter++;
+      const EventResultArray = [];
+
+      // --- HeatList: now a dict keyed by HeatID ---
+      Object.entries(eventDetail.HeatList || {}).forEach(([heatKey, heatObj]) => {
+        if (!heatObj) return;
+
+        // BoardList may be dict or array; normalize to values
+        toValues(heatObj.BoardList).forEach(Board => {
+          if (!Board) return;
+
+          // Default club/group
+          let SwClubAndGrp = { SwClub: "", SwGroup: "" };
+          if (Board.SwimerName && swClubGroupDict && (Board.SwimerName in swClubGroupDict)) {
+            SwClubAndGrp = swClubGroupDict[Board.SwimerName];
+          }
+
+          const SwimTimings = getResultTimeSeconds(Board.SwimTimings);
+          const HeatDetails = formatSwimmingEvent(String(heatObj.HeatID || heatKey), eventList)
+
+          EventResultArray.push({
+            SwName: resolveReviewedName(Board.SwimerName, "swimmer"),
+            //SwimerClub: SwClubAndGrp.SwClub,
+            SwimerClub: resolveReviewedName(Board.ClubName || SwClubAndGrp.SwClub || '', "school"),
+            Group: HeatDetails.Group,
+            SwimStatus: Number(Board.SwimStatus ?? 0),
+            SwimTimings: SwimTimings // or Board.SwimTimings if you prefer the raw value
+          });
+        });
+      });
+
+      calculatePoints(EventResultArray, eventID)
+
+    });
+
+    PrepICTable();
+    CalculateClubwiseTotalScore();
+    if (getEl('ReportTitle')?.innerText === ReporTitles[7]) {
+      GenerateHeatExecutionProgress();
+    } else {
+      InitTblSelection(AvblReports);
+    }
+
+    resultsCalculationInProgress = false;
+    finishResultsProgress(feedback, 'Results calculated successfully.');
+    return true;
+    } catch (error) {
+      console.error('Result calculation failed:', error);
+      finishResultsProgress(feedback, 'Could not calculate results. Check the meet data.', 'error');
+      return false;
+    } finally {
+      if (calculationVersion === resultsCalculationVersion) resultsCalculationInProgress = false;
+    }
+  }
+  function InitTblSelection(AvblReports) {
+    new MultiSelect('#AvblTbls', {
+      data: AvblReports,
+      placeholder: 'Select Report',
+      search: true,
+      selectAll: true,
+      listAll: true,
+      onChange: function (_value, _text, _element) {
+        // optional: react to changes
+      },
+      onSelect: async function (value, _text, _element) {
+        SelectedReportList.push(value);
+        UpdateSelection();
+      },
+      onUnselect: async function (value, _text, _element) {
+        // remove the exact value (not just pop)
+        const i = SelectedReportList.indexOf(value);
+        if (i >= 0) SelectedReportList.splice(i, 1);
+        UpdateSelection();
+      }
+    });
+
+  }
+  function UpdateReportTitle(ReportType) {
+
+    ReportTitleel = getEl("ReportTitle");
+    if (ReportTitleel) {
+      ReportTitleel.innerText = ReporTitles[ReportType];
+    }
+  }
+
+  /* ===========================
+     GenerateHeatDetailsTable
+     - UPDATED: Heats is Dict
+     =========================== */
+  function GenerateHeatDetailsTable(ReportType = 1, Heats = []) {
+    try {
+      // Ensure results container and tblHeatDetails exist. If not, create the table under #resultsContainer so reports render correctly.
+      const container = document.getElementById('resultsContainer');
+      if (!container) {
+        console.warn('GenerateHeatDetailsTable: resultsContainer not found');
+        return;
+      }
+
+      let tblHeatDetailsEl = document.getElementById('tblHeatDetails');
+      if (!tblHeatDetailsEl) {
+        tblHeatDetailsEl = document.createElement('table');
+        tblHeatDetailsEl.id = 'tblHeatDetails';
+        tblHeatDetailsEl.className = 'report-table';
+        container.appendChild(tblHeatDetailsEl);
+      } else if (!container.contains(tblHeatDetailsEl)) {
+        // If the existing table is somewhere else, move it under the results container
+        container.appendChild(tblHeatDetailsEl);
+      }
+
+      // Clear existing rows from the table
+      ClearTable('tblHeatDetails');
+
+      AvblReports = [];
+      UpdateReportTitle(ReportType);
+
+      Meetdteails = ExtractMeetInfo(MeetUpdatedData, "");
+      Heats = Meetdteails.HeatList;
+      const entries = Object.entries(Heats ?? {}); // [[key, heat], ...]
+
+
+      for (let i = 0; i < entries.length; i++) {
+        const [, heat] = entries[i]; // keep original signature: AddHeatRow(i, heat)
+        AddHeatRow(i, heat, ReportType);
+      }
+
+      InitTblSelection(AvblReports);
+
+
+
+      log.info("GenerateHeatDetailsTable completed.", { count: entries.length });
+    } catch (err) {
+      log.error("GenerateHeatDetailsTable failed.", err);
+    }
+  }
+
+
+  function sortBoardsBySwimTimings(boards) {
+    return boards
+      .slice() // avoid mutating original array
+      .sort((a, b) => {
+        const tA = getResultTimeSeconds(a.SwimTimings);
+        const tB = getResultTimeSeconds(b.SwimTimings);
+
+        // If timing is 0 or missing → treat as "infinite"
+        const isAInvalid = !Number.isFinite(tA) || tA === 0;
+        const isBInvalid = !Number.isFinite(tB) || tB === 0;
+
+        if (isAInvalid && isBInvalid) return 0;    // both invalid
+        if (isAInvalid) return 1;                 // A goes last
+        if (isBInvalid) return -1;                // B goes last
+
+        return tA - tB; // Normal ascending sort
+      })
+      .map(item => item.BoardID);
+  }
+
+  /* ===========================
+     AddHeatRow
+     - UPDATED: EventList can be Dict
+     =========================== */
+  function AddHeatRow(index, Heat, ReportType) {
+    try {
+
+      const tblHeatDetails = getEl('tblHeatDetails', { required: true, desc: 'Heat details table' });
+      if (!tblHeatDetails) return;
+
+      const body = ensureTBody(tblHeatDetails);
+      if (!body) {
+        log.error("Cannot ensure TBODY for tblHeatDetails.");
+        return;
+      }
+      const tblHeatDetailsRow = body.insertRow();
+      tblHeatDetailsRow.id = "tblHeatDetailsRow" + index;
+
+      // -------- Robust EventID computation (Dict-aware) --------
+      let EventID = -1;
+      let heatId = "";
+      let displayNumber = 0;
+      try {
+        heatId = Heat?.ID;
+
+        // Normalize EventList to "entries": supports array OR dict
+        const eventListRaw = Meetdteails?.EventDetails ?? {};
+        const eventEntries = Array.isArray(eventListRaw)
+          // Array -> [{ idx, key (string index), value }]
+          ? eventListRaw.map((ev, i) => ({ idx: i, key: String(i), value: ev }))
+          // Dict -> Object.entries -> [{ idx (iteration order), key, value }]
+          : Object.entries(eventListRaw).map(([k, v], i) => ({ idx: i, key: k, value: v }));
+
+        if (eventEntries.length === 0) {
+          log.warn("EventList missing or empty; cannot compute EventID.", { Meetdteails });
+        } else if (typeof heatId !== 'string' || !heatId.length) {
+          log.warn("Heat.ID not a valid string; cannot compute EventID.", { Heat });
+        } else {
+          const part = splitBeforeLastUnderscore(heatId);
+          if (!part.ok) {
+            log.warn("Heat.ID has no valid underscore partition; using full ID fallback.", { heatId, lastIndex: part.lastIndex });
+          } else {
+            const keyPrefix = normalizeStr(part.prefix);
+            displayNumber = Array.isArray(MeetUpdatedData.EventList)
+              ? (MeetUpdatedData.EventList.indexOf(keyPrefix) + 1)
+              : 0; // fallback to running counter if EventList not an array
+
+            // Match against primitive strings OR objects with ID/Id/id
+            const match = eventEntries.find(({ value }) => {
+              if (value == null) return false;
+              if (typeof value === 'string') return normalizeStr(value.eventID) === keyPrefix;
+              const candidate = (value?.ID ?? value?.Id ?? value?.id);
+              return typeof candidate === 'string' && normalizeStr(candidate) === keyPrefix;
+            });
+
+            if (!match) {
+              log.info("No matching event found for Heat prefix.", { prefix: keyPrefix, heatId, totalEvents: eventEntries.length });
+            } else {
+              EventID = match.idx; // keep ordinal semantics (0-based)
+              log.debug("Matched EventID for Heat.", { EventID, prefix: keyPrefix, heatId, eventKey: match.key });
+            }
+          }
+        }
+      } catch (err) {
+        EventID = -1;
+        log.error("Failed to compute EventID.", err);
+      }
+      // Controls cell & swimmers table
+      const tblSwlist = document.createElement("TABLE");
+      if (ReportType == 0) {
+
+        tblSwlist.id = "tblSwlist_Entry" + index;
+      }
+      else if (ReportType == 1) {
+        tblSwlist.id = "tblSwlist_Result" + index;
+
+      }
+      AvblReports.push({ value: tblSwlist.id, text: "Heat" + heatId });
+
+      const header = tblSwlist.createTHead();
+      let row = header.insertRow();
+      let cell = row.insertCell();
+
+
+      // Header text logic with EventID safety
+      const isSameEvent = (lastEvent === EventID);
+      const heatNumberText = (typeof Heat?.ID === 'string' && Heat.ID.includes('_'))
+        ? Heat.ID.substring(Heat.ID.lastIndexOf('_') + 1)
+        : "?";
+      const eventOrdinal = (EventID >= 0) ? (EventID + 1) : "N/A";
+
+
+
+      let headerText;
+      let highlightNewEvent = false;
+      const formatted = (typeof formatSwimmingEvent === 'function')
+        ? formatSwimmingEvent(Heat.ID, MeetUpdatedData.EventList)
+        : normalizeStr(Heat.ID);
+
+      const boards = Array.isArray(Heat?.Boardinfo) ? Heat.Boardinfo : [];
+
+      const FinishOrder = sortBoardsBySwimTimings(boards);
+
+      if (isSameEvent && EventID >= 0) {
+        headerText = `<br><h4> <b> Event ${formatted.EventDetailsDict.EventID} : Heat : ${formatted.EventDetailsDict.heatId}</b><h4> `;
+      } else {
+        lastEvent = EventID;
+
+        headerText = `<br> <h4> <b>Event ${formatted.EventDetailsDict.EventID} : ${formatted.fullname}</b> <h4> `;
+        highlightNewEvent = true;
+      }
+
+      cell.innerHTML = headerText;
+      cell.style.border = "none"; // Removes the border
+      cell.colSpan = 5;
+
+      if (highlightNewEvent) {
+        // cell.style.backgroundColor = "rgb(100, 100, 100)";
+      }
+
+      {
+        if (ReportType == 1) {
+          row = header.insertRow();
+          c = row.insertCell(); c.innerHTML = `<b> Finish: ${FinishOrder}<b>`;
+          c.colSpan = 5;
+
+        }
+
+        row = header.insertRow();
+
+        c = row.insertCell(); c.innerHTML = "<b>Line<b>";
+        // c = row.insertCell(); c.classList.add('hide-on-print'); c.innerHTML = "<b>SwimerID.<b>";
+        c = row.insertCell(); c.innerHTML = "<b>Name<b>";
+
+        if (ReportType == 0) {
+          c = row.insertCell(); c.innerHTML = "<b>Age<b>";
+        }
+        else {
+          c = row.insertCell(); c.innerHTML = "<b>Status<b>";
+        }
+
+
+        c = row.insertCell(); c.innerHTML = "<b>School \\ Club.<b>";
+
+        if (ReportType == 0) {
+          c = row.insertCell(); c.innerHTML = "<b>Seed Time<b>";
+
+        }
+        else {
+          c = row.insertCell(); c.innerHTML = "<b>SwimTimeings<b>";
+
+
+        }
+
+      }
+
+
+      tblHeatDetailsRow.appendChild(tblSwlist);
+
+
+
+
+      for (let j = 0; j < boards.length; j++) {
+        try {
+          AddSwList(Heat, index, j, ReportType);
+        } catch (err) {
+          log.error("AddSwList failed for row", { index, j, Heat }, err);
+        }
+      }
+
+    }
+    catch (outerErr) {
+      log.error("AddHeatRow fatal error.", { index, Heat }, outerErr);
+    }
+  }
+
+
+  function AddSwList(Heat, index, j, ReportType) {
+    try {
+      // Table element
+      let tblSwlist;
+
+      if (ReportType == 0) {
+
+        tblSwlist = getEl("tblSwlist_Entry" + index, { required: true });;
+      }
+      else if (ReportType == 1) {
+        tblSwlist = getEl("tblSwlist_Result" + index, { required: true });
+      }
+      // const tblSwlist = getEl("tblSwlist_Result" + index, { required: true });
+      if (!tblSwlist) return;
+
+      // Source data for this row
+      const board = Heat?.Boardinfo?.[j] ?? {};
+      const SwimerID = board.SwimerID ?? '';
+      let BoardID = board.BoardID ?? 0;
+      let Club = board.ClubName;
+
+      const Swimerstatus = board.SwimStatus ?? 0;       // index-like code
+      const SwimerName = normalizeStr(board.SwimerName ?? '');
+
+
+      let EventName = "";
+      let seedTime = "NT";
+      // let Age = 0;
+
+      const heatId = Heat.ID;
+      const part = splitBeforeLastUnderscore(heatId);
+      if (!part.ok) {
+        log.warn("Heat.ID has no valid underscore partition; using full ID fallback.", { heatId, lastIndex: part.lastIndex });
+      } else {
+        EventName = normalizeStr(part.prefix);
+      }
+
+      // const bestTiming = Meetdteails.SwimmerDetails[SwimerID].Events.find(item => item.EventName === EventName)?.BestTimeings;
+
+
+      const bestTiming = Meetdteails?.SwimmerDetails?.[SwimerID]?.Events
+        ?.find(item => item?.EventName === EventName)
+        ?.BestTimeings ?? "NT"; // or use '-' as fallback
+
+      // To be checked
+      // Age = calculateAge(Meetdteails.SwimmerDetails[SwimerID].DOB);
+
+
+      // If calculateAge already exists and expects a Date or ISO string:
+      const Age =
+        (() => {
+          const dob = Meetdteails?.SwimmerDetails?.[SwimerID]?.DOB;
+          return dob ? calculateAge(dob) : null; // or use '-' as a fallback
+        })();
+
+      // Age="";
+
+      if (bestTiming == "") {
+        seedTime = "NT";
+      }
+      else {
+        seedTime = bestTiming;
+      }
+
+
+      // Defensive Meet details lookup
+      // try {
+      //   const clubObj = Meetdteails?.SwimmerDetails?.[SwimerName];
+      //   Club = normalizeStr(clubObj?.Club ?? '');
+      // } catch (clubErr) {
+      //   log.warn("Club lookup failed.", { SwimerName }, clubErr);
+      // }
+
+      // Ensure tbody exists and insert row
+      const body = ensureTBody(tblSwlist);
+      if (!body) return;
+      const tblSwlistRow = body.insertRow();
+      tblSwlistRowcell = tblSwlistRow.insertCell();
+      tblSwlistRowcell.innerHTML = BoardID;
+
+      tblSwlistRowcell = tblSwlistRow.insertCell();
+      tblSwlistRowcell.innerHTML = SwimerName;
+
+      tblSwlistRowcell = tblSwlistRow.insertCell();
+      if (ReportType == 0) {
+        tblSwlistRowcell.innerHTML = Age;
+      }
+      else {
+        tblSwlistRowcell.innerHTML = DQMsg[Swimerstatus];
+      }
+
+      // ---------------- Club (textarea) ----------------
+      tblSwlistRowcell = tblSwlistRow.insertCell();
+
+      tblSwlistRowcell.innerHTML = Club
+
+      tblSwlistRowcell = tblSwlistRow.insertCell();
+      // c = row.insertCell(); c.innerHTML = "<b>SwimTimeings<b>";
+      if (ReportType == 0) {
+        tblSwlistRowcell.innerHTML = seedTime;
+      }
+      else {
+
+        let val = '';
+        const swimTimeSeconds = swimTimeToSeconds(board.SwimTimings);
+        if (Number.isFinite(swimTimeSeconds) && swimTimeSeconds !== 0) val = formatResultTime(board.SwimTimings); // treat zero time as empty
+        tblSwlistRowcell.innerHTML = val ?? '';
+      }
+
+      log.debug("AddSwList row added.", { index, j, SwimerName, Club });
+    } catch (err) {
+      log.error("AddSwList failed.", { index, j, Heat }, err);
+    }
+  }
+
+
+
+
+  function UpdateSelection() {
+    AvblReports.forEach(element => {
+      const reporttbl = document.getElementById(element.value)
+
+      if (reporttbl) {
+        if (SelectedReportList.indexOf(element.value) != -1) {
+          reporttbl.style.display = 'block'
+
+        }
+        else {
+          reporttbl.style.display = 'none'
+
+        }
+      }
+
+    });
+  }
+
+  async function FetchEventNames(loadSequence = ++resultsLoadSequence) {
+    const feedback = beginResultsProgress('Fetching available cloud meets…');
+    try {
+      const response = await fetch(MeetDataFirebaseURL + '.json');
+      if (!response.ok) throw new Error(`Firebase returned HTTP ${response.status}.`);
+      const data = await response.json();
+      if (loadSequence !== resultsLoadSequence) return;
+      if (data !== null && typeof data !== 'object') throw new Error('Invalid Firebase meet collection.');
+      const entries = Object.entries(data || {}).filter(([, meet]) => meet && typeof meet === 'object' && typeof meet.MeetName === 'string' && meet.MeetName.trim());
+      const counts = new Map();
+      entries.forEach(([, meet]) => counts.set(meet.MeetName, (counts.get(meet.MeetName) || 0) + 1));
+      MeetNameArray = entries.map(([key, meet]) => ({ value: key, text: counts.get(meet.MeetName) > 1 ? `${meet.MeetName} (${key})` : meet.MeetName }));
+      MeetDataFirebase = data || {};
+      initMeetNames('Online');
+      finishResultsProgress(feedback, entries.length ? 'Cloud meets loaded. Select a meet.' : 'No meets found in Firebase.', entries.length ? 'success' : 'error');
+    } catch (error) {
+      if (loadSequence === resultsLoadSequence) {
+        console.error('Cloud meet listing failed:', error);
+        finishResultsProgress(feedback, 'Could not load cloud meets. Check the connection and permissions.', 'error');
+      }
+    }
+  }
+  async function refreshMeet() {
+    if (resultsRefreshing || resultsPublishInProgress) return;
+    const source = resultsRefreshSource;
+    if (!source) { showToast('Load and select a meet before refreshing.', { type: 'error' }); return; }
+    if (source.type === 'Local') {
+      showToast('Select the same local file again to reload its latest contents.', { type: 'info', duration: 8000 });
+      const input = document.getElementById('LocalFileSelector'); input.value = ''; input.click();
+      return;
+    }
+    resultsRefreshing = true;
+    const sequence = ++resultsLoadSequence;
+    const feedback = beginResultsProgress('Refreshing the selected meet…');
+    try {
+      const url = source.type === 'Online' ? MeetDataFirebaseURL + '/' + encodeURIComponent(source.key) + '.json' :
+        cmdurlwithHost + '/SetLiveHeatCommands?CmdName=' + (source.type === 'Offline' ? 'ReadHeatFromLocalFile&HeatFileName=' + encodeURIComponent(source.key) : 'GetRunningHeatData');
+      const response = await fetch(url, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      const meet = source.type === 'Online' ? data : data?.commandReturnData;
+      if (!meet || typeof meet !== 'object' || Array.isArray(meet)) throw new Error('The selected source did not return a valid meet.');
+      const baseline = JSON.parse(JSON.stringify(meet));
+      if (sequence !== resultsLoadSequence) return;
+      const completed = await SerachSwimRecords(meet, sequence);
+      if (!completed || sequence !== resultsLoadSequence) return;
+      resultsCloudKey = source.type === 'Online' ? source.key : null;
+      resultsCloudBaseline = resultsCloudKey ? baseline : null;
+      resultsRefreshSource = source;
+      initResultSheet('tblEventResults'); UpdateReportTitle(6); plotEventTblNew();
+          showToast('Results refreshed successfully.', { type: 'success' });
+    } catch (error) {
+      console.error('Results refresh failed:', error);
+      finishResultsProgress(feedback, 'Could not refresh results. Check the source and connection.', 'error');
+    } finally { resultsRefreshing = false; }
+  }
+  async function initMeetNames(HeatFileSource) {
+    new MultiSelect('#dynamic1', {
+      data: MeetNameArray,
+      placeholder: 'Select Meet',
+      search: true,
+      selectAll: false,
+      listAll: true,
+      max: 1,
+      onChange: function (value, text, element) {
+      },
+      onSelect: async function (value, text, element) {
+        switch (HeatFileSource) {
+          case "Online":
+            const selectionSequence = ++resultsLoadSequence;
+            const feedback = beginResultsProgress('Loading the selected cloud meet…');
+            resultsCloudKey = null; resultsCloudBaseline = null;
+            resultsRefreshSource = null;
+            try {
+              const response = await fetch(MeetDataFirebaseURL + '/' + encodeURIComponent(value) + '.json');
+              if (!response.ok) throw new Error(`Firebase returned HTTP ${response.status}.`);
+              const data = await response.json();
+              if (selectionSequence !== resultsLoadSequence) return;
+              if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('The selected cloud meet is missing or invalid.');
+              const cloudBaseline = JSON.parse(JSON.stringify(data));
+              const completed = await SerachSwimRecords(data, selectionSequence);
+              if (completed && selectionSequence === resultsLoadSequence) {
+                resultsCloudKey = value;
+                resultsCloudBaseline = cloudBaseline;
+                resultsRefreshSource = { type: 'Online', key: value };
+                initResultSheet('tblEventResults');
+                UpdateReportTitle(6);
+                plotEventTblNew();
+                if (!Object.keys(EventResultsDict).length) showToast('This meet has no event results.', { type: 'info', duration: 6000 });
+              }
+            } catch (error) {
+              if (selectionSequence === resultsLoadSequence) {
+                console.error('Cloud meet loading failed:', error);
+                finishResultsProgress(feedback, 'Could not load the cloud meet. Check the connection and permissions.', 'error');
+              }
+            }
+
+            break;
+          case "Local":
+            SerachSwimRecords(MeetDataFirebase[text])
+            break;
+          case "Offline":
+            resultsRefreshSource = null;
+            const offlineFeedback = beginResultsProgress('Loading the selected offline meet…');
+            try {
+              cmdurl = cmdurlwithHost + "/SetLiveHeatCommands?CmdName=ReadHeatFromLocalFile&HeatFileName=" + encodeURIComponent(value);
+              let response = await fetch(cmdurl);
+              let data = await response.json();
+              // console.log(data);
+              MeetDataFirebase = data.commandReturnData;
+              if (await SerachSwimRecords(MeetDataFirebase)) resultsRefreshSource = { type: 'Offline', key: value };
+            } catch (error) {
+              console.error('Error fetching data:', error);
+              finishResultsProgress(offlineFeedback, 'Could not load the offline meet.', 'error');
+            }
+
+            break;
+
+          default:
+            break;
+        }
+
+        //console.log('Selected:', value, text, element);
+      },
+      onUnselect: function (value, text, element) {
+        ++resultsLoadSequence;
+        resultsCloudKey = null; resultsCloudBaseline = null;
+        resultsRefreshSource = null;
+        //console.log('Unselected:', value, text, element);
+      }
+    });
+  }
+
+  // May not be used
+  function initEventNames() {
+    new MultiSelect('#dynamic1', {
+      data: EventNameArray,
+      placeholder: 'Select Events',
+      search: true,
+      selectAll: true,
+      listAll: true,
+      onChange: function (value, text, element) {
+        //console.log('Change:', value, text, element);
+      },
+      onSelect: function (value, text, element) {
+        SelectedEventName.push(text);
+      },
+      onUnselect: function (value, text, element) {
+        SelectedEventName.pop(text);
+      }
+    });
+  }
+
+  async function FetchEventData() {
+    showhide("BusyIndicatorpop", "Loading Swimmer table");
+    // busyi.show();
+
+    var dataAPI = fetch(MeetDataFirebaseURL)
+      .then(response => {
+        return response.json()
+      })
+      .then(data => {
+        MeetNameArray = LoadSwNames(data)
+        // initSwNames();
+        MeetDataFirebase = data;
+        showhide("BusyIndicatorpop");
+        return;
+      }, error => {
+        console.error('onRejected function called: ' + error.message);
+      })
+  }
+
+  function Resort(data) {
+
+    const sortedData = data.sort((a, b) => {
+      if (a.value === 0 && b.value === 0) return 0; // both zero
+      if (a.value === 0) return 1; // a goes to bottom
+      if (b.value == 0) return -1; // b goes to bottom
+      return a.value - b.value; // normal ascending sort
+    });
+    return sortedData;
+
+  }
+
+  function initResultSheet(tableID) {
+    ClearTable(tableID);
+    const container = document.getElementById("resultsContainer");
+    container.innerHTML = "";
+    document.getElementById('execution-progress-options').hidden = true;
+    document.querySelector('.page').classList.remove('execution-wide');
+
+
+    AvblReports = [];
+
+
+  }
+
+  function CalculateClubwiseTotalScore() {
+
+    RowdataClubwise = [];
+    // UpdateReportTitle(ReportType);
+
+
+    // Individual Champion by Club
+    let clindex = 0;
+
+    Object.keys(SwDictByclub).forEach(Clbkey => {
+      const Swimmeringroup = SwDictByclub[Clbkey].split(":");
+      const ScoreArray = Swimmeringroup.map(Swname => swClubGroupDict[Swname].TotalScore);
+      const RankSorted = SortAndGetRankDescending(ScoreArray);
+
+      const sortedBoards = RankSorted.map((value, index) => ({ key: index + 1, value }))
+        .sort((a, b) => b.value - a.value);
+      let clbscore = 0
+      Rowdata = [];
+      sortedBoards.forEach((DictElement, index) => {
+        const Swname = Swimmeringroup[DictElement.key - 1];
+
+        // Eventlist = swClubGroupDict[Swname].EventDetails.replace(/;/g, ";<br>")            
+        // const input = "Event: Meeting; Location: Bangalore; Time: 10:00;";
+        // Eventlist = swClubGroupDict[Swname].EventDetails.replace(/:([^;]*);/g, (m, p1) => `:<b>${p1.trim()}</b>;`);            
+
+
+        const Eventlist = swClubGroupDict[Swname].EventDetails
+          .replace(/:([^;]*);/g, (m, p1) => `:<b>${p1.trim()}</b>;`)
+          .replace(/;/g, ";<br>");
+
+
+
+        // const Eventlist = swClubGroupDict[Swname].EventDetails
+        //   // Wrap text between ":" and ";" with escaped <b>…</b>
+        //   .replace(/:([^;]*);/g, (m, p1) => `:&lt;b&gt;${p1.trim()}&lt;/b&gt;;`)
+        //   // Replace ";" with ";&lt;br&gt;" (escaped <br>)
+        //   .replace(/;/g, ";&lt;br&gt;");
+
+        // "Event: <b>Meeting</b>; Location: <b>Bangalore</b>; Time: <b>10:00</b>;"
+
+
+        Rowdata.push({ SlNO: index + 1, Name: Swname, Group: swClubGroupDict[Swname].SwGroup, TotalPoints: swClubGroupDict[Swname].TotalScore, EventDetails: Eventlist })
+        clbscore += swClubGroupDict[Swname].TotalScore;
+      });
+      Dictclubscore[Clbkey] = { 'clubscore': clbscore, 'Rowdata': Rowdata }
+
+
+    });
+
+
+  }
+
+  function PltClubWiseResult(ReportType) {
+    UpdateReportTitle(ReportType);
+    AvblReports = [];
+    Object.keys(SwDictByclub).forEach(Clbkey => {
+
+      TableID = "Club_Table" + Clbkey
+      AvblReports.push({ value: TableID, text: Clbkey });
+      if (ReportType == 4) {
+        headers = ["SlNO", "Name", "Group", "Total Points", "EventDetails"]
+      }
+      else if (ReportType == 3) {
+        headers = ["SlNO", "Name", "Group", "No of Events", "EventDetails"]
+
+      }
+      if (ReportType == 4) {
+        TableTitleToShow = Clbkey + " Total: " + Dictclubscore[Clbkey].clubscore;
+
+
+
+        const rows = Dictclubscore[Clbkey].Rowdata.map(d => [d.SlNO, d.Name, d.Group, d.TotalPoints, d.EventDetails]);
+        buildTable({ containerId: 'resultsContainer', columns: headers, rows, TableID, TableTitle: TableTitleToShow });
+      }
+      else if (ReportType == 3) {
+        TableTitleToShow = Clbkey;
+
+        const rows = Dictclubscore[Clbkey].Rowdata.map(d => [d.SlNO, d.Name, d.Group, CountNoOfEvents(d.EventDetails), replaceWithArrayOrNT(d.EventDetails, [])]);
+        buildTable({ containerId: 'resultsContainer', columns: headers, rows, TableID, TableTitle: TableTitleToShow });
+
+      }
+
+    });
+
+
+    InitTblSelection(AvblReports);
+
+  }
+
+  function pltICGroup() {
+
+    AvblReports = [];
+    // Individual Champion by Group
+    Object.keys(SwDictByGroup).forEach(Grpkey => {
+      Rowdata = [];
+      if (Grpkey != undefined) {
+        const Swimmeringroup = SwDictByGroup[Grpkey].split(":");
+        const ScoreArray = Swimmeringroup.map(Swname => swClubGroupDict[Swname].TotalScore);
+        const RankSorted = SortAndGetRankDescending(ScoreArray);
+
+        const sortedBoards1 = RankSorted.map((value, index) => ({ key: index + 1, value }))
+          .sort((a, b) => b.value - a.value);
+
+        let sortedBoards = Resort(sortedBoards1);
+
+        let TableID = "table_IC" + Grpkey
+        AvblReports.push({ value: TableID, text: "IC " + Grpkey });
+
+        // to be checked
+
+        let TableTitleToShow = `IC ${formatSwimmingEvent("_" + Grpkey, MeetUpdatedData.EventList).fullname}`;
+
+        headers = ["Sl.NO", "Rank", "Name", "Club/School", "Total"]
+
+        // Data rows
+        sortedBoards.forEach((DictElement, index) => {
+          const Swname = Swimmeringroup[DictElement.key - 1];
+          Rowdata.push({ "SlNO": index + 1, "Rank": DictElement.value, "Name": Swname, "ClubSchool": swClubGroupDict[Swname].SwClub, "Total": swClubGroupDict[Swname].TotalScore })
+        });
+        const rows = Rowdata.map(d => [d.SlNO, d.Rank, d.Name, d.ClubSchool, d.Total]);
+        buildTable({ containerId: 'resultsContainer', columns: headers, rows, TableID, TableTitle: TableTitleToShow });
+
+      }
+    });
+
+    InitTblSelection(AvblReports);
+
+  }
+
+  function PrepICTable() {
+    Rowdata = [];
+
+    const SwKeys = Object.keys(swClubGroupDict);
+    SwDictByGroup = {};
+    SwDictByclub = {};
+    // Dictclubscore = {}
+
+    // Group swimmers by group and club
+    SwKeys.forEach(key => {
+      const element = swClubGroupDict[key];
+      SwDictByGroup[element.SwGroup] = SwDictByGroup[element.SwGroup] ? SwDictByGroup[element.SwGroup] + ":" + key : key;
+      SwDictByclub[element.SwClub] = SwDictByclub[element.SwClub] ? SwDictByclub[element.SwClub] + ":" + key : key;
+    });
+  }
+
+  function pltClubIC(ReportType = 2) {
+    UpdateReportTitle(ReportType)
+    RowdataClubwise = [];
+    AvblReports = [];
+
+
+    const sortedArray = Object.entries(Dictclubscore)
+      .filter(([, value]) => value.clubscore !== 0) // ignore zeros
+      .sort(([, valueA], [, valueB]) => valueB.clubscore - valueA.clubscore); // descending order
+
+    // Convert back to object
+    const sortedObj = Object.fromEntries(sortedArray);
+    clindex = 0;
+    sortedArray.forEach(item => {
+      clindex++;
+      RowdataClubwise.push({ "SlNO": clindex, "ClubSchool": item[0], "Points": Dictclubscore[item[0]].clubscore })
+
+    });
+    const rows = RowdataClubwise.map(d => [d.SlNO, d.ClubSchool, d.Points]);
+    TableID = "Club_Wise_IC"
+    TableTitleToShow = "Club Wise Points"
+    AvblReports.push({ value: TableID, text: TableID });
+    headers = ["Sl.NO", "Club/School", "Points"];
+    buildTable({ containerId: 'resultsContainer', columns: headers, rows, TableID, TableTitle: TableTitleToShow });
+
+    InitTblSelection(AvblReports);
+  }
+
+  function plotEventTblNew() {
+
+    let headers = ["Sl.NO", "Rank", "Name", "Club/School", "Status", "Timings", "Points"];
+    AvblReports = [];
+    if (resultsCloudKey && Object.keys(EventResultsDict).length) {
+      const uploadAll = document.createElement('button');
+      uploadAll.type = 'button'; uploadAll.className = 'hide-on-print';
+      uploadAll.textContent = 'Upload all event results';
+      uploadAll.addEventListener('click', () => publishEventResults(null, uploadAll));
+      document.getElementById('resultsContainer').appendChild(uploadAll);
+    }
+
+    for (const [key, value] of Object.entries(EventResultsDict)) {
+
+      // const displayNumber = Array.isArray(MeetUpdatedData.EventList)
+      //   ? (MeetUpdatedData.EventList.indexOf(key) + 1)
+      //   : EventCounter; // fallback to running counter if EventList not an array
+      const Eventdisplay = formatSwimmingEvent(key, MeetUpdatedData.EventList);
+
+      let TableID = "tblMeetResult_" + key;
+      AvblReports.push({ value: TableID, text: "Event" + Eventdisplay.EventDetailsDict.EventID + " " + Eventdisplay.EventDetailsDict.EventID })
+      let TableTitleToShow = "Event " + Eventdisplay.EventDetailsDict.EventID + " : " + " " + Eventdisplay.fullname;
+
+      const rows = value.map(d => [d.SlNO, d.Rank, d.SwimmerName, d.SwimmerClubSchool, d.SwimStatus, d.SwimTimings, d.Points]);
+      buildTable({ containerId: 'resultsContainer', columns: headers, rows, TableID, TableTitle: TableTitleToShow });
+      if (resultsCloudKey) {
+        const table = document.getElementById(TableID);
+        const upload = document.createElement('button');
+        upload.type = 'button'; upload.className = 'hide-on-print'; upload.textContent = 'Upload event results';
+        upload.setAttribute('aria-label', `Upload results for ${key}`);
+        upload.addEventListener('click', () => publishEventResults(key, upload));
+        table.tHead.rows[0].cells[0].appendChild(upload);
+      }
+
+      // console.log(`Key: ${key}, Value:`, value);
+    }
+
+    InitTblSelection(AvblReports);
+
+  }
+
+  function exportEventResultsJson() {
+    const events = Object.entries(EventResultsDict).map(([key, rows]) => {
+      const ev = formatSwimmingEvent(key, MeetUpdatedData.EventList);
+      return {
+        "Event No": ev.EventDetailsDict.EventID,
+        "Event Name": ev.fullname,
+        "Status": rows.length ? "Completed" : "No Results",
+        "Results": rows
+      };
+    });
+    const output = { "EventResults": events, "SwimmerDetails": MeetUpdatedData.SwimmerDetails ?? {} };
+    const blob = new Blob([JSON.stringify(output, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "EventResults.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  function calculatePoints(EventResultArray, eventNameID) {
+    Rowdata = [];
+    let x = EventResultArray.map(result => {
+      if (result.SwimStatus !== 0) return 0;
+      return roundResultSeconds(result.SwimTimings);
+    });
+    let RankSorted = SortAndGetRank(x);
+    let BoardRanks = RankSorted.map((value, index) => ({ key: index + 1, value }));
+
+    let sortedBoards = BoardRanks.sort((a, b) => {
+      if (a.value === 0 && b.value !== 0) return 1;
+      if (a.value !== 0 && b.value === 0) return -1;
+      return a.value - b.value;
+    });
+
+    const FormatedEvent = formatSwimmingEvent(eventNameID, MeetUpdatedData.EventList);
+
+
+    // let sortedBoards = SortangGetRankForEvents(EventResultArray);
+
+    for (let eventIndex = 0; eventIndex < EventResultArray.length; eventIndex++) {
+      let swimmer = EventResultArray[sortedBoards[eventIndex].key - 1];
+      if (!(swimmer.SwName in swClubGroupDict)) {
+
+        const clubNameFromHeat = EventResultArray.find(item => item.SwName === swimmer.SwName)?.SwimerClub ?? null;
+
+        const GroupNameFromHeat = FormatedEvent.EventDetailsDict.Group;
+
+        swClubGroupDict[swimmer.SwName] = { SwClub: clubNameFromHeat, SwGroup: GroupNameFromHeat, TotalScore: 0 };
+      }
+      let previousScore = swClubGroupDict[swimmer.SwName].TotalScore;
+      let currentScore = GetPoints(sortedBoards[eventIndex].value);
+      swClubGroupDict[swimmer.SwName].TotalScore = previousScore + currentScore;
+
+      if (swClubGroupDict[swimmer.SwName].EventDetails === undefined) {
+        swClubGroupDict[swimmer.SwName].EventDetails = "";
+      }
+
+      const resultTime = getResultTimeSeconds(swimmer.SwimTimings);
+      swClubGroupDict[swimmer.SwName].EventDetails = swClubGroupDict[swimmer.SwName].EventDetails + "Event " + FormatedEvent.EventDetailsDict.EventID + " " + FormatedEvent.fullname + " : " + "  " + DQMsg[swimmer.SwimStatus] + " " + formatResultTime(resultTime) + ";"
+      Rowdata.push({
+        "SlNO": eventIndex + 1, "Rank": sortedBoards[eventIndex].value, "SwimmerName": swimmer.SwName, "SwimmerClubSchool": swimmer.SwimerClub, "SwimStatus":
+          DQMsg[swimmer.SwimStatus], "SwimTimings": formatResultTime(resultTime), "Points": currentScore
+      });
+    }
+    EventResultsDict[eventNameID] = Rowdata;
+  }
+
+  function GetPoints(Rank) {
+    let score = 0;
+    switch (Rank) {
+      case 0:
+        score = 0;
+        break;
+
+      default:
+        if (Rank >= 10) {
+          score = 0;
+        }
+        else {
+          score = pointsArray[Rank - 1];
+          break;
+        }
+
+
+    }
+    return score
+  }
+</script>

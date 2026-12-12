@@ -1,0 +1,2136 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>EEJO Manager | Host Control</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <link href="../bootstrap/css/Dark_Light.css" rel="stylesheet" type="text/css" />
+    <style>
+        :root {
+            color-scheme: dark;
+            --page-bg: #08111f;
+            --panel-bg: #101c2d;
+            --panel-top: #16253a;
+            --line: rgba(156, 180, 210, .16);
+            --text: #edf4ff;
+            --muted: #91a4bd;
+            --accent: #63d3c4;
+            --accent-strong: #28b6a5;
+            --control-bg: #0b1626;
+            --row-bg: rgba(255, 255, 255, .025);
+            --row-alt: rgba(255, 255, 255, .055);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            min-width: 320px;
+            min-height: 100vh;
+            margin: 0;
+            padding: clamp(16px, 3vw, 36px);
+            color: var(--text);
+            background:
+                radial-gradient(ellipse at 12% 0%, rgba(40, 182, 165, .12), transparent 38%),
+                radial-gradient(ellipse at 100% 15%, rgba(91, 130, 190, .14), transparent 36%),
+                var(--page-bg);
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+        }
+
+        .host-shell { width: min(1180px, 100%); margin: 0 auto; }
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            margin: 0 0 24px;
+        }
+        .brand-lockup { display: flex; align-items: center; gap: 14px; }
+        .brand-mark {
+            display: grid;
+            width: 46px;
+            height: 46px;
+            place-items: center;
+            border: 1px solid rgba(99, 211, 196, .35);
+            border-radius: 14px;
+            color: var(--accent);
+            background: rgba(99, 211, 196, .1);
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: .08em;
+        }
+        .eyebrow { margin: 0 0 4px; color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+        .page-header h1 { margin: 0; color: var(--text); font-size: clamp(22px, 3vw, 30px); font-weight: 750; letter-spacing: -.035em; }
+        .theme-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 14px;
+            border: 1px solid var(--line);
+            border-radius: 11px;
+            color: var(--text);
+            background: rgba(255, 255, 255, .045);
+            font: inherit;
+            cursor: pointer;
+            transition: background .18s ease, border-color .18s ease, transform .18s ease;
+        }
+        .theme-toggle:hover { transform: translateY(-1px); border-color: rgba(99, 211, 196, .5); background: rgba(99, 211, 196, .1); }
+        .settings-panel { margin: 0 0 16px; }
+        .settings-content { display: grid; gap: 16px; padding: 18px 22px; }
+        .redundancy-toggle { display: flex; align-items: flex-start; gap: 11px; color: var(--text); font-size: 14px; font-weight: 650; }
+        .redundancy-toggle input { width: 19px; height: 19px; margin: 1px 0 0; accent-color: var(--accent-strong); }
+        .settings-help { margin: 4px 0 0 30px; color: var(--muted); font-size: 12px; }
+        .console-log-settings { display: grid; gap: 10px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+        .console-log-settings h3 { margin: 0; color: var(--text); font-size: 14px; }
+        .console-log-level { display: grid; grid-template-columns: auto minmax(140px, 220px); align-items: center; gap: 12px; color: var(--muted); font-size: 12px; font-weight: 700; }
+        .console-log-level select { min-height: 38px; padding: 7px 10px; border: 1px solid rgba(156, 180, 210, .22); border-radius: 9px; color: var(--text); background: var(--control-bg); font: inherit; }
+        .console-log-categories { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+        .console-log-category { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; font-weight: 650; }
+        .console-log-category input, #consoleLoggingEnabled { accent-color: var(--accent-strong); }
+        .transport-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 9px; }
+        @media (max-width: 640px) { .transport-grid { grid-template-columns: 1fr; } }
+
+        .host-panel {
+            overflow: hidden;
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, .025), transparent 30%), var(--panel-bg);
+            box-shadow: 0 24px 70px rgba(0, 0, 0, .28);
+        }
+        .login-panel { margin: 0 0 16px; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel-bg); }
+        .login-panel h2 { margin: 0 0 5px; color: var(--text); font-size: 16px; }
+        .login-panel p { margin: 0 0 14px; color: var(--muted); font-size: 12px; }
+        .login-fields { display: grid; grid-template-columns: minmax(140px, .7fr) minmax(180px, 1fr) auto; align-items: end; gap: 10px; }
+        .login-field { display: grid; gap: 6px; color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+        .login-field input { width: 100%; min-height: 43px; padding: 9px 12px; border: 1px solid rgba(156, 180, 210, .22); border-radius: 9px; color: var(--text); background: var(--control-bg); font: 14px Inter, "Segoe UI", Arial, sans-serif; }
+        .login-button { min-height: 43px; padding: 9px 18px; border: 0; border-radius: 9px; color: #06201e; background: var(--accent); font: inherit; font-weight: 800; cursor: pointer; }
+        .login-message { min-height: 18px; margin-top: 10px; color: var(--muted); font-size: 12px; }
+        .login-message.error { color: #ff9ca7; }
+        .host-rest-toast {
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            z-index: 9999;
+            display: none;
+            width: max-content;
+            max-width: min(460px, calc(100vw - 32px));
+            padding: 13px 17px;
+            border: 1px solid rgba(156, 180, 210, .24);
+            border-radius: 12px;
+            color: #edf4ff;
+            background: rgba(16, 28, 45, .97);
+            box-shadow: 0 14px 40px rgba(0, 0, 0, .38);
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
+        }
+        .host-rest-toast.show { display: block; animation: hostToastIn .18s ease-out; }
+        .host-rest-toast.success { border-color: rgba(69, 214, 165, .5); background: rgba(20, 91, 69, .97); }
+        .host-rest-toast.error { border-color: rgba(238, 102, 117, .55); background: rgba(112, 35, 48, .97); }
+        .host-rest-toast.loading { border-color: rgba(99, 211, 196, .45); }
+        .host-rest-toast .toast-row { display: inline-flex; align-items: center; gap: 10px; }
+        .host-rest-toast .toast-spinner {
+            width: 15px;
+            height: 15px;
+            flex: 0 0 15px;
+            border: 2px solid rgba(237, 244, 255, .35);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: hostToastSpin .75s linear infinite;
+        }
+        @keyframes hostToastSpin { to { transform: rotate(360deg); } }
+        @keyframes hostToastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 640px) { .host-rest-toast { right: 16px; bottom: 16px; left: 16px; width: auto; max-width: none; } }
+        #hostControls { min-width: 0; margin: 0; padding: 0; border: 0; }
+        #hostControls[hidden], #mergeHeatControls[hidden] { display: none !important; }
+        #hostControls:disabled { opacity: .48; }
+        .panel-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            padding: 22px 26px;
+            border-bottom: 1px solid var(--line);
+            background: var(--panel-top);
+        }
+        .panel-heading h2 { margin: 0; color: var(--text); font-size: 18px; font-weight: 700; }
+        .panel-heading p { margin: 0 0 5px; color: var(--muted); font-size: 12px; }
+        .live-indicator { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; font-weight: 650; white-space: nowrap; }
+        .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgba(99, 211, 196, .13), 0 0 16px rgba(99, 211, 196, .7); }
+        .service-indicators { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+        .service-indicator { padding: 9px 12px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 255, 255, .035); }
+        .service-indicator .live-dot { background: #edb44c; box-shadow: 0 0 0 4px rgba(237, 180, 76, .13), 0 0 14px rgba(237, 180, 76, .45); }
+        .service-indicator.is-connected { color: #83e5cf; border-color: rgba(99, 211, 196, .28); }
+        .service-indicator.is-connected .live-dot { background: #45d6a5; box-shadow: 0 0 0 4px rgba(69, 214, 165, .13), 0 0 14px rgba(69, 214, 165, .55); }
+        .service-indicator.is-partial { color: #ffd477; border-color: rgba(229, 170, 56, .42); }
+        .service-indicator.is-partial .live-dot { background: #e5aa38; box-shadow: 0 0 0 4px rgba(229, 170, 56, .13), 0 0 14px rgba(229, 170, 56, .45); }
+        .service-indicator.is-disconnected { color: #ff9ca7; border-color: rgba(233, 100, 114, .32); }
+        .service-indicator.is-disconnected .live-dot { background: #ee6675; box-shadow: 0 0 0 4px rgba(238, 102, 117, .13), 0 0 14px rgba(238, 102, 117, .5); }
+        .table-wrap { overflow-x: auto; padding: 18px; }
+        .lane-field { display: grid; gap: 7px; }
+        .lane-apply-button { min-height: 34px; padding: 7px 10px; border: 1px solid rgba(99, 211, 196, .3); border-radius: 8px; color: var(--text); background: rgba(99, 211, 196, .08); font: inherit; font-size: 12px; font-weight: 750; cursor: pointer; }
+        .lane-apply-button:hover { background: rgba(99, 211, 196, .16); }
+        .lane-apply-button:disabled { opacity: .55; cursor: wait; }
+        .merge-content { display: grid; gap: 16px; padding: 18px 22px; }
+        .merge-selectors { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+        .merge-selectors select { min-height: 44px; padding: 9px 12px; border: 1px solid rgba(156, 180, 210, .22); border-radius: 9px; color: var(--text); background: var(--control-bg); font: inherit; }
+        .merge-selectors select[multiple] { min-height: 130px; }
+        .merge-help { margin: 0; color: var(--muted); font-size: 12px; }
+        .merge-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .merge-rows { width: max-content; min-width: 100%; table-layout: fixed; border-collapse: collapse; }
+        .merge-rows th, .merge-rows td { padding: 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+        .merge-rows th:nth-child(1), .merge-rows td:nth-child(1) { width: 88px; min-width: 88px; }
+        .merge-rows th:nth-child(2), .merge-rows td:nth-child(2) { width: 185px; min-width: 185px; }
+        .merge-rows th:nth-child(3), .merge-rows td:nth-child(3) { width: 200px; min-width: 200px; }
+        .merge-rows th:nth-child(4), .merge-rows td:nth-child(4) { width: 52px; min-width: 52px; }
+        .merge-rows th:nth-child(5), .merge-rows td:nth-child(5) { width: 255px; min-width: 255px; }
+        .merge-rows th:nth-child(6), .merge-rows td:nth-child(6) { width: 280px; min-width: 280px; }
+        .merge-rows th:nth-child(7), .merge-rows td:nth-child(7) { width: 90px; min-width: 90px; }
+        .merge-rows th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+        .merge-rows input:not([type="checkbox"]), .merge-rows select { display: block; width: 100%; min-width: 0; min-height: 42px; padding: 8px 10px; border: 1px solid rgba(156, 180, 210, .22); border-radius: 8px; color: var(--text); background: var(--control-bg); font: inherit; }
+        .merge-rows input[type="checkbox"] { width: 18px; height: 18px; }
+        .merge-line-label { display: inline-flex; min-width: 72px; min-height: 40px; align-items: center; justify-content: center; padding: 7px 10px; border: 1px dashed rgba(156, 180, 210, .3); border-radius: 8px; color: var(--muted); white-space: nowrap; }
+        .merge-line-label.is-assigned { border-style: solid; border-color: rgba(99, 211, 196, .3); color: var(--text); background: rgba(99, 211, 196, .07); }
+        .merge-rows .merge-source { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
+        .merge-remove { min-height: 34px; padding: 6px 10px; border: 1px solid rgba(233, 100, 114, .3); border-radius: 8px; color: #ff9ca7; background: rgba(233, 100, 114, .08); cursor: pointer; }
+        @media (max-width: 640px) { .merge-selectors { grid-template-columns: 1fr; } .merge-content { padding: 14px; } .merge-rows th, .merge-rows td { padding: 5px; } }
+
+        #Tab1 {
+            width: 100%;
+            min-width: 720px;
+            border: 1px solid var(--line);
+            border-spacing: 0;
+            border-collapse: separate;
+            overflow: hidden;
+            border-radius: 13px;
+            color: var(--text);
+            background: var(--control-bg);
+        }
+        #Tab1 th, #Tab1 td {
+            padding: 13px 14px;
+            border-right: 1px solid var(--line);
+            border-bottom: 1px solid var(--line);
+            color: var(--text) !important;
+            background: transparent;
+            font-family: inherit !important;
+            font-size: 14px !important;
+            text-align: center;
+            vertical-align: middle;
+        }
+        #Tab1 tr:last-child th, #Tab1 tr:last-child td { border-bottom: 0; }
+        #Tab1 th:last-child, #Tab1 td:last-child { border-right: 0; }
+        #Tab1 tr:nth-child(1) td {
+            padding: 20px;
+            color: var(--text) !important;
+            background: linear-gradient(110deg, rgba(40, 182, 165, .17), rgba(40, 182, 165, .035));
+            font-size: clamp(19px, 2.5vw, 25px) !important;
+            font-weight: 800;
+            letter-spacing: -.025em;
+        }
+        #Tab1 tr:nth-child(2) td {
+            color: var(--muted) !important;
+            background: rgba(255, 255, 255, .018);
+            font-size: 12px !important;
+            font-weight: 600;
+        }
+        #Tab1 .lane-header-row th {
+            color: var(--muted) !important;
+            background: var(--panel-top);
+            font-size: 11px !important;
+            font-weight: 800;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+        }
+        #Tab1 .lane-row { background: var(--row-bg); transition: background .15s ease; }
+        #Tab1 .lane-row:nth-of-type(even) { background: var(--row-alt); }
+        #Tab1 .lane-row:hover { background: rgba(99, 211, 196, .08); }
+        #Tab1 .lane-number { color: var(--accent) !important; font-size: 17px !important; font-weight: 800; white-space: nowrap; }
+
+        .quick-controls {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            align-items: end;
+            gap: 18px;
+            padding: 20px 22px;
+            border-bottom: 1px solid var(--line);
+            background: rgba(5, 13, 24, .26);
+        }
+        .selector-group { display: grid; grid-template-columns: minmax(220px, 1.6fr) minmax(130px, .7fr); gap: 14px; }
+        .heat-navigation { display: flex; flex-wrap: wrap; gap: 8px; }
+        .heat-navigation .theme-toggle { min-height: 38px; padding: 8px 12px; }
+        .heat-control-buttons { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+        .heat-control-buttons button { white-space: nowrap; }
+        .field-label { display: grid; gap: 7px; color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+        .quick-controls select {
+            width: 100%;
+            min-height: 48px;
+            padding: 10px 13px;
+            border: 1px solid rgba(156, 180, 210, .22);
+            border-radius: 10px;
+            outline: none;
+            color: var(--text);
+            background: var(--control-bg);
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 1.3;
+        }
+        .quick-controls select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99, 211, 196, .13); }
+        .quick-controls select:disabled { cursor: not-allowed; opacity: .52; }
+        .timer-actions { display: flex; align-items: center; gap: 9px; }
+        .timer-action {
+            min-width: 82px;
+            min-height: 48px;
+            padding: 10px 15px;
+            border: 1px solid transparent;
+            border-radius: 10px;
+            color: #fff;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 750;
+            line-height: 1;
+            cursor: pointer;
+            transition: filter .15s ease, transform .15s ease, box-shadow .15s ease;
+        }
+        .timer-action:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 7px 18px rgba(0, 0, 0, .18); }
+        .timer-action:active { transform: translateY(0); }
+        .action-start { background: #159477; }
+        .action-pause { color: #ffe6a3; background: rgba(206, 148, 38, .2); border-color: rgba(206, 148, 38, .36); }
+        .action-stop { background: #cc4c58; }
+        .action-complete { color: #c7d8ff; background: rgba(88, 124, 194, .2); border-color: rgba(88, 124, 194, .36); }
+        .action-icon { display: inline-block; margin-right: 6px; font-size: 12px; }
+
+        @media (max-width: 860px) {
+            .quick-controls { grid-template-columns: 1fr; }
+            .timer-actions { justify-content: flex-start; }
+        }
+
+        #Tab1 select, #Tab1 input {
+            width: 100%;
+            min-height: 42px;
+            padding: 9px 12px;
+            border: 1px solid rgba(156, 180, 210, .22);
+            border-radius: 9px;
+            outline: none;
+            color: var(--text) !important;
+            background-color: var(--control-bg) !important;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 500;
+            line-height: 1.3;
+            text-align: left;
+            transition: border-color .18s ease, box-shadow .18s ease;
+        }
+        #Tab1 select { cursor: pointer; }
+        #Tab1 select:focus, #Tab1 input:focus { border-color: var(--accent) !important; box-shadow: 0 0 0 3px rgba(99, 211, 196, .13); }
+        #Tab1 input::placeholder { color: var(--muted); }
+        .page-footer { padding: 15px 4px 0; color: var(--muted); font-size: 12px; text-align: right; }
+        body.dark { --page-bg: #f0f4f8; --panel-bg: #fff; --panel-top: #f7fafc; --line: rgba(41, 59, 82, .15); --text: #17263a; --muted: #62748b; --control-bg: #fff; --row-bg: #fff; --row-alt: #f4f8fb; }
+        body.dark .host-panel { box-shadow: 0 20px 55px rgba(32, 50, 71, .12); }
+        body.dark .brand-mark { background: rgba(40, 182, 165, .1); }
+        body.dark .theme-toggle { background: rgba(255, 255, 255, .7); }
+
+        @media (max-width: 640px) {
+            body { padding: 14px; }
+            .page-header { margin-bottom: 16px; }
+            .brand-mark { width: 40px; height: 40px; border-radius: 12px; }
+            .theme-toggle { padding: 9px 10px; font-size: 12px; }
+            .panel-heading { align-items: flex-start; padding: 18px; }
+            .table-wrap { padding: 10px; }
+            .quick-controls { grid-template-columns: 1fr; padding: 16px; }
+            .selector-group { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+            .timer-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .timer-action { width: 100%; }
+            #Tab1 { min-width: 0; display: block; border: 0; background: transparent; }
+            #Tab1 tbody { display: block; }
+            #Tab1 tr:nth-child(1), #Tab1 tr:nth-child(2) { display: block; margin-bottom: 10px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-top); }
+            #Tab1 tr:nth-child(1) td, #Tab1 tr:nth-child(2) td { display: block; width: 100%; border: 0; }
+            #Tab1 tr:nth-child(2) { display: grid; grid-template-columns: 1fr 1fr; }
+            #Tab1 tr:nth-child(2) td { padding: 11px 8px; }
+            #Tab1 tr:nth-child(2) td:first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--line); }
+            #Tab1 .lane-header-row { display: none; }
+            #Tab1 .lane-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; margin: 0 0 10px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel-bg); }
+            #Tab1 .lane-row td { display: flex; min-width: 0; flex-direction: column; justify-content: center; gap: 7px; padding: 10px; border: 0; text-align: left; }
+            #Tab1 .lane-row td::before { color: var(--muted); content: attr(data-label); font-size: 10px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+            #Tab1 .lane-row td.lane-number { grid-column: 1 / -1; padding: 12px 14px; border-bottom: 1px solid var(--line); background: rgba(99, 211, 196, .06); }
+            #Tab1 .lane-row td.lane-number::before { content: "Lane"; }
+            #Tab1 .lane-row input, #Tab1 .lane-row select { min-width: 0; min-height: 44px; }
+            .page-footer { text-align: center; }
+            .login-fields { grid-template-columns: 1fr; }
+            .login-button { width: 100%; }
+        }
+    </style>
+</head>
+
+<body class="skin-blue">
+    <div id="hostRestToast" class="host-rest-toast" role="status" aria-live="polite" aria-atomic="true"></div>
+    <main class="host-shell">
+        <header class="page-header">
+            <div class="brand-lockup">
+                <div class="brand-mark" aria-hidden="true">EEJO</div>
+                <div>
+                    <p class="eyebrow">Meet operations</p>
+                    <h1>Host Control</h1>
+                </div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+                <span id="signedInUser" class="login-message"></span>
+                <button class="theme-toggle" id="settingsToggle" type="button" aria-expanded="false" aria-controls="hostSettings" hidden>⚙ Settings</button>
+                <a class="theme-toggle" href="/logout" aria-label="Sign out">Sign out</a>
+                <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle light and dark theme">
+                    <span aria-hidden="true">◐</span><span>Theme</span>
+                </button>
+            </div>
+        </header>
+
+        <section class="host-panel settings-panel" id="hostSettings" aria-label="Connection and redundancy settings" hidden>
+            <div class="panel-heading">
+                <div><p>Transport health and failover</p><h2>Connection settings</h2></div>
+            </div>
+            <div class="settings-content">
+                <div>
+                    <label class="redundancy-toggle" for="restFallbackEnabled">
+                        <input id="restFallbackEnabled" type="checkbox" checked>
+                        <span>Enable Timer REST backup when wired RS-485 is unavailable</span>
+                    </label>
+                    <p class="settings-help">Timer (wired RS-485) remains primary. Text commands switch to Timer REST (ESP32) after serial failure. Binary audio is serial-only. This toggle applies until Eejo restarts; set CommSettings.RestFallbackEnabled for the startup default.</p>
+                    <label class="redundancy-toggle" for="restMirrorEnabled">
+                        <input id="restMirrorEnabled" type="checkbox">
+                        <span>Also send commands to Timer REST</span>
+                    </label>
+                    <p class="settings-help">When enabled, each text command is sent over wired RS-485 and Timer REST. Both paths may execute the command, so use this only when duplicate delivery is intended. This setting resets when Eejo restarts.</p>
+                    <div id="redundancyMessage" class="login-message" role="status" aria-live="polite"></div>
+                    <div id="mirrorMessage" class="login-message" role="status" aria-live="polite"></div>
+                    <div class="console-log-settings" aria-label="Console logging preferences">
+                        <h3>Console logging</h3>
+                        <label class="redundancy-toggle" for="consoleLoggingEnabled">
+                            <input id="consoleLoggingEnabled" type="checkbox">
+                            <span>Enable console messages</span>
+                        </label>
+                        <label class="console-log-level" for="consoleLogLevel">
+                            <span>Minimum console level</span>
+                            <select id="consoleLogLevel">
+                                <option value="DEBUG">Debug (most detail)</option>
+                                <option value="INFO">Info</option>
+                                <option value="WARNING">Warning</option>
+                                <option value="ERROR">Error only</option>
+                            </select>
+                        </label>
+                        <div class="console-log-categories" aria-label="Console message categories">
+                            <label class="console-log-category"><input type="checkbox" data-log-category="serial"> Wired serial commands</label>
+                            <label class="console-log-category"><input type="checkbox" data-log-category="timer_rest"> Timer REST commands</label>
+                            <label class="console-log-category"><input type="checkbox" data-log-category="reconnect"> COM reconnect attempts</label>
+                            <label class="console-log-category"><input type="checkbox" data-log-category="rest_clients"> REST clients and requests</label>
+                            <label class="console-log-category"><input type="checkbox" data-log-category="general"> Other application messages</label>
+                        </div>
+                        <p class="settings-help">These runtime options reset when Eejo restarts. They affect console output only; rotating file logs remain unchanged. REST client logs include client label (when supplied), source IP, user-agent, endpoint, status, and duration.</p>
+                        <div id="consoleLoggingMessage" class="login-message" role="status" aria-live="polite"></div>
+                    </div>
+                </div>
+                <div class="transport-grid">
+                    <div class="live-indicator service-indicator" id="restStatus" role="status" aria-live="polite" title="Checking Manager web service"><span class="live-dot" aria-hidden="true"></span><span id="restStatusText">Manager · Checking</span></div>
+                    <div class="live-indicator service-indicator" id="serialStatus" role="status" aria-live="polite" title="Checking Timer wired RS-485"><span class="live-dot" aria-hidden="true"></span><span id="serialStatusText">Timer · Checking</span></div>
+                    <div class="live-indicator service-indicator" id="backupStatus" role="status" aria-live="polite" title="Checking Timer REST backup"><span class="live-dot" aria-hidden="true"></span><span id="backupStatusText">Timer REST · Checking</span></div>
+                    <div class="live-indicator service-indicator" id="managerWifiStatus" role="status" aria-live="polite" title="Checking manager computer Wi-Fi"><span class="live-dot" aria-hidden="true"></span><span id="managerWifiText">Manager Wi-Fi · Checking</span></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="host-panel" aria-label="Live meet host controls">
+            <div class="panel-heading">
+                <div>
+                    <p>Lane and timer management</p>
+                    <h2>Live meet controls</h2>
+                </div>
+                <button class="theme-toggle panel-toggle" type="button" aria-controls="hostControls" aria-expanded="true" data-panel-name="Live meet controls" aria-label="Minimize Live meet controls">−</button>
+            </div>
+            <fieldset id="hostControls" disabled aria-label="Timer and lane controls. Sign in to enable.">
+            <div class="quick-controls" aria-label="Event selection and timer controls">
+                <div class="selector-group">
+                    <label class="field-label" for="EventSelector">Event
+                        <select id="EventSelector" aria-label="Select event">
+                            <option value="">Loading events…</option>
+                        </select>
+                    </label>
+                    <div class="field-label">
+                        <label for="HeatSelector">Heat number</label>
+                        <select id="HeatSelector" aria-label="Select heat number" disabled>
+                            <option value="">Select event first</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="heat-control-buttons">
+                    <div class="heat-navigation" role="group" aria-label="Navigate and refresh heats">
+                            <button class="theme-toggle" id="previousHeat" type="button" disabled>← Previous</button>
+                            <button class="theme-toggle" id="nextHeat" type="button" disabled>Next →</button>
+                            <button class="theme-toggle" id="refreshCurrentHeat" type="button" title="Reload the heat currently selected by the timer">↻ Refresh current heat</button>
+                    </div>
+                    <div class="timer-actions" role="group" aria-label="Timer actions">
+                    <button class="timer-action action-start" id="startTimer" type="button"><span class="action-icon" aria-hidden="true">▶</span>Start</button>
+                    <button class="timer-action action-pause" id="pauseTimer" type="button"><span class="action-icon" aria-hidden="true">Ⅱ</span>Pause</button>
+                    <button class="timer-action action-stop" id="stopTimer" type="button"><span class="action-icon" aria-hidden="true">■</span>Stop</button>
+                    <button class="timer-action action-complete" id="completeHeat" type="button"><span class="action-icon" aria-hidden="true">✓</span>Complete</button>
+                    </div>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <datalist id="hostSwimmerOptions"></datalist>
+                <datalist id="hostSchoolOptions"></datalist>
+                <div id="laneCommandMessage" class="login-message" role="status" aria-live="polite"></div>
+                <table id="Tab1" aria-label="Meet, event, heat, and lane controls"></table>
+            </div>
+            </fieldset>
+        </section>
+        <section class="host-panel" aria-label="Merge and edit heat swimmers">
+            <div class="panel-heading">
+                <div><p>Heat lineup management</p><h2>Merge heats / edit swimmers</h2></div>
+                <button class="theme-toggle panel-toggle" type="button" aria-controls="mergeHeatControls" aria-expanded="true" data-panel-name="Merge heats" aria-label="Minimize Merge heats">−</button>
+            </div>
+            <fieldset id="mergeHeatControls" disabled style="min-width:0;margin:0;padding:0;border:0">
+            <div class="merge-content">
+                <p class="merge-help">Choose the destination heat and one or more source heats. Save &amp; Load Merged Heat writes the edited lane lineup to the destination and prepares that heat in the timer, ready for the normal physical or Host Control start. Results and start/end times are saved back to the destination heat.</p>
+                <div class="merge-selectors">
+                    <label class="field-label" for="mergeDestinationHeat">Destination heat for merged lineup
+                        <select id="mergeDestinationHeat" aria-label="Select destination heat for merged lineup"></select>
+                    </label>
+                    <label class="field-label" for="mergeSourceHeats">Source heats (select multiple)
+                        <select id="mergeSourceHeats" multiple size="5" aria-label="Select one or more source heats"></select>
+                    </label>
+                </div>
+                <div class="merge-actions">
+                    <button class="theme-toggle" id="loadMergeHeats" type="button">Load selected swimmers</button>
+                    <button class="theme-toggle" id="addMergeRow" type="button">＋ Add swimmer row</button>
+                    <button class="theme-toggle" id="optimizeMergeRows" type="button">↕ Optimize lanes (AB last)</button>
+                    <button class="timer-action action-complete" id="updateHeatData" type="button">Update Heat Data</button>
+                    <button class="timer-action action-start" id="updateLiveTable" type="button">Save &amp; Load Merged Heat</button>
+                </div>
+                <div class="table-wrap" style="padding:0">
+                    <table class="merge-rows" aria-label="Merged swimmer lane assignments">
+                        <thead><tr><th>Assigned line</th><th>Swimmer</th><th>School / club</th><th>AB</th><th>Event</th><th>Heat</th><th>Action</th></tr></thead>
+                        <tbody id="mergeSwimmerRows"><tr><td colspan="7" class="merge-help">Select source heats and choose Load selected swimmers.</td></tr></tbody>
+                    </table>
+                </div>
+                <div id="mergeMessage" class="login-message" role="status" aria-live="polite"></div>
+            </div>
+            </fieldset>
+        </section>
+        <footer class="page-footer">EEJO Manager · Host console</footer>
+    </main>
+
+    <script>
+        document.getElementById("themeToggle")?.addEventListener("click", () => {
+            document.body.classList.toggle("dark");
+        });
+        document.querySelectorAll(".panel-toggle").forEach(button => {
+            button.addEventListener("click", () => {
+                const panel = document.getElementById(button.getAttribute("aria-controls"));
+                panel.hidden = !panel.hidden;
+                button.setAttribute("aria-expanded", String(!panel.hidden));
+                const action = panel.hidden ? "Expand" : "Minimize";
+                button.textContent = panel.hidden ? "+" : "−";
+                button.setAttribute("aria-label", `${action} ${button.dataset.panelName}`);
+            });
+        });
+    </script>
+
+    <!-- jQuery 2.1.3 -->
+    <script src="../plugins/jQuery/jQuery-2.1.3.min.js"></script>
+    <!-- Bootstrap 3.3.2 JS -->
+    <script src="../bootstrap/js/bootstrap.min.js" type="text/javascript"></script>
+    <!-- ChartJS 1.0.1 -->
+    <script src="../plugins/chartjs/Chart.min.js" type="text/javascript"></script>
+    <!-- FastClick -->
+    <script src='../../plugins/fastclick/fastclick.min.js'></script>
+    <!-- AdminLTE App -->
+    <script src="../dist/js/app.min.js" type="text/javascript"></script>
+    <!-- AdminLTE for demo purposes -->
+    <script src="../dist/js/demo.js" type="text/javascript"></script>
+    <!-- page script -->
+    <script>
+
+
+
+    </script>
+</body>
+<script charset="utf-8" type="text/javascript" src="../bootstrap/js/FireBaseDataRetrive.js"></script>
+<script charset="utf-8" type="text/javascript" src="../bootstrap/js/Utility.js"></script>
+
+
+<script>
+    // async function InsertHTMLPage(PageToFetch) {
+    //     try {
+    //         urlToFetch = PageToFetch;
+    //         await fetch(urlToFetch)
+    //             .then(response => {
+    //                 // Check if the response is successful
+    //                 if (!response.ok) {
+    //                     throw new Error('Network response was not ok: ' + response.statusText);
+    //                 }
+    //                 return response.text();
+    //             })
+    //             .then(data => {
+    //                 console.log(data);
+    //             })
+
+    //             .catch(error => {
+    //                 console.error('There was a problem with the fetch operation:', error);
+    //             });
+    //     }
+    //     catch (error) {
+    //         console.error('There was a problem with the fetch operation:', error);
+    //     }
+    // }
+    // InsertHTMLPage('./charts/MeetEditor.html')
+</script>
+
+<script>
+
+    {
+        // This page is served by the Python static server; REST API is a separate port on the same host.
+        baseURL = `${window.location.protocol}//${window.location.hostname}:5002`;
+        MeetingID = 1;
+        // FirebaseurlHeats = "https://riviera-certificates-test-default-rtdb.firebaseio.com/Eejo/Events/"+MeetingID+"/EventDetails.json";
+        TableCreated = false;
+        let webSessionUser = "";
+        let hostEventEntries = [];
+        let hostMeetData = null;
+        let hostHeatCatalog = [];
+        let hostLaneCount = 10;
+        let laneLoadSequence = 0;
+        tableCreate(10)
+        document.getElementById("loadMergeHeats").addEventListener("click", loadSelectedHeatsIntoMergeEditor);
+        document.getElementById("addMergeRow").addEventListener("click", addMergeSwimmerRow);
+        document.getElementById("optimizeMergeRows").addEventListener("click", optimizeMergeRows);
+        document.getElementById("updateHeatData").addEventListener("click", updateSourceHeatData);
+        document.getElementById("updateLiveTable").addEventListener("click", updateLiveTable);
+        HeatSetURL = baseURL + "/SetNextHeat";
+        cmdurl = baseURL + "/SetLiveHeatCommands?";
+        GetHeatsURL = "GetRunningHeatData";
+
+        pollRestStatus();
+        initializeHostControlSession();
+
+        function showHostRestToast(message, type = "info", duration = 4200) {
+            const toast = document.getElementById("hostRestToast");
+            if (!toast) return;
+            clearTimeout(toast.__timer);
+            toast.classList.remove("show", "success", "error", "loading");
+            if (type === "loading") {
+                const row = document.createElement("span");
+                row.className = "toast-row";
+                const spinner = document.createElement("span");
+                spinner.className = "toast-spinner";
+                spinner.setAttribute("aria-hidden", "true");
+                const label = document.createElement("span");
+                label.textContent = message;
+                row.append(spinner, label);
+                toast.replaceChildren(row);
+            } else {
+                toast.textContent = message;
+            }
+            toast.classList.add(type, "show");
+            if (type !== "loading") {
+                toast.__timer = window.setTimeout(() => toast.classList.remove("show"), duration);
+            }
+        }
+
+        function hostCommandLabel(command) {
+            const params = new URLSearchParams(command);
+            const name = params.get("CmdName") || "REST command";
+            if (name === "HeatCommand") {
+                return ({ "1": "Start timer", "2": "Pause timer", "3": "Stop timer", "4": "Complete heat" })[
+                    params.get("HeatCmdValue")
+                ] || "Timer command";
+            }
+            return ({
+                SetNextHeat: "Load heat",
+                AutoFindHeat: "Select next heat",
+                SwimmerNameDispCmd: "Update swimmer name",
+                SwimmerClubDispCmd: "Update school / club",
+                SwimmerTimeDispCmd: "Update lane time",
+                SwimmerStatusCmd: "Update swimmer status",
+                BoardTimerCmd: "Update lane timer command",
+                showQRDisplay: "Update QR display",
+            })[name] || name;
+        }
+
+        async function authorizedFetch(url, options = {}) {
+            const { statusLabel, ...fetchOptions } = options;
+            const headers = new Headers(options.headers || {});
+            try {
+                if (new URL(url, window.location.href).origin === new URL(baseURL).origin) {
+                    headers.set("X-Eejo-Client", webSessionUser ? `HostControl:${webSessionUser}` : "HostControl");
+                }
+            } catch (_) { }
+            if (statusLabel) showHostRestToast(`${statusLabel}…`, "loading");
+            try {
+                const response = await fetch(url, { ...fetchOptions, headers, cache: "no-store" });
+                if (statusLabel) {
+                    const result = await response.clone().json().catch(() => null);
+                    const failed = !response.ok || result?.status === "error";
+                    if (failed) {
+                        const reason = result?.message || result?.detail || response.statusText || `HTTP ${response.status}`;
+                        showHostRestToast(`${statusLabel} failed: ${reason}`, "error", 6500);
+                    } else {
+                        const reply = result?.commandReturnData?.Reply
+                            || result?.commandReturnData?.Action
+                            || result?.commandReturnData?.Message;
+                        showHostRestToast(
+                            `${statusLabel} completed successfully${reply ? `: ${reply}` : "."}`,
+                            "success",
+                        );
+                    }
+                }
+                if (response.status === 401 || response.status === 403) {
+                    webSessionUser = "";
+                    document.getElementById("hostControls").disabled = true;
+                    document.getElementById("mergeHeatControls").disabled = true;
+                    document.getElementById("settingsToggle").hidden = true;
+                    document.getElementById("hostSettings").hidden = true;
+                    window.location.assign("/logout");
+                }
+                return response;
+            } catch (error) {
+                if (statusLabel) showHostRestToast(`${statusLabel} failed: ${error.message || "Network error"}`, "error", 6500);
+                throw error;
+            }
+        }
+
+        async function initializeHostControlSession() {
+            const response = await fetch("/_session", { credentials: "same-origin", cache: "no-store" });
+            if (!response.ok) {
+                window.location.assign("/login?next=%2FEejoPages%2FHostControl.html");
+                return;
+            }
+            const session = await response.json();
+            if (!session.authenticated) {
+                window.location.assign("/login?next=%2FEejoPages%2FHostControl.html");
+                return;
+            }
+            webSessionUser = session.username || "Manager";
+            document.getElementById("hostControls").disabled = false;
+            document.getElementById("mergeHeatControls").disabled = false;
+            document.getElementById("settingsToggle").hidden = false;
+            document.getElementById("restStatusText").textContent = `Manager · Online · ${webSessionUser}`;
+            await loadConsoleLoggingSettings();
+            await fetchAndUpdateHeatList(cmdurl + "CmdName=" + GetHeatsURL);
+            pollRS485Status();
+        }
+
+        function renderConsoleLoggingSettings(settings) {
+            document.getElementById("consoleLoggingEnabled").checked = settings.enabled === true;
+            document.getElementById("consoleLogLevel").value = settings.level || "INFO";
+            document.querySelectorAll("[data-log-category]").forEach((checkbox) => {
+                checkbox.checked = settings[checkbox.dataset.logCategory] !== false;
+            });
+        }
+
+        function getConsoleLoggingFormSettings() {
+            const settings = {
+                enabled: document.getElementById("consoleLoggingEnabled").checked,
+                level: document.getElementById("consoleLogLevel").value,
+            };
+            document.querySelectorAll("[data-log-category]").forEach((checkbox) => {
+                settings[checkbox.dataset.logCategory] = checkbox.checked;
+            });
+            return settings;
+        }
+
+        async function loadConsoleLoggingSettings() {
+            const message = document.getElementById("consoleLoggingMessage");
+            try {
+                const response = await authorizedFetch(baseURL + "/GetConsoleLogging");
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                renderConsoleLoggingSettings(await response.json());
+                message.textContent = "Console logging settings loaded.";
+                message.classList.remove("error");
+            } catch (error) {
+                message.textContent = `Could not load console settings: ${error.message}`;
+                message.classList.add("error");
+            }
+        }
+
+        async function saveConsoleLoggingSettings() {
+            const message = document.getElementById("consoleLoggingMessage");
+            const controls = [document.getElementById("consoleLoggingEnabled"), document.getElementById("consoleLogLevel"), ...document.querySelectorAll("[data-log-category]")];
+            controls.forEach(control => { control.disabled = true; });
+            message.classList.remove("error");
+            message.textContent = "Saving console logging settings…";
+            try {
+                const response = await authorizedFetch(baseURL + "/SetConsoleLogging", {
+                    statusLabel: "Save console logging settings",
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(getConsoleLoggingFormSettings())
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const settings = await response.json();
+                renderConsoleLoggingSettings(settings);
+                message.textContent = settings.enabled
+                    ? `Console logging enabled at ${settings.level}; selected categories are active.`
+                    : "Console logging disabled. File logging continues normally.";
+            } catch (error) {
+                message.textContent = `Could not save console settings: ${error.message}`;
+                message.classList.add("error");
+                await loadConsoleLoggingSettings();
+            } finally {
+                controls.forEach(control => { control.disabled = false; });
+            }
+        }
+
+        document.getElementById("consoleLoggingEnabled").addEventListener("change", saveConsoleLoggingSettings);
+        document.getElementById("consoleLogLevel").addEventListener("change", saveConsoleLoggingSettings);
+        document.querySelectorAll("[data-log-category]").forEach(checkbox => checkbox.addEventListener("change", saveConsoleLoggingSettings));
+
+        async function pollRestStatus() {
+            const badge = document.getElementById("restStatus");
+            const label = document.getElementById("restStatusText");
+            try {
+                const response = await fetch(baseURL + "/Health", { cache: "no-store" });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const status = await response.json();
+                if (status.alive !== true) throw new Error("Server health check failed");
+                badge.classList.add("is-connected");
+                badge.classList.remove("is-disconnected");
+                label.textContent = "Manager · Online";
+                badge.title = `REST server responding${status.timestamp ? ` · ${status.timestamp}` : ""}`;
+            } catch (error) {
+                badge.classList.remove("is-connected");
+                badge.classList.add("is-disconnected");
+                label.textContent = "Manager · Offline";
+                badge.title = error.message || "REST server is not responding";
+            } finally {
+                window.setTimeout(pollRestStatus, 4000);
+            }
+        }
+
+        async function pollRS485Status() {
+            const serialBadge = document.getElementById("serialStatus");
+            const serialLabel = document.getElementById("serialStatusText");
+            const backupBadge = document.getElementById("backupStatus");
+            const backupLabel = document.getElementById("backupStatusText");
+            const wifiLabel = document.getElementById("managerWifiText");
+            if (!webSessionUser) {
+                serialLabel.textContent = "Timer · Sign in required";
+                backupLabel.textContent = "Timer REST · Sign in required";
+                wifiLabel.textContent = "Manager Wi-Fi · Sign in required";
+                document.getElementById("managerWifiStatus").classList.remove("is-connected", "is-disconnected");
+                serialBadge.title = backupBadge.title = "Sign in to check transport health";
+                document.getElementById("managerWifiStatus").title = "Sign in to check the manager computer Wi-Fi";
+                window.setTimeout(pollRS485Status, 4000);
+                return;
+            }
+            try {
+                const response = await authorizedFetch(baseURL + "/GetRS485Status");
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const status = await response.json();
+                updateTransportIndicators(status);
+                document.getElementById("restFallbackEnabled").checked = status.rest_fallback_enabled === true;
+                document.getElementById("restMirrorEnabled").checked = status.rest_mirror_enabled === true;
+            } catch (error) {
+                serialBadge.classList.remove("is-connected");
+                serialBadge.classList.remove("is-partial");
+                serialBadge.classList.add("is-disconnected");
+                backupBadge.classList.remove("is-connected");
+                backupBadge.classList.add("is-disconnected");
+                const wifiBadge = document.getElementById("managerWifiStatus");
+                wifiBadge.classList.remove("is-connected");
+                wifiBadge.classList.add("is-disconnected");
+                serialLabel.textContent = "Timer · Unavailable";
+                backupLabel.textContent = "Timer REST · Unavailable";
+                wifiLabel.textContent = "Manager Wi-Fi · Unavailable";
+                document.getElementById("managerWifiStatus").title = error.message || "Could not check manager computer Wi-Fi";
+                serialBadge.title = backupBadge.title = error.message || "Could not check transport health";
+            } finally {
+                window.setTimeout(pollRS485Status, 4000);
+            }
+        }
+
+        function updateTransportIndicators(status) {
+            const serialBadge = document.getElementById("serialStatus");
+            const backupBadge = document.getElementById("backupStatus");
+            const wifiBadge = document.getElementById("managerWifiStatus");
+            const serialConnected = status.serial_connected === true;
+            const restConnected = status.rest_connected === true;
+            const bothTransportsConnected = serialConnected && restConnected;
+            const anyTransportConnected = serialConnected || restConnected;
+            serialBadge.classList.toggle("is-connected", bothTransportsConnected);
+            serialBadge.classList.toggle("is-partial", anyTransportConnected && !bothTransportsConnected);
+            serialBadge.classList.toggle("is-disconnected", !anyTransportConnected);
+            backupBadge.classList.toggle("is-connected", restConnected);
+            backupBadge.classList.remove("is-partial");
+            backupBadge.classList.toggle("is-disconnected", !restConnected);
+            document.getElementById("serialStatusText").textContent = bothTransportsConnected
+                ? "Timer · Both paths healthy"
+                : serialConnected
+                    ? "Timer · Wired only (partial)"
+                    : restConnected
+                        ? "Timer · REST only (partial)"
+                        : "Timer · Unavailable";
+            document.getElementById("backupStatusText").textContent =
+                `Timer REST · ${restConnected ? "Healthy" : "Unavailable"} · ${status.rest_fallback_enabled ? "Enabled" : "Disabled"}`;
+            const wifiConnected = status.manager_wifi_connected === true && typeof status.manager_wifi_ssid === "string" && status.manager_wifi_ssid.length > 0;
+            document.getElementById("managerWifiText").textContent = wifiConnected
+                ? `Manager Wi-Fi · ${status.manager_wifi_ssid}`
+                : "Manager Wi-Fi · Not connected";
+            wifiBadge.title = wifiConnected
+                ? `This computer is connected to Wi-Fi network ${status.manager_wifi_ssid}`
+                : "The manager computer is not connected to a Wi-Fi network";
+            wifiBadge.classList.toggle("is-connected", wifiConnected);
+            wifiBadge.classList.toggle("is-disconnected", !wifiConnected);
+            serialBadge.title = `${status.message || ""}${status.serial_port ? ` (${status.serial_port})` : ""}`;
+            backupBadge.title = status.rest_message || status.rest_url || "ESP32 Timer REST backup health";
+        }
+
+        document.getElementById("settingsToggle")?.addEventListener("click", () => {
+            const panel = document.getElementById("hostSettings");
+            panel.hidden = !panel.hidden;
+            document.getElementById("settingsToggle").setAttribute("aria-expanded", String(!panel.hidden));
+            if (!panel.hidden) pollRS485Status();
+        });
+
+        document.getElementById("restFallbackEnabled").addEventListener("change", async (event) => {
+            const checkbox = event.currentTarget;
+            const message = document.getElementById("redundancyMessage");
+            if (!webSessionUser) {
+                checkbox.checked = false;
+                message.textContent = "Sign in before changing transport redundancy.";
+                message.classList.add("error");
+                return;
+            }
+            checkbox.disabled = true;
+            message.classList.remove("error");
+            message.textContent = "Saving redundancy setting…";
+            try {
+                const response = await authorizedFetch(baseURL + "/SetRS485Redundancy", {
+                    statusLabel: "Update Timer REST backup setting",
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ enabled: checkbox.checked })
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const status = await response.json();
+                checkbox.checked = status.rest_fallback_enabled === true;
+                message.textContent = checkbox.checked
+                    ? "Timer REST backup enabled. Wired RS-485 remains primary."
+                    : "Timer REST backup disabled. Commands require wired RS-485.";
+                updateTransportIndicators(status);
+            } catch (error) {
+                checkbox.checked = !checkbox.checked;
+                message.textContent = `Could not save setting: ${error.message}`;
+                message.classList.add("error");
+            } finally {
+                checkbox.disabled = false;
+            }
+        });
+
+        document.getElementById("restMirrorEnabled").addEventListener("change", async (event) => {
+            const checkbox = event.currentTarget;
+            const message = document.getElementById("mirrorMessage");
+            if (!webSessionUser) {
+                checkbox.checked = false;
+                message.textContent = "Sign in before changing command mirroring.";
+                message.classList.add("error");
+                return;
+            }
+            const requestedState = checkbox.checked;
+            checkbox.disabled = true;
+            message.classList.remove("error");
+            message.textContent = "Saving command mirroring setting…";
+            try {
+                const response = await authorizedFetch(baseURL + "/SetRS485Mirror", {
+                    statusLabel: "Update command mirroring setting",
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ enabled: requestedState })
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const status = await response.json();
+                checkbox.checked = status.rest_mirror_enabled === true;
+                message.textContent = checkbox.checked
+                    ? "Commands will be sent over both wired RS-485 and Timer REST."
+                    : "Commands use the normal primary/fallback transport behavior.";
+                updateTransportIndicators(status);
+            } catch (error) {
+                checkbox.checked = !requestedState;
+                message.textContent = error.message === "HTTP 404"
+                    ? "This setting is missing from the running Eejo service. Restart Eejo Manager, then try again."
+                    : `Could not save setting: ${error.message}`;
+                message.classList.add("error");
+            } finally {
+                checkbox.disabled = false;
+            }
+        });
+
+        async function fetchAndUpdateHeatList(Firebaseurl) {
+            if (!webSessionUser) return;
+            try {
+                const response = await authorizedFetch(Firebaseurl);
+                if (!response.ok) throw new Error(`Heat data request failed: HTTP ${response.status}`);
+                const data = await response.json();
+                jsonData = data;
+
+                const meetData = data.commandReturnData || {};
+                hostMeetData = meetData;
+                populateRosterSuggestions(meetData);
+                document.getElementById("MeetName").textContent = meetData.MeetName || "Host Control";
+                document.getElementById("MeetAddress").textContent = meetData.MeetAddress || "Address not set";
+                document.getElementById("MeetDate").textContent = meetData.MeetDate || "Date not set";
+                populateEventSelector(document.getElementById("EventSelector"), meetData);
+                populateMergeHeatSelectors(meetData);
+                await selectDefaultHeat(meetData);
+            } catch (error) {
+                console.error("Could not load Host Control heat list:", error);
+            }
+        }
+
+        async function selectDefaultHeat(meetData) {
+            let currentHeatID = "";
+            try {
+                const response = await authorizedFetch(cmdurl + "CmdName=GetHeatInfo");
+                if (response.ok) {
+                    const result = await response.json();
+                    currentHeatID = result.commandReturnData?.HeatName || "";
+                }
+            } catch (error) {
+                console.warn("Could not query the currently loaded heat:", error);
+            }
+
+            const allHeats = hostEventEntries.flatMap(([eventID, event]) =>
+                getHeatEntries(event).map(([heatID, heat]) => ({
+                    eventID: String(eventID),
+                    heatID: String(heat?.HeatID || heatID),
+                    state: getHeatStatusState(heat),
+                }))
+            );
+            const selectedHeat = allHeats.find(item => item.heatID === String(currentHeatID)) ||
+                allHeats.find(item => item.state === "in-progress") ||
+                allHeats.find(item => item.state === "not-started") ||
+                allHeats[0];
+            if (!selectedHeat) return false;
+
+            const eventSelector = document.getElementById("EventSelector");
+            const heatSelector = document.getElementById("HeatSelector");
+            eventSelector.value = selectedHeat.eventID;
+            populateHeatSelector(heatSelector, hostEventEntries, selectedHeat.eventID);
+            heatSelector.value = selectedHeat.heatID;
+            const selectedLabel = heatSelector.options[heatSelector.selectedIndex]?.text || selectedHeat.heatID;
+            document.getElementById("HeatNumber").textContent = selectedLabel;
+            updateHeatNavigationButtons();
+            await loadLaneFields();
+            return true;
+        }
+
+        function formatLaneTimeForInput(value) {
+            if (value == null || String(value).trim() === "") return "";
+            if (typeof value === "string" && /^\d+:\d{1,2}(?:\.\d+)?$/.test(value.trim())) return value.trim();
+            const seconds = Number(value);
+            return Number.isFinite(seconds) && typeof formatSwimTime === "function"
+                ? formatSwimTime(seconds, 6)
+                : "";
+        }
+
+        function populateRosterSuggestions(meetData) {
+            const swimmers = new Set();
+            const schools = new Set();
+            const roster = meetData?.SwimmerDetails;
+            const rosterEntries = Array.isArray(roster)
+                ? roster.map((swimmer, index) => [String(index), swimmer])
+                : Object.entries(roster || {});
+            rosterEntries.forEach(([rosterName, swimmer]) => {
+                const name = String(swimmer?.Name ?? swimmer?.SwName ?? swimmer?.SwimerName ?? rosterName).trim();
+                const school = String(swimmer?.Club ?? swimmer?.ClubName ?? swimmer?.School ?? swimmer?.SchoolName ?? "").trim();
+                if (name) swimmers.add(name);
+                if (school) schools.add(school);
+            });
+            const eventDetails = meetData?.EventDetails;
+            const events = Array.isArray(eventDetails) ? eventDetails : Object.values(eventDetails || {});
+            events.forEach(event => getHeatEntries(event).forEach(([, heat]) => {
+                const boards = Array.isArray(heat?.BoardList) ? heat.BoardList : Object.values(heat?.BoardList || {});
+                boards.forEach(board => {
+                    const name = String(board?.SwimerName ?? board?.SwimmerName ?? "").trim();
+                    const school = String(board?.ClubName ?? board?.SchoolName ?? "").trim();
+                    if (name) swimmers.add(name);
+                    if (school) schools.add(school);
+                });
+            }));
+            const fillDatalist = (id, values) => {
+                const datalist = document.getElementById(id);
+                datalist.replaceChildren(...Array.from(values).sort((a, b) => a.localeCompare(b)).map(value => new Option(value, value)));
+            };
+            fillDatalist("hostSwimmerOptions", swimmers);
+            fillDatalist("hostSchoolOptions", schools);
+        }
+
+        function setLaneFieldsLoading(loading, clearValues = false) {
+            for (let boardIndex = 0; boardIndex < 10; boardIndex++) {
+                const nameInput = document.getElementById(`SwName${boardIndex}`);
+                const schoolInput = document.getElementById(`SchoolName${boardIndex}`);
+                const timeInput = document.getElementById(`TimerDisp${boardIndex}`);
+                const nameButton = document.getElementById(`ApplySwName${boardIndex}`);
+                const schoolButton = document.getElementById(`ApplySchoolName${boardIndex}`);
+                const timeButton = document.getElementById(`ApplyTimerDisp${boardIndex}`);
+                if (nameInput) {
+                    if (clearValues) nameInput.value = "";
+                    nameInput.readOnly = loading;
+                }
+                if (schoolInput) {
+                    if (clearValues) schoolInput.value = "";
+                    schoolInput.readOnly = loading;
+                }
+                if (timeInput) {
+                    if (clearValues) timeInput.value = "";
+                    timeInput.readOnly = loading;
+                }
+                if (nameButton) nameButton.disabled = loading;
+                if (schoolButton) schoolButton.disabled = loading;
+                if (timeButton) timeButton.disabled = loading;
+            }
+        }
+
+        async function loadLaneFields() {
+            const selectedHeatID = document.getElementById("HeatSelector").value;
+            if (!selectedHeatID || selectedHeatID === "Auto") return;
+            const requestSequence = ++laneLoadSequence;
+            const message = document.getElementById("laneCommandMessage");
+            setLaneFieldsLoading(true, true);
+            message.textContent = `Loading lane details for ${selectedHeatID}…`;
+            message.classList.remove("error");
+            try {
+                const liveResponse = await authorizedFetch(cmdurl + "CmdName=LiveBoard", {
+                    statusLabel: "Load lane details",
+                });
+                if (!liveResponse.ok) throw new Error(`Live Read failed (HTTP ${liveResponse.status})`);
+                const liveResult = await liveResponse.json();
+                if (requestSequence !== laneLoadSequence || document.getElementById("HeatSelector").value !== selectedHeatID) return;
+                const swimmerNames = liveResult.commandReturnData?.SwNames || [];
+                const schoolNames = liveResult.commandReturnData?.Club || [];
+                const boardTimes = liveResult.commandReturnData?.BoardStatusAndTime || [];
+                for (let boardIndex = 0; boardIndex < 10; boardIndex++) {
+                    const nameInput = document.getElementById(`SwName${boardIndex}`);
+                    const schoolInput = document.getElementById(`SchoolName${boardIndex}`);
+                    const timeInput = document.getElementById(`TimerDisp${boardIndex}`);
+                    if (nameInput) nameInput.value = swimmerNames[boardIndex] ?? "";
+                    if (schoolInput) schoolInput.value = schoolNames[boardIndex] ?? "";
+                    if (timeInput) timeInput.value = formatLaneTimeForInput(boardTimes[boardIndex]?.Time);
+                }
+                message.textContent = `Swimmer names and times loaded for ${selectedHeatID}.`;
+                message.classList.remove("error");
+            } catch (error) {
+                if (requestSequence !== laneLoadSequence) return;
+                message.textContent = `Could not load lane details: ${error.message}`;
+                message.classList.add("error");
+                console.error("Could not load lane details:", error);
+            } finally {
+                if (requestSequence === laneLoadSequence) {
+                    setLaneFieldsLoading(false);
+                }
+            }
+        }
+
+        async function applyLaneCommand(button, commandName, boardIndex, value) {
+            const message = document.getElementById("laneCommandMessage");
+            const defaultLabel = "Apply";
+            button.disabled = true;
+            button.textContent = "Sending…";
+            try {
+                if (commandName === "SwimmerTimeDispCmd") {
+                    const timeMatch = String(value).trim().match(/^(\d+):(\d{1,2})(?:\.\d+)?$/);
+                    if (!timeMatch || Number(timeMatch[2]) >= 60) {
+                        throw new Error("Enter time as MM:ss or MM:ss.sss, with seconds below 60.");
+                    }
+                }
+                const result = await ExecuteLiveCmd(commandName, {
+                    SwBoardID: boardIndex,
+                    SwNameValue: commandName === "SwimmerNameDispCmd" ? value : undefined,
+                    ClubName: commandName === "SwimmerClubDispCmd" ? value : undefined,
+                    SwTimeValue: commandName === "SwimmerTimeDispCmd" ? value : undefined
+                });
+                if (result?.status === "error") throw new Error(result.message || "Timer command failed.");
+                button.textContent = "Applied";
+                const fieldLabel = commandName === "SwimmerNameDispCmd" ? "swimmer name"
+                    : commandName === "SwimmerClubDispCmd" ? "school / club" : "display time";
+                message.textContent = `Lane ${boardIndex + 1} ${fieldLabel} applied.`;
+                message.classList.remove("error");
+                if (commandName === "SwimmerClubDispCmd" && value.trim()) {
+                    const datalist = document.getElementById("hostSchoolOptions");
+                    if (!Array.from(datalist.options).some(option => option.value === value.trim())) {
+                        datalist.add(new Option(value.trim(), value.trim()));
+                    }
+                }
+            } catch (error) {
+                button.textContent = "Failed";
+                message.textContent = `Lane ${boardIndex + 1} update failed: ${error.message}`;
+                message.classList.add("error");
+            } finally {
+                window.setTimeout(() => {
+                    button.textContent = defaultLabel;
+                    button.disabled = false;
+                }, 1200);
+            }
+        }
+
+        async function refreshCurrentHeatSelection() {
+            const button = document.getElementById("refreshCurrentHeat");
+            const defaultLabel = "↻ Refresh current heat";
+            button.disabled = true;
+            button.textContent = "Refreshing…";
+            try {
+                const response = await authorizedFetch(cmdurl + "CmdName=" + GetHeatsURL, { cache: "no-store" });
+                if (!response.ok) throw new Error(`Heat data request failed: HTTP ${response.status}`);
+                const data = await response.json();
+                if (!data.commandReturnData?.EventDetails) throw new Error("Meet heat data is unavailable.");
+                jsonData = data;
+                hostMeetData = data.commandReturnData;
+                populateRosterSuggestions(hostMeetData);
+                populateEventSelector(document.getElementById("EventSelector"), hostMeetData);
+                populateMergeHeatSelectors(hostMeetData);
+                document.querySelectorAll("#mergeSwimmerRows tr").forEach(row => {
+                    const eventSelector = row.querySelector(".merge-origin-event");
+                    const heatSelector = row.querySelector(".merge-origin-heat");
+                    if (!eventSelector || !heatSelector) return;
+                    const eventID = eventSelector.value;
+                    const heatID = heatSelector.value;
+                    populateRowEventSelector(eventSelector, eventID);
+                    populateRowHeatSelector(heatSelector, eventSelector.value, heatID);
+                    eventSelector.title = eventSelector.selectedOptions[0]?.text || "Select event";
+                    heatSelector.title = heatSelector.selectedOptions[0]?.text || "Select heat";
+                });
+                refreshMergeCapacityWarning();
+                const refreshed = await selectDefaultHeat(hostMeetData);
+                button.textContent = refreshed ? "✓ Current heat refreshed" : "No current heat found";
+            } catch (error) {
+                console.error("Could not refresh current heat:", error);
+                button.textContent = "Refresh failed";
+                button.title = error.message || "Could not refresh current heat";
+            } finally {
+                window.setTimeout(() => {
+                    button.textContent = defaultLabel;
+                    button.disabled = false;
+                    button.title = "Reload the heat currently selected by the timer";
+                }, 1400);
+            }
+        }
+
+        function getHeatEntries(event) {
+            const heatList = event?.HeatList;
+            if (Array.isArray(heatList)) return heatList.map((heat, index) => [heat?.HeatID || String(index + 1), heat]);
+            return heatList && typeof heatList === "object" ? Object.entries(heatList) : [];
+        }
+
+        function populateMergeHeatSelectors(meetData) {
+            const sourceSelector = document.getElementById("mergeSourceHeats");
+            const destinationSelector = document.getElementById("mergeDestinationHeat");
+            const heatIdentity = item => item ? JSON.stringify([item.eventID, item.heatID]) : "";
+            const selectedSources = new Set(Array.from(sourceSelector.selectedOptions,
+                option => heatIdentity(hostHeatCatalog[Number(option.value)])));
+            const selectedDestination = heatIdentity(hostHeatCatalog[Number(destinationSelector.value)]);
+            const detectedLaneCounts = hostEventEntries.flatMap(([, event]) => getHeatEntries(event).map(([, heat]) => getBoardEntries(heat).length));
+            hostLaneCount = Number(meetData?.Boards) || Math.max(1, ...detectedLaneCounts);
+            hostHeatCatalog = [];
+            hostEventEntries.forEach(([eventID, event], eventIndex) => {
+                const eventName = getEventDisplayName(eventID, event, eventIndex, meetData?.EventList || []);
+                getHeatEntries(event).forEach(([heatKey, heat]) => {
+                    if (!heat || typeof heat !== "object") return;
+                    const heatID = String(heat.HeatID || heatKey);
+                    hostHeatCatalog.push({
+                        eventID: String(eventID),
+                        heatID,
+                        eventName,
+                        status: getHeatStatusState(heat),
+                        label: `${eventName} · Heat ${heatID.substring(heatID.lastIndexOf("_") + 1) || heatID}`,
+                        heat,
+                    });
+                });
+            });
+            const createHeatOption = (item, index) => {
+                const presentation = statusPresentation(item.status);
+                const option = new Option(`${item.label} · ${presentation.label}`, String(index));
+                styleStatusOption(option, item.status);
+                return option;
+            };
+            sourceSelector.replaceChildren(...hostHeatCatalog.map(createHeatOption));
+            Array.from(sourceSelector.options).forEach((option, index) => {
+                option.selected = selectedSources.has(heatIdentity(hostHeatCatalog[index]));
+            });
+            destinationSelector.replaceChildren(...hostHeatCatalog.map(createHeatOption));
+            const previousDestinationIndex = hostHeatCatalog.findIndex(item => heatIdentity(item) === selectedDestination);
+            if (previousDestinationIndex >= 0) {
+                destinationSelector.value = String(previousDestinationIndex);
+            } else {
+                const currentEventID = document.getElementById("EventSelector")?.value;
+                const currentHeatID = document.getElementById("HeatSelector")?.value;
+                const currentHeatIndex = hostHeatCatalog.findIndex(item =>
+                    item.eventID === String(currentEventID) && item.heatID === String(currentHeatID)
+                );
+                if (currentHeatIndex >= 0) destinationSelector.value = String(currentHeatIndex);
+            }
+        }
+
+        function populateRowHeatSelector(heatSelector, eventID, preferredHeatID = "") {
+            heatSelector.replaceChildren(new Option("Select heat", ""));
+            hostHeatCatalog.filter(item => item.eventID === String(eventID)).forEach(item => {
+                const presentation = statusPresentation(item.status);
+                const option = new Option(`${item.label} · ${presentation.label}`, item.heatID);
+                styleStatusOption(option, item.status);
+                heatSelector.add(option);
+            });
+            if (preferredHeatID) heatSelector.value = String(preferredHeatID);
+        }
+
+        function populateRowEventSelector(eventSelector, preferredEventID = "") {
+            eventSelector.replaceChildren(new Option("Select event", ""));
+            const eventList = hostMeetData?.EventList || [];
+            hostEventEntries.forEach(([eventID, event], index) => {
+                const orderedIndex = eventList.indexOf(String(eventID));
+                const state = getEventStatusState(event);
+                const presentation = statusPresentation(state);
+                const name = getEventDisplayName(eventID, event, orderedIndex >= 0 ? orderedIndex : index, eventList);
+                const option = new Option(`${name} · ${presentation.label}`, String(eventID));
+                styleStatusOption(option, state);
+                eventSelector.add(option);
+            });
+            eventSelector.value = String(preferredEventID);
+        }
+
+        function getBoardEntries(heat) {
+            const boardList = heat?.BoardList;
+            if (Array.isArray(boardList)) return boardList.map((board, index) => [index, board]);
+            return boardList && typeof boardList === "object" ? Object.entries(boardList) : [];
+        }
+
+        function appendMergeSwimmerRow({ name = "", school = "", source = "Manual entry", originEventID = "", originHeatID = "", isAbsent = false, originalSwimStatus = 0 } = {}) {
+            const tbody = document.getElementById("mergeSwimmerRows");
+            if (tbody.querySelector(".merge-empty")) tbody.replaceChildren();
+            const row = document.createElement("tr");
+            row.dataset.originalSwimStatus = String(originalSwimStatus);
+            const laneCell = row.insertCell();
+            const laneSelector = document.createElement("select");
+            laneSelector.className = "merge-line-selector";
+            laneSelector.setAttribute("aria-label", "Line number");
+            laneSelector.add(new Option("", ""));
+            for (let lineNumber = 1; lineNumber <= hostLaneCount; lineNumber++) {
+                laneSelector.add(new Option(String(lineNumber), String(lineNumber)));
+            }
+            laneCell.appendChild(laneSelector);
+
+            const nameCell = row.insertCell();
+            const nameInput = document.createElement("input");
+            nameInput.type = "search";
+            nameInput.placeholder = "Search or enter swimmer";
+            nameInput.setAttribute("list", "hostSwimmerOptions");
+            nameInput.value = name;
+            nameInput.title = name;
+            nameInput.addEventListener("input", () => { nameInput.title = nameInput.value; });
+            nameCell.appendChild(nameInput);
+
+            const schoolCell = row.insertCell();
+            const schoolInput = document.createElement("input");
+            schoolInput.type = "search";
+            schoolInput.placeholder = "Search or enter school";
+            schoolInput.setAttribute("list", "hostSchoolOptions");
+            schoolInput.value = school;
+            schoolInput.title = school;
+            schoolInput.addEventListener("input", () => { schoolInput.title = schoolInput.value; });
+            schoolCell.appendChild(schoolInput);
+
+            const absentCell = row.insertCell();
+            const absentInput = document.createElement("input");
+            absentInput.type = "checkbox";
+            absentInput.className = "merge-absent";
+            absentInput.setAttribute("aria-label", `Mark ${name || "swimmer"} as absent`);
+            absentInput.checked = isAbsent;
+            absentInput.addEventListener("change", () => {
+                if (absentInput.checked) laneSelector.value = "";
+            });
+            absentInput.addEventListener("click", () => {
+                if (absentInput.checked) laneSelector.value = "";
+            });
+            absentCell.appendChild(absentInput);
+
+            const eventCell = row.insertCell();
+            const originEventSelector = document.createElement("select");
+            originEventSelector.className = "merge-origin-event";
+            originEventSelector.setAttribute("aria-label", "Event for this swimmer");
+            populateRowEventSelector(originEventSelector, originEventID);
+            originEventSelector.title = originEventSelector.options[originEventSelector.selectedIndex]?.text || "Select event";
+            originEventSelector.addEventListener("change", () => {
+                originEventSelector.title = originEventSelector.options[originEventSelector.selectedIndex]?.text || "Select event";
+            });
+            eventCell.appendChild(originEventSelector);
+            originEventSelector.addEventListener("change", refreshMergeCapacityWarning);
+
+            const heatCell = row.insertCell();
+            const originHeatSelector = document.createElement("select");
+            originHeatSelector.className = "merge-origin-heat";
+            originHeatSelector.setAttribute("aria-label", "Heat for this swimmer");
+            populateRowHeatSelector(originHeatSelector, originEventSelector.value, originHeatID);
+            originHeatSelector.title = originHeatSelector.options[originHeatSelector.selectedIndex]?.text || "Select heat";
+            originHeatSelector.addEventListener("change", () => {
+                originHeatSelector.title = originHeatSelector.options[originHeatSelector.selectedIndex]?.text || "Select heat";
+            });
+            originEventSelector.addEventListener("change", () => {
+                populateRowHeatSelector(originHeatSelector, originEventSelector.value);
+                originHeatSelector.title = "Select heat";
+            });
+            originHeatSelector.addEventListener("change", refreshMergeCapacityWarning);
+            heatCell.appendChild(originHeatSelector);
+            const sourceDescription = document.createElement("small");
+            sourceDescription.className = "merge-source";
+            sourceDescription.textContent = source;
+            heatCell.appendChild(sourceDescription);
+
+            const actionCell = row.insertCell();
+            const removeButton = document.createElement("button");
+            removeButton.type = "button";
+            removeButton.className = "merge-remove";
+            removeButton.textContent = "Remove";
+            removeButton.addEventListener("click", () => {
+                row.remove();
+                refreshMergeCapacityWarning();
+                if (!tbody.querySelector("tr")) {
+                    const emptyRow = tbody.insertRow();
+                    emptyRow.className = "merge-empty";
+                    const emptyCell = emptyRow.insertCell();
+                    emptyCell.colSpan = 7;
+                    emptyCell.className = "merge-help";
+                    emptyCell.textContent = "No swimmer rows. Add a swimmer or apply an empty lineup to clear destination lanes.";
+                }
+            });
+            actionCell.appendChild(removeButton);
+            tbody.appendChild(row);
+        }
+
+        function loadSelectedHeatsIntoMergeEditor() {
+            const selectedIndices = Array.from(document.getElementById("mergeSourceHeats").selectedOptions).map(option => Number(option.value));
+            const message = document.getElementById("mergeMessage");
+            if (!selectedIndices.length) {
+                message.textContent = "Select at least one source heat.";
+                message.classList.add("error");
+                return;
+            }
+            const tbody = document.getElementById("mergeSwimmerRows");
+            tbody.replaceChildren();
+            let loadedCount = 0;
+            selectedIndices.forEach(index => {
+                const item = hostHeatCatalog[index];
+                if (!item) return;
+                getBoardEntries(item.heat).forEach(([boardIndex, board]) => {
+                    if (!board || typeof board !== "object") return;
+                    const name = String(board.SwimerName ?? board.SwimmerName ?? board.SwimerID ?? "").trim();
+                    const school = String(board.ClubName ?? board.SchoolName ?? "").trim();
+                    if (!name && !school) return;
+                    const wasAbsent = Number(board.SwimStatus) === 1;
+                    appendMergeSwimmerRow({
+                        name,
+                        school,
+                        source: item.label,
+                        originEventID: item.eventID,
+                        originHeatID: item.heatID,
+                        isAbsent: wasAbsent,
+                        originalSwimStatus: Number(board.SwimStatus) || 0,
+                    });
+                    loadedCount++;
+                });
+            });
+            if (!loadedCount) {
+                const emptyRow = tbody.insertRow();
+                emptyRow.className = "merge-empty";
+                const emptyCell = emptyRow.insertCell();
+                emptyCell.colSpan = 7;
+                emptyCell.className = "merge-help";
+                emptyCell.textContent = "Selected heats have no assigned swimmers. Use Add swimmer row to create a lineup.";
+            }
+            message.textContent = `Loaded ${loadedCount} swimmer row${loadedCount === 1 ? "" : "s"}. Assign or change lanes before applying.`;
+            message.classList.remove("error");
+            optimizeMergeRows();
+        }
+
+        function getMergeCapacityWarnings() {
+            let activeCount = 0;
+            document.querySelectorAll("#mergeSwimmerRows tr:not(.merge-empty)").forEach(row => {
+                if (!row.querySelector(".merge-absent")?.checked) activeCount++;
+            });
+            return activeCount > hostLaneCount ? [`${activeCount} active swimmers for ${hostLaneCount} available lines across selected heats`] : [];
+        }
+
+        function refreshMergeCapacityWarning() {
+            const warnings = getMergeCapacityWarnings();
+            const message = document.getElementById("mergeMessage");
+            if (warnings.length) {
+                message.textContent = `Warning: too many swimmers for available lines: ${warnings.join("; ")}.`;
+                message.classList.add("error");
+            } else if (message.textContent.startsWith("Warning: too many swimmers")) {
+                message.textContent = "Line capacity is valid. Use Optimize lanes to renumber swimmers.";
+                message.classList.remove("error");
+            }
+        }
+
+        function optimizeMergeRows() {
+            const tbody = document.getElementById("mergeSwimmerRows");
+            const rows = Array.from(tbody.querySelectorAll("tr:not(.merge-empty)"));
+            if (!rows.length) return;
+            const capacityWarnings = getMergeCapacityWarnings();
+            if (capacityWarnings.length) {
+                const message = document.getElementById("mergeMessage");
+                message.textContent = `Too many swimmers for available lines: ${capacityWarnings.join("; ")}. Remove rows before optimizing or updating.`;
+                message.classList.add("error");
+                return;
+            }
+            const activeRows = rows.filter(row => !row.querySelector(".merge-absent")?.checked);
+            const absentRows = rows.filter(row => row.querySelector(".merge-absent")?.checked);
+            activeRows.forEach((row, index) => {
+                const lineSelector = row.querySelector(".merge-line-selector");
+                if (lineSelector) lineSelector.value = String(index + 1);
+                tbody.appendChild(row);
+            });
+            absentRows.forEach(row => {
+                const lineSelector = row.querySelector(".merge-line-selector");
+                if (lineSelector) lineSelector.value = "";
+                tbody.appendChild(row);
+            });
+            const message = document.getElementById("mergeMessage");
+            message.textContent = `Optimized across selected heats: ${activeRows.length} active swimmer(s) assigned continuous lines; ${absentRows.length} AB swimmer(s) have no line.`;
+            message.classList.remove("error");
+        }
+
+        function addMergeSwimmerRow() {
+            appendMergeSwimmerRow({
+                source: "Manual entry",
+            });
+            const capacityWarnings = getMergeCapacityWarnings();
+            if (capacityWarnings.length) {
+                const message = document.getElementById("mergeMessage");
+                message.textContent = `Warning: too many swimmers for available lines: ${capacityWarnings.join("; ")}.`;
+                message.classList.add("error");
+            }
+        }
+
+        function collectEditedHeatAssignments(requireLine = true) {
+            const message = document.getElementById("mergeMessage");
+            const capacityWarnings = requireLine ? getMergeCapacityWarnings() : [];
+            if (capacityWarnings.length) {
+                message.textContent = `Cannot update: too many swimmers for available lines: ${capacityWarnings.join("; ")}.`;
+                message.classList.add("error");
+                return null;
+            }
+            const rows = Array.from(document.querySelectorAll("#mergeSwimmerRows tr:not(.merge-empty)"));
+            const assignments = [];
+            const usedLanes = new Set();
+            for (const row of rows) {
+                const laneValue = row.querySelector(".merge-line-selector")?.value || "";
+                const swimmerName = row.querySelector("input[list='hostSwimmerOptions']")?.value.trim() || "";
+                const schoolName = row.querySelector("input[list='hostSchoolOptions']")?.value.trim() || "";
+                const isAbsent = row.querySelector(".merge-absent")?.checked === true;
+                const originEventID = row.querySelector(".merge-origin-event")?.value || "";
+                const originHeatID = row.querySelector(".merge-origin-heat")?.value || "";
+                const originEvent = hostEventEntries.find(([eventID]) => String(eventID) === String(originEventID));
+                const originHeat = hostHeatCatalog.find(item => item.eventID === String(originEventID) && item.heatID === String(originHeatID));
+                if ((requireLine && !isAbsent && !laneValue) || !swimmerName || !originEvent || !originHeat) {
+                    message.textContent = requireLine
+                        ? "Every row needs a swimmer name, event, and heat; non-AB swimmers also need an assigned line."
+                        : "Every swimmer row needs a swimmer name, event, and heat to match its heat record.";
+                    message.classList.add("error");
+                    return null;
+                }
+                if (requireLine) {
+                    const laneKey = laneValue;
+                    if (!isAbsent && usedLanes.has(laneKey)) {
+                        message.textContent = `Line ${laneValue} is assigned more than once across the selected heats.`;
+                        message.classList.add("error");
+                        return null;
+                    }
+                    if (!isAbsent) usedLanes.add(laneKey);
+                }
+                assignments.push({
+                    event_id: String(originEventID),
+                    heat_id: String(originHeatID),
+                    ...(requireLine ? { board_id: isAbsent ? null : Number(laneValue) - 1 } : {}),
+                    swimmer_name: swimmerName,
+                    school_name: schoolName,
+                    is_ab: isAbsent,
+                    swim_status: isAbsent ? 1 : (Number(row.dataset.originalSwimStatus) === 1 ? 0 : Number(row.dataset.originalSwimStatus) || 0),
+                    origin_event_id: String(originEventID),
+                    origin_event_name: getEventDisplayName(originEventID, originEvent[1], hostEventEntries.indexOf(originEvent), hostMeetData?.EventList || []),
+                });
+            }
+            message.classList.remove("error");
+            return assignments;
+        }
+
+        function collectSelectedHeatUpdates(assignments) {
+            const selected = Array.from(document.getElementById("mergeSourceHeats").selectedOptions)
+                .map(option => hostHeatCatalog[Number(option.value)])
+                .filter(Boolean);
+            const groups = new Map();
+            const ensureGroup = (eventID, heatID) => {
+                const key = `${eventID}::${heatID}`;
+                if (!groups.has(key)) groups.set(key, { event_id: String(eventID), heat_id: String(heatID), assignments: [] });
+                return groups.get(key);
+            };
+            selected.forEach(item => ensureGroup(item.eventID, item.heatID));
+            assignments.forEach(item => ensureGroup(item.event_id, item.heat_id).assignments.push(item));
+            const combinedHeatNames = Array.from(groups.keys()).map(key => {
+                const [eventID, heatID] = key.split("::");
+                return hostHeatCatalog.find(item => item.eventID === eventID && item.heatID === heatID)?.label || heatID;
+            });
+            groups.forEach(group => { group.combined_heat_names = combinedHeatNames; });
+            return Array.from(groups.values());
+        }
+
+        async function updateSourceHeatData() {
+            const message = document.getElementById("mergeMessage");
+            const assignments = collectEditedHeatAssignments(false);
+            if (!assignments) return;
+            const heats = collectSelectedHeatUpdates(assignments);
+            if (!heats.length) {
+                message.textContent = "Select source heats or add a row with an event and heat before updating heat data.";
+                message.classList.add("error");
+                return;
+            }
+            if (!window.confirm(`Update only AB status by swimmer name in ${heats.length} respective heat(s), and refresh Heat Notes? Line numbers, names, schools, and timing results will not be changed.`)) return;
+            const button = document.getElementById("updateHeatData");
+            button.disabled = true;
+            message.classList.remove("error");
+            message.textContent = "Updating AB statuses and Heat Notes…";
+            try {
+                const response = await authorizedFetch(baseURL + "/UpdateSourceHeatData", {
+                    statusLabel: "Update source heat data",
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ heats })
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.message || `HTTP ${response.status}`);
+                result.commandReturnData?.HeatResults?.forEach(updated => {
+                    const catalogItem = hostHeatCatalog.find(item => item.eventID === String(updated.event_id) && item.heatID === String(updated.heat_id));
+                    if (!catalogItem) return;
+                    catalogItem.heat.HeatNotes = updated.HeatNotes;
+                    const updatedAbNames = new Set((updated.ABNames || []).map(name => String(name).trim().toLowerCase()));
+                    getBoardEntries(catalogItem.heat).forEach(([, board]) => {
+                        if (!board || typeof board !== "object") return;
+                        const swimmerName = String(board.SwimerName ?? board.SwimerID ?? "").trim().toLowerCase();
+                        if (swimmerName) board.SwimStatus = updatedAbNames.has(swimmerName) ? 1 : (Number(board.SwimStatus) === 1 ? 0 : board.SwimStatus);
+                    });
+                });
+                const combinedHeatLabels = Array.from(new Set(heats.flatMap(heat => heat.combined_heat_names || [])));
+                message.textContent = `Updated AB status by swimmer name and Heat Notes in ${heats.length} heat(s). Combined heats: ${combinedHeatLabels.join(" + ") || "none listed"}. Line numbers, names, schools, and timing results were unchanged.`;
+            } catch (error) {
+                message.textContent = `Could not update heat data: ${error.message}`;
+                message.classList.add("error");
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        async function updateLiveTable() {
+            const message = document.getElementById("mergeMessage");
+            const assignments = collectEditedHeatAssignments(true);
+            if (!assignments) return;
+            const destinationIndex = Number(document.getElementById("mergeDestinationHeat").value);
+            const destination = hostHeatCatalog[destinationIndex];
+            if (!destination) {
+                message.textContent = "Select a destination heat for the merged lineup.";
+                message.classList.add("error");
+                return;
+            }
+            const activeAssignments = assignments.filter(row => !row.is_ab && Number(row.swim_status) !== 1);
+            const absentSwimmers = assignments
+                .filter(row => row.is_ab || Number(row.swim_status) === 1)
+                .map(row => ({
+                    swimmer_name: row.swimmer_name,
+                    school_name: row.school_name,
+                    origin_event_id: row.origin_event_id,
+                    origin_event_name: row.origin_event_name,
+                }));
+            if (activeAssignments.length > hostLaneCount) {
+                message.textContent = `The merged lineup has ${activeAssignments.length} swimmers marked Not AB but the destination has ${hostLaneCount} lanes.`;
+                message.classList.add("error");
+                return;
+            }
+            const mergedAssignments = activeAssignments.map(row => ({
+                board_id: Number(row.board_id),
+                swimmer_name: row.swimmer_name,
+                school_name: row.school_name,
+                swim_status: Number(row.swim_status),
+                origin_event_id: row.origin_event_id,
+                    origin_heat_id: row.heat_id,
+                origin_event_name: row.origin_event_name,
+            }));
+            if (mergedAssignments.some(row => !Number.isInteger(row.board_id))) {
+                message.textContent = "Could not assign every merged swimmer to a destination lane.";
+                message.classList.add("error");
+                return;
+            }
+            const button = document.getElementById("updateLiveTable");
+            button.disabled = true;
+            message.classList.remove("error");
+            message.textContent = `Saving merged lineup to ${destination.label}…`;
+            try {
+                const response = await authorizedFetch(baseURL + "/MergeHeatSwimmers", {
+                    statusLabel: "Save and load merged heat",
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        event_id: destination.eventID,
+                        heat_id: destination.heatID,
+                        assignments: mergedAssignments,
+                        absent_swimmers: absentSwimmers,
+                    })
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.message || `HTTP ${response.status}`);
+                const eventSelector = document.getElementById("EventSelector");
+                const heatSelector = document.getElementById("HeatSelector");
+                eventSelector.value = destination.eventID;
+                populateHeatSelector(heatSelector, hostEventEntries, destination.eventID);
+                heatSelector.value = destination.heatID;
+                document.getElementById("HeatNumber").textContent = destination.label;
+                await loadLaneFields();
+                message.textContent = `Saved and loaded ${destination.label} with ${mergedAssignments.length} active swimmer(s); ${absentSwimmers.length} AB swimmer(s) recorded in Heat Notes. Timer is ready to start.`;
+            } catch (error) {
+                message.textContent = `Could not save/load merged heat: ${error.message}`;
+                message.classList.add("error");
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        function getStatusState(rawStatus) {
+            const text = String(rawStatus ?? "").trim().toLowerCase();
+            if (text.includes("cancel") || text === "5") return "canceled";
+            if (text.includes("complete") || text.includes("ready to publish") || text === "3" || text === "4") return "completed";
+            if (text.includes("progress") || text.includes("started") || text.includes("hold") || text === "1" || text === "2") return "in-progress";
+            return "not-started";
+        }
+
+        function getHeatStatusState(heat) {
+            return getStatusState(heat?.HeatStatus ?? heat?.heatStatus ?? heat?.status);
+        }
+
+        function getEventStatusState(event) {
+            const heatStates = getHeatEntries(event).map(([, heat]) => getHeatStatusState(heat));
+            const eventState = getStatusState(event?.eventStatus ?? event?.EventStatus ?? event?.status);
+            if (eventState === "canceled" || eventState === "completed") return eventState;
+            if (heatStates.length && heatStates.every(state => state === "completed")) return "completed";
+            if (heatStates.some(state => state === "in-progress")) return "in-progress";
+            if (heatStates.some(state => state === "completed")) return "in-progress";
+            if (heatStates.length && heatStates.every(state => state === "canceled")) return "canceled";
+            return eventState === "in-progress" ? "in-progress" : "not-started";
+        }
+
+        function statusPresentation(state) {
+            if (state === "completed") return { label: "Completed", color: "#45d6a5" };
+            if (state === "in-progress") return { label: "In progress", color: "#e5aa38" };
+            if (state === "canceled") return { label: "Canceled", color: "#ee6675" };
+            return { label: "Not started", color: "#ee6675" };
+        }
+
+        function styleStatusOption(option, state) {
+            const presentation = statusPresentation(state);
+            option.dataset.status = state;
+            option.style.color = presentation.color;
+            option.style.fontWeight = "700";
+            return presentation;
+        }
+
+        function getEventDisplayName(eventID, event, eventIndex, eventList) {
+            const name = String(event?.eventName || "").trim();
+            if (name) return `Event ${eventIndex + 1} - ${name}`;
+            try {
+                const formatted = formatSwimmingEvent(eventID, eventList);
+                return `Event ${eventIndex + 1} - ${formatted.fullname}`;
+            } catch (error) {
+                return `Event ${eventIndex + 1} - ${eventID}`;
+            }
+        }
+
+        function populateEventSelector(eventSelector, meetData) {
+            if (!eventSelector) return;
+            eventSelector.replaceChildren(new Option("Select event", ""));
+            const eventDetails = meetData.EventDetails || {};
+            hostEventEntries = Array.isArray(eventDetails)
+                ? eventDetails.map((event, index) => [event?.eventID || String(index), event])
+                : Object.entries(eventDetails);
+            const eventOrder = Array.isArray(meetData.EventList) ? meetData.EventList : [];
+            if (eventOrder.length) {
+                hostEventEntries.sort(([firstID], [secondID]) => {
+                    const firstIndex = eventOrder.indexOf(String(firstID));
+                    const secondIndex = eventOrder.indexOf(String(secondID));
+                    return (firstIndex < 0 ? Number.MAX_SAFE_INTEGER : firstIndex) -
+                        (secondIndex < 0 ? Number.MAX_SAFE_INTEGER : secondIndex);
+                });
+            }
+
+            hostEventEntries.forEach(([eventID, event], fallbackIndex) => {
+                if (!event || typeof event !== "object") return;
+                const orderedIndex = eventOrder.indexOf(String(eventID));
+                const eventIndex = orderedIndex >= 0 ? orderedIndex : fallbackIndex;
+                const state = getEventStatusState(event);
+                const presentation = statusPresentation(state);
+                const option = new Option(`${getEventDisplayName(eventID, event, eventIndex, eventOrder)} · ${presentation.label}`, eventID);
+                styleStatusOption(option, state);
+                eventSelector.add(option);
+            });
+
+            eventSelector.onchange = () => {
+                const heatSelector = document.getElementById("HeatSelector");
+                populateHeatSelector(heatSelector, hostEventEntries, eventSelector.value);
+            };
+            populateHeatSelector(document.getElementById("HeatSelector"), hostEventEntries, "");
+        }
+
+        function populateHeatSelector(heatSelector, eventEntries, eventID) {
+            if (!heatSelector) return;
+            heatSelector.replaceChildren(new Option("Select heat", ""));
+            heatSelector.disabled = !eventID;
+
+            if (!eventID) {
+                updateHeatNavigationButtons();
+                return;
+            }
+            const selectedEvent = eventEntries.find(([id]) => String(id) === String(eventID))?.[1];
+            getHeatEntries(selectedEvent).forEach(([heatID, heat], index) => {
+                const fullHeatID = String(heat?.HeatID || heatID);
+                const heatNumber = fullHeatID.substring(fullHeatID.lastIndexOf("_") + 1) || String(index + 1);
+                const state = getHeatStatusState(heat);
+                const presentation = statusPresentation(state);
+                const option = new Option(`Heat ${heatNumber} · ${presentation.label}`, fullHeatID);
+                styleStatusOption(option, state);
+                heatSelector.add(option);
+            });
+            heatSelector.add(new Option("Auto", "Auto"));
+            updateHeatNavigationButtons();
+        }
+
+        function updateHeatNavigationButtons() {
+            const heatSelector = document.getElementById("HeatSelector");
+            const selectableHeats = hostEventEntries.flatMap(([eventID, event]) =>
+                getHeatEntries(event).map(([heatID, heat]) => ({
+                    eventID: String(eventID),
+                    heatID: String(heat?.HeatID || heatID),
+                }))
+            );
+            const currentIndex = selectableHeats.findIndex(item =>
+                item.eventID === String(document.getElementById("EventSelector").value) &&
+                item.heatID === String(heatSelector.value)
+            );
+            const previousButton = document.getElementById("previousHeat");
+            const nextButton = document.getElementById("nextHeat");
+            const hasSelectedEvent = Boolean(document.getElementById("EventSelector").value);
+            previousButton.disabled = !hasSelectedEvent || !selectableHeats.length || currentIndex === 0;
+            nextButton.disabled = !hasSelectedEvent || !selectableHeats.length || currentIndex === selectableHeats.length - 1;
+        }
+
+        function navigateHeat(direction) {
+            const selectableHeats = hostEventEntries.flatMap(([eventID, event]) =>
+                getHeatEntries(event).map(([heatID, heat], index) => ({
+                    eventID: String(eventID),
+                    heatID: String(heat?.HeatID || heatID),
+                    order: index,
+                }))
+            );
+            if (!selectableHeats.length) return;
+
+            const eventSelector = document.getElementById("EventSelector");
+            const heatSelector = document.getElementById("HeatSelector");
+            const currentIndex = selectableHeats.findIndex(item =>
+                item.eventID === String(eventSelector.value) && item.heatID === String(heatSelector.value)
+            );
+            const selectedEventID = String(eventSelector.value);
+            const selectedEventHeatIndices = selectableHeats
+                .map((item, index) => item.eventID === selectedEventID ? index : -1)
+                .filter(index => index >= 0);
+            const targetIndex = currentIndex < 0
+                ? (direction > 0 ? selectedEventHeatIndices[0] : selectedEventHeatIndices[selectedEventHeatIndices.length - 1])
+                : Math.max(0, Math.min(selectableHeats.length - 1, currentIndex + direction));
+            if (targetIndex < 0) return;
+            const target = selectableHeats[targetIndex];
+            eventSelector.value = target.eventID;
+            eventSelector.dispatchEvent(new Event("change", { bubbles: true }));
+            heatSelector.value = target.heatID;
+            heatSelector.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+
+
+        function ExecuteLiveCmd(CmdToSend, CmdDict) {
+            switch (CmdToSend) {
+                case 'SetNextHeat': {
+                    HeatName = typeof CmdDict === "object" ? CmdDict.heatID : CmdDict;
+                    const eventParam = typeof CmdDict === "object" && CmdDict.eventID
+                        ? "&EventID=" + encodeURIComponent(CmdDict.eventID)
+                        : "";
+                    CmdToSend = "CmdName=" + "SetNextHeat" + "&HeatName=" + encodeURIComponent(HeatName) + eventParam;
+                    break;
+                }
+
+                case 'AutoFindHeat':
+                    AutoCmd = CmdDict;
+                    CmdToSend = "CmdName=" + "AutoFindHeat" + "&AutoCmd=" + AutoCmd;
+                    break;
+
+                case 'Start': // 1-Start, 2-Pause,3-Stop,4-Repeat
+                    CmdToSend = "CmdName=" + "HeatCommand" + "&HeatCmdValue=" + "1";
+                    break;
+
+                case 'Pause': // 1-Start, 2-Pause,3-Stop,4-Repeat
+                    CmdToSend = "CmdName=" + "HeatCommand" + "&HeatCmdValue=" + "2";
+                    break;
+                case 'Stop': // 1-Start, 2-Pause,3-Stop,4-Repeat
+                    CmdToSend = "CmdName=" + "HeatCommand" + "&HeatCmdValue=" + "3";
+                    break;
+                case 'Complete': // 1-Start, 2-Pause,3-Stop,4-Complete
+                    CmdToSend = "CmdName=" + "HeatCommand" + "&HeatCmdValue=" + "4";
+                    break;
+
+                case 'SwimmerNameDispCmd': // SwBoardID=""&SwNameValue=""
+                    SwBoardID = CmdDict["SwBoardID"];
+                    SwNameValue = CmdDict["SwNameValue"];
+                    CmdToSend = "CmdName=" + "SwimmerNameDispCmd" + "&SwBoardID=" + SwBoardID + "&SwNameValue=" + encodeURIComponent(SwNameValue);
+                    break;
+
+                case 'SwimmerClubDispCmd':
+                    SwBoardID = CmdDict["SwBoardID"];
+                    CmdToSend = "CmdName=SwimmerClubDispCmd&SwBoardID=" + encodeURIComponent(SwBoardID) + "&ClubName=" + encodeURIComponent(CmdDict["ClubName"]);
+                    break;
+
+                case 'SwimmerTimeDispCmd': // SwBoardID=""&SwTimeValue=""
+                    SwBoardID = CmdDict["SwBoardID"];
+                    SwTimeValue = convertToSeconds(CmdDict["SwTimeValue"], 6);
+
+                    CmdToSend = "CmdName=" + "SwimmerTimeDispCmd" + "&SwBoardID=" + SwBoardID + "&SwTimeValue=" + SwTimeValue;
+                    break;
+
+                case 'SwimmerStatusCmd':  // SwBoardID=""&SwStatusCmdValue="" 0-NA, 1-AB,2-DQ,3-DNC
+                    SwBoardID = CmdDict["SwBoardID"];
+                    SwStatusCmdValue = CmdDict["SwStatusCmdValue"];
+                    CmdToSend = "CmdName=" + "SwimmerStatusCmd" + "&SwBoardID=" + SwBoardID + "&SwStatusCmdValue=" + SwStatusCmdValue;
+                    break;
+
+                case 'BoardTimerCmd': // SwBoardID=""&BoardTimerCmdValue="" //  1-Pause,2-Continue,3-Disable,4-Bypass
+                    SwBoardID = CmdDict["SwBoardID"];
+                    BoardTimerCmdValue = CmdDict["BoardTimerCmdValue"];
+                    CmdToSend = "CmdName=" + "BoardTimerCmd" + "&SwBoardID=" + SwBoardID + "&BoardTimerCmdValue=" + BoardTimerCmdValue;
+                    break;
+
+            }
+            if (CmdToSend != "") {
+                return SendLiveCmd(CmdToSend);
+            }
+            return Promise.resolve(null);
+        }
+
+        async function SendLiveCmd(CmdtoSend) {
+            try {
+                urlToFetch = cmdurl + CmdtoSend;
+                if (!webSessionUser) throw new Error("Sign in from the Eejo landing page first.");
+                const response = await authorizedFetch(urlToFetch, {
+                    statusLabel: hostCommandLabel(CmdtoSend),
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                return await response.json();
+            }
+            catch (error) {
+                console.error('There was a problem with the fetch operation:', error);
+                return { status: "error", message: error.message };
+            }
+        }
+
+        function tableCreate(NoOfBoard) {
+            const body = document.body;
+            tbl = document.getElementById('Tab1');
+
+            tbl.style = "color: aqua";
+            tr = tbl.insertRow();
+            td = tr.insertCell();
+            td.appendChild(document.createTextNode(("Loading meet…")));
+            td.setAttribute('colSpan', '6');
+            td.id = "MeetName"
+            td.setAttribute('style', ' color: #e7f705;font-family:Arial narrow Bold ; font-size:250%; text-align: center;')
+            tr = tbl.insertRow();
+            td = tr.insertCell();
+            td.appendChild(document.createTextNode(("Heat: —")));
+            td.id = "HeatNumber"
+            td.setAttribute('colSpan', '2');
+            td.setAttribute('style', ' color: #e7f705;font-family:Arial narrow Bold ; font-size:100%; text-align: center;')
+
+            td = tr.insertCell();
+            td.appendChild(document.createTextNode(("Address not set")));
+            td.id = "MeetAddress"
+            td.setAttribute('colSpan', '2');
+            td.setAttribute('style', ' color: #e7f705;font-family:Arial narrow Bold ; font-size:100%; text-align: center;')
+
+            td = tr.insertCell();
+            td.appendChild(document.createTextNode(("Date not set")));
+            td.id = "MeetDate"
+            td.setAttribute('colSpan', '2');
+            td.setAttribute('style', ' color: #e7f705;font-family:Arial narrow Bold ; font-size:100%; text-align: center;')
+
+            const laneHeader = tbl.insertRow();
+            laneHeader.className = "lane-header-row";
+            ["Lane", "Swimmer", "School", "Status", "Lane timer", "Display time"].forEach((label) => {
+                const headerCell = document.createElement("th");
+                headerCell.scope = "col";
+                headerCell.textContent = label;
+                laneHeader.appendChild(headerCell);
+            });
+
+            const HeatSelector = document.getElementById("HeatSelector");
+            HeatSelector.addEventListener("change", async function () {
+                laneLoadSequence++;
+                if (!HeatSelector.value || HeatSelector.value === "Auto") setLaneFieldsLoading(false);
+                updateHeatNavigationButtons();
+                if (HeatSelector.value && HeatSelector.value !== "Auto") {
+                    const selectedLabel = HeatSelector.options[HeatSelector.selectedIndex]?.text || "";
+                    document.getElementById("HeatNumber").textContent = selectedLabel;
+                    const result = await ExecuteLiveCmd("SetNextHeat", {
+                        heatID: HeatSelector.value,
+                        eventID: document.getElementById("EventSelector").value,
+                    });
+                    if (result?.status === "error") {
+                        document.getElementById("laneCommandMessage").textContent = `Could not load heat: ${result.message}`;
+                        document.getElementById("laneCommandMessage").classList.add("error");
+                        return;
+                    }
+                    await loadLaneFields();
+                } else if (HeatSelector.value === "Auto") {
+                    document.getElementById("HeatNumber").textContent = "Auto heat";
+                    await ExecuteLiveCmd("AutoFindHeat", "1");
+                } else {
+                    document.getElementById("HeatNumber").textContent = "Heat: —";
+                }
+            });
+
+            document.getElementById("previousHeat").addEventListener("click", () => navigateHeat(-1));
+            document.getElementById("nextHeat").addEventListener("click", () => navigateHeat(1));
+            document.getElementById("refreshCurrentHeat").addEventListener("click", refreshCurrentHeatSelection);
+
+            document.getElementById("startTimer").addEventListener("click", () => ExecuteLiveCmd("Start"));
+            document.getElementById("pauseTimer").addEventListener("click", () => ExecuteLiveCmd("Pause"));
+            document.getElementById("stopTimer").addEventListener("click", () => ExecuteLiveCmd("Stop"));
+            document.getElementById("completeHeat").addEventListener("click", () => ExecuteLiveCmd("Complete"));
+            const statusOptions = [["0", "Set status"], ["1", "AB"], ["3", "DNC"], ["2", "DQ"]];
+            const timerOptions = [["0", "Choose action"], ["2", "Continue"], ["1", "Stop"], ["3", "Disable"], ["4", "Bypass"]];
+
+            for (let boardIndex = 0; boardIndex < NoOfBoard; boardIndex++) {
+                const laneRow = tbl.insertRow();
+                laneRow.className = "lane-row";
+
+                const laneCell = laneRow.insertCell();
+                laneCell.className = "lane-number";
+                laneCell.dataset.label = "Lane";
+                laneCell.id = `BordNum${boardIndex + 1}`;
+                laneCell.textContent = String(boardIndex + 1).padStart(2, "0");
+
+                const swimmerCell = laneRow.insertCell();
+                swimmerCell.dataset.label = "Swimmer";
+                const swimmerInput = document.createElement("input");
+                swimmerInput.id = `SwName${boardIndex}`;
+                swimmerInput.placeholder = "Swimmer name";
+                swimmerInput.autocomplete = "off";
+                swimmerInput.setAttribute("list", "hostSwimmerOptions");
+                swimmerInput.addEventListener("keydown", (event) => {
+                    if (event.key === "Enter") {
+                        applyNameButton.click();
+                    }
+                });
+                const swimmerField = document.createElement("div");
+                swimmerField.className = "lane-field";
+                const applyNameButton = document.createElement("button");
+                applyNameButton.type = "button";
+                applyNameButton.className = "lane-apply-button";
+                applyNameButton.id = `ApplySwName${boardIndex}`;
+                applyNameButton.textContent = "Apply";
+                applyNameButton.addEventListener("click", () => applyLaneCommand(
+                    applyNameButton,
+                    "SwimmerNameDispCmd",
+                    boardIndex,
+                    swimmerInput.value
+                ));
+                swimmerField.append(swimmerInput, applyNameButton);
+                swimmerCell.appendChild(swimmerField);
+
+                const schoolCell = laneRow.insertCell();
+                schoolCell.dataset.label = "School";
+                const schoolInput = document.createElement("input");
+                schoolInput.id = `SchoolName${boardIndex}`;
+                schoolInput.placeholder = "School / club";
+                schoolInput.autocomplete = "off";
+                schoolInput.setAttribute("list", "hostSchoolOptions");
+                const schoolField = document.createElement("div");
+                schoolField.className = "lane-field";
+                const applySchoolButton = document.createElement("button");
+                applySchoolButton.type = "button";
+                applySchoolButton.className = "lane-apply-button";
+                applySchoolButton.id = `ApplySchoolName${boardIndex}`;
+                applySchoolButton.textContent = "Apply";
+                applySchoolButton.addEventListener("click", () => applyLaneCommand(
+                    applySchoolButton,
+                    "SwimmerClubDispCmd",
+                    boardIndex,
+                    schoolInput.value
+                ));
+                schoolInput.addEventListener("keydown", event => {
+                    if (event.key === "Enter") applySchoolButton.click();
+                });
+                schoolField.append(schoolInput, applySchoolButton);
+                schoolCell.appendChild(schoolField);
+
+                const statusCell = laneRow.insertCell();
+                statusCell.dataset.label = "Status";
+                const statusSelect = document.createElement("select");
+                statusSelect.id = `SwStatusCmd_select${boardIndex}`;
+                statusOptions.forEach(([value, label]) => statusSelect.add(new Option(label, value)));
+                statusSelect.addEventListener("change", () => ExecuteLiveCmd("SwimmerStatusCmd", {
+                    SwBoardID: boardIndex,
+                    SwStatusCmdValue: statusSelect.value
+                }));
+                statusCell.appendChild(statusSelect);
+
+                const laneTimerCell = laneRow.insertCell();
+                laneTimerCell.dataset.label = "Lane timer";
+                const laneTimerSelect = document.createElement("select");
+                laneTimerSelect.id = `BoardCmd_select${boardIndex}`;
+                timerOptions.forEach(([value, label]) => laneTimerSelect.add(new Option(label, value)));
+                laneTimerSelect.addEventListener("change", () => ExecuteLiveCmd("BoardTimerCmd", {
+                    SwBoardID: boardIndex,
+                    BoardTimerCmdValue: laneTimerSelect.value
+                }));
+                laneTimerCell.appendChild(laneTimerSelect);
+
+                const displayCell = laneRow.insertCell();
+                displayCell.dataset.label = "Display time";
+                const displayInput = document.createElement("input");
+                displayInput.id = `TimerDisp${boardIndex}`;
+                displayInput.placeholder = "MM:ss.ssssss";
+                displayInput.inputMode = "decimal";
+                displayInput.addEventListener("keydown", (event) => {
+                    if (event.key === "Enter" && displayInput.value.trim()) {
+                        applyTimeButton.click();
+                    }
+                });
+                const displayField = document.createElement("div");
+                displayField.className = "lane-field";
+                const applyTimeButton = document.createElement("button");
+                applyTimeButton.type = "button";
+                applyTimeButton.className = "lane-apply-button";
+                applyTimeButton.id = `ApplyTimerDisp${boardIndex}`;
+                applyTimeButton.textContent = "Apply";
+                applyTimeButton.addEventListener("click", () => applyLaneCommand(
+                    applyTimeButton,
+                    "SwimmerTimeDispCmd",
+                    boardIndex,
+                    displayInput.value.trim()
+                ));
+                displayField.append(displayInput, applyTimeButton);
+                displayCell.appendChild(displayField);
+            }
+        }
+    }
+</script>
+
+</html>

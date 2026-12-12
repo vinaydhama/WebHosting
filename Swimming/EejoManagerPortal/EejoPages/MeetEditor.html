@@ -1,0 +1,3323 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+
+  <title>EEJO Manager | MeetEditor Eejo Manager v2.0 &copy; 2025-26 &phone; +91 9620538528</title>
+
+  <meta content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no' name='viewport'>
+  <!-- Bootstrap 3.3.2 -->
+  <link href="../bootstrap/css/bootstrap.min.css" rel="stylesheet" type="text/css" />
+  <!-- Font Awesome Icons -->
+  <link href="https://maxcdn.bootstrapcdn.com/font-awesome/4.3.0/css/font-awesome.min.css" rel="stylesheet"
+    type="text/css" />
+  <!-- Ionicons -->
+  <link href="http://code.ionicframework.com/ionicons/2.0.0/css/ionicons.min.css" rel="stylesheet" type="text/css" />
+  <!-- Theme style -->
+  <link href="../dist/css/AdminLTE.min.css" rel="stylesheet" type="text/css" />
+  <!-- AdminLTE Skins. Choose a skin from the css/skins
+         folder instead of downloading all of them to reduce the load. -->
+  <link href="../dist/css/skins/_all-skins.min.css" rel="stylesheet" type="text/css" />
+
+</head>
+
+<!-- Toast container -->
+<div id="app-toast" class="app-toast" aria-live="polite" aria-atomic="true"></div>
+
+<style>
+  .top-nav {
+    position: fixed;
+    /* stays at top while scrolling */
+    top: 0;
+    left: 0;
+    width: 100%;
+    background-color: #0f172a;
+    /* dark background */
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 14px 0;
+    z-index: 1000;
+  }
+
+  .editor-brand-lockup { display: flex; align-items: center; gap: 10px; margin-right: auto; color: #edf4ff; font-family: Inter, "Segoe UI", Arial, sans-serif; }
+  .editor-brand-mark { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid rgba(99, 211, 196, .35); border-radius: 12px; color: #63d3c4; background: rgba(99, 211, 196, .1); font-size: 11px; font-weight: 800; letter-spacing: .08em; }
+  .editor-brand-copy { display: grid; gap: 2px; }
+  .editor-brand-copy span { color: #63d3c4; font-size: 9px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+  .editor-brand-copy strong { color: #edf4ff; font-size: 15px; font-weight: 750; white-space: nowrap; }
+
+  .top-nav a {
+    color: #f8fafc;
+    text-decoration: none;
+    font-weight: 600;
+    padding: 8px 16px;
+    transition: background 0.3s;
+  }
+
+  .top-nav a:hover {
+    background-color: #38bdf8;
+    /* accent color */
+    color: #0f172a;
+    border-radius: 6px;
+  }
+
+  /* Add space for content below fixed nav */
+  .content {
+    margin-top: 70px;
+    /* equal to nav height */
+    padding: 20px;
+  }
+
+  /* Responsive: stack vertically on small screens */
+  @media (max-width: 600px) {
+    .top-nav {
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 10px;
+    }
+
+    .editor-brand-lockup { width: 100%; margin: 0 0 4px; }
+
+    .top-nav a {
+      display: block;
+      width: 100%;
+      padding: 10px;
+    }
+  }
+</style>
+<style>
+  .app-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 30px;
+    transform: translateX(-50%);
+    z-index: 9999;
+    display: none;
+    min-width: 280px;
+    max-width: 80vw;
+    background: rgba(33, 33, 33, 0.95);
+    color: #fff;
+    border-radius: 6px;
+    padding: 12px 16px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    font: 500 14px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    pointer-events: none;
+  }
+
+  .app-toast.show {
+    display: block;
+  }
+
+  .app-toast.success {
+    background: rgba(25, 135, 84, 0.95);
+  }
+
+  /* green */
+  .app-toast.error {
+    background: rgba(220, 53, 69, 0.95);
+  }
+
+  /* red */
+  .app-toast.loading {
+    background: rgba(33, 33, 33, 0.95);
+  }
+
+  /* dark */
+  .app-toast .row {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+</style>
+
+<script>
+  function showToast(message, { type = 'info', duration = 3200, persistent = false } = {}) {
+    const el = document.getElementById('app-toast');
+    if (!el) return;
+    el.classList.remove('success', 'error', 'loading', 'show');
+
+    // Render message (support spinner for loading)
+    if (type === 'loading') {
+      el.innerHTML = `<span class="row"><span class="spinner" aria-hidden="true"></span><span>${message}</span></span>`;
+      el.classList.add('loading');
+    } else {
+      el.textContent = message;
+      if (type === 'success') el.classList.add('success');
+      else if (type === 'error') el.classList.add('error');
+    }
+    el.classList.add('show');
+
+    // Auto-hide unless persistent
+    clearTimeout(el.__timer);
+    if (!persistent) {
+      el.__timer = setTimeout(() => el.classList.remove('show'), duration);
+    }
+  }
+
+  function hideToast() {
+    const el = document.getElementById('app-toast');
+    if (!el) return;
+    el.classList.remove('show', 'success', 'error', 'loading');
+    clearTimeout(el.__timer);
+  }
+</script>
+
+
+<style>
+  input:invalid {
+    border: 2px solid red;
+    background-color: #ffe6e6;
+    /* optional */
+  }
+
+  input:valid {
+    border: 2px solid green;
+  }
+</style>
+
+<style>
+  body {
+    font-family: Arial, sans-serif;
+  }
+
+  /* Table styling */
+  table {
+    width: 100%;
+    height: 80%;
+    border-collapse: collapse;
+    margin-top: 0px;
+  }
+
+  th,
+  td {
+    border: 1px solid #000;
+    font-size: 10px;
+    padding: 3px;
+    text-align: center;
+  }
+
+  th {
+    background-color: #f2f2f2;
+  }
+
+  .scoped-upload-online[hidden] { display: none !important; }
+
+  /* Print-specific styles */
+  @media print {
+    .scoped-upload-online, .heat-upload-online { display: none !important; }
+    body {
+      margin: 0;
+    }
+
+    /* Fixed header and footer */
+    .print-header,
+    .print-footer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 12pt;
+      color: #333;
+    }
+
+    .print-header {
+      top: 0;
+      /* border-bottom: 1px solid #ccc; */
+      padding: 10px 0;
+      margin-top: -10px;
+    }
+
+    .print-footer {
+      bottom: 0;
+      /* border-top: 1px solid #ccc; */
+      padding: 10px 0;
+
+    }
+
+    /* Space for header and footer */
+    .content {
+      margin-top: 80px;
+      margin-bottom: 60px;
+    }
+
+    /* Repeat table header on each page */
+    thead {
+      display: table-header-group;
+    }
+
+    tfoot {
+      display: table-footer-group;
+    }
+  }
+
+
+  /* input[type="text"] {
+  width: 100%;
+  box-sizing: border-box;
+} */
+</style>
+
+<nav class="top-nav">
+  <div class="editor-brand-lockup">
+    <div class="editor-brand-mark" aria-hidden="true">EEJO</div>
+    <div class="editor-brand-copy"><span>Meet operations</span><strong>Meet Editor</strong></div>
+  </div>
+  <nav class="menubar" aria-label="Main menu">
+    <button type="button" class="menu-btn hide-on-print" onclick="refreshMeet()" title="Reload the selected source">↻ Refresh</button>
+    <!-- FILE (top-level) -->
+    <div class="menu-item">
+      <button id="File-btn" class="menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="File-menu">
+        Load ▾
+      </button>
+      <ul id="File-menu" class="dropdown" role="menu" aria-labelledby="File-btn">
+
+        <li role="none" style="position: relative;">
+
+          <button role="menuitem" class="kbd" id="Offlineradiobtn" onclick="LoadHeatNames('GetRunningHeatData')">
+            Live
+          </button>
+        </li>
+
+        <li role="none">
+          <!-- <button role="menuitem" data-action= " " class="kbd">Live</span> -->
+
+          <button id="localhost" role="menuitem" class="kbd" onclick=openFilePicker()> Local
+            <input type="file" id="LocalFileSelector" style="display:none" ;>
+          </button>
+        </li>
+
+        <li role="none" style="position: relative;">
+          <button role="menuitem" class="kbd" id="Onlineradiobtn" onclick="LoadHeatNames('Online')"> Cloud
+          </button>
+        </li>
+        <li role="none" style="position: relative;">
+
+          <button role="menuitem" class="kbd" id="Offlineradiobtn" onclick="LoadHeatNames('Offline')">
+            Offline
+          </button>
+        </li>
+
+
+        <li role="none" style="position: relative;">
+          <button role="menuitem" class="kbd" id="Offlineradiobtn" onclick=refreshMeet()>
+            Refresh
+          </button>
+        </li>
+      </ul>
+    </div>
+
+    <div class="menu-item">
+      <button id="Options-btn" class="menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="Options-menu">
+        Options ▾
+      </button>
+      <ul id="Options-menu" class="dropdown" role="menu" aria-labelledby="Options-btn">
+        <li role="none"><button type="button" role="menuitem" class="kbd" onclick="chooseCloudMirrorDirectory()"><i class="fa fa-folder-open"></i> Choose local Heat folder</button></li>
+        <li role="none"><button type="button" role="menuitem" class="kbd" onclick="CaptureEdits('SetRunningHeatData')"><i class="fa fa-cloud-upload"></i> Live Upload</button></li>
+        <li role="none"><button type="button" role="menuitem" class="kbd" onclick="CaptureEdits('Update')"><i class="fa fa-floppy-o"></i> Update</button></li>
+        <li role="none"><button type="button" role="menuitem" class="kbd" onclick="CaptureEdits('SaveAs')"><i class="fa fa-save"></i> Save As</button></li>
+        <li role="none"><button type="button" role="menuitem" class="kbd" onclick="CaptureEdits('Delete')"><i class="fa fa-trash"></i> Delete</button></li>
+        <li role="none"><button type="button" role="menuitem" class="kbd" onclick="CaptureEdits('InitLocal')"><i class="fa fa-download"></i> Init Local</button></li>
+        <li role="none"><button type="button" role="menuitem" class="kbd" id="resetBtn"><i class="fa fa-refresh"></i> Reset Timer</button></li>
+        <li role="none"><button type="button" role="menuitem" class="kbd" onclick="CaptureEdits('InitHeatFromLocalDisk')"><i class="fa fa-folder-open"></i> Init Local Disk</button></li>
+        <li role="none"><button type="button" role="menuitem" class="kbd" onclick="CaptureEdits('InitFireBase')"><i class="fa fa-cloud-download"></i> Init Cloud</button></li>
+        <li role="none"><button type="button" role="menuitem" class="kbd" onclick="createCloudMeet()"><i class="fa fa-cloud-upload"></i> Upload cloud meet</button></li>
+        <li role="none"><button type="button" role="menuitem" class="kbd" onclick="window.print()"><i class="fa fa-print"></i> Print</button></li>
+      </ul>
+    </div>
+
+    <!-- REPORTS (separate top-level menu) -->
+    <div class="menu-item">
+      <button id="Report-btn" class="menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="Report-menu">
+        Upload ▾
+      </button>
+      <ul id="Report-menu" class="dropdown" role="menu" aria-labelledby="Report-btn">
+        <li role="none">
+          <!-- <button role="menuitem" data-action= " " class="kbd">Live</span> -->
+
+          <button id="localhost" role="menuitem" class="kbd" onclick="{ CaptureEdits('SetRunningHeatData')}"> Live
+            <input type="file" id="LocalFileSelector" style="display:none" ;>
+          </button>
+
+          <button id="localhost" role="menuitem" class="kbd" onclick="{CaptureEdits('InitLocal')}">
+            Local
+            <input type="file" id="LocalFileSelector" style="display:none" ;>
+          </button>
+
+          <button type="button" role="menuitem" class="kbd" onclick="createCloudMeet()"> Online </button>
+
+          <!-- <button id="localhost" role="menuitem" class="kbd" onclick='{initResultSheet();  PltClubWiseResult(3)}'>
+            Club wise Entry
+            <input type="file" id="LocalFileSelector" style="display:none" ;>
+          </button>
+
+          <button id="localhost" role="menuitem" class="kbd" onclick='{initResultSheet(); PltClubWiseResult(4)}'>
+            Club wise Result
+            <input type="file" id="LocalFileSelector" style="display:none" ;>
+          </button>
+
+          <button id="localhost" role="menuitem" class="kbd"
+            onclick='{initResultSheet(); UpdateReportTitle(5) ; pltICGroup() }'> IC Groupwise
+            <input type="file" id="LocalFileSelector" style="display:none" ;>
+          </button>
+
+          <button id="localhost" role="menuitem" class="kbd" onclick='{initResultSheet();pltClubIC(2)}'> IC Club
+            wise
+            <input type="file" id="LocalFileSelector" style="display:none" ;>
+          </button>
+
+          <button id="localhost" role="menuitem" class="kbd" onclick='{}'> TBD Heat Execution Progress
+            <input type="file" id="LocalFileSelector" style="display:none" ;>
+          </button> -->
+        </li>
+
+      </ul>
+    </div>
+
+    <div class="menu-item">
+      <button id="Heat-btn" class="menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="heat-menu">
+        Heat ▾
+      </button>
+      <ul id="heat-menu" class="dropdown" role="menu" aria-labelledby="Heat-btn">
+        <li role="none">
+          <button type="button" role="menuitem" class="kbd" onclick="ReloadData('Heats')"><i class="fa fa-refresh"></i> Refresh heat list</button>
+          <button type="button" role="menuitem" class="kbd" onclick="ReloadData('UpdateHeats')"><i class="fa fa-refresh"></i> Update heat data</button>
+          <button type="button" role="menuitem" class="kbd" onclick="UpdateSelectedData('Events','Events','Events')"><i class="fa fa-upload"></i> Upload event data</button>
+          <button type="button" role="menuitem" class="kbd" onclick="AppendRow('tblHeatDetails','tblHeatDetailsRow')"><i class="fa fa-plus"></i> New heat</button>
+          <button type="button" role="menuitem" class="kbd" onclick="DeleteRows('tblHeatDetails','HeatCheckcell_','tblHeatDetailsRow')"><i class="fa fa-minus"></i> Remove selected heats</button>
+          <button type="button" role="menuitem" class="kbd" onclick="UpdateSelectedData('updateHeat','tblHeatDetails','HeatCheckcell_','tblHeatDetailsRow')"><i class="fa fa-upload"></i> Update selected heats</button>
+          <button type="button" role="menuitem" class="kbd" onclick="ToggleDiv('tblHeatDetailsBody')"><i class="fa fa-compress"></i> Collapse / expand heat details</button>
+          <button type="button" role="menuitem" class="kbd" onclick="ToggleHeatDetailsPanel()"><i class="fa fa-eye-slash"></i> Hide / show heat panel</button>
+          <!-- 
+          <button id="localhost" role="menuitem" class="kbd" onclick='{initResultSheet();  PltClubWiseResult(3)}'>
+            Club wise Entry
+            <input type="file" id="LocalFileSelector" style="display:none" ;>
+          </button>
+
+          <button id="localhost" role="menuitem" class="kbd" onclick='{initResultSheet(); PltClubWiseResult(4)}'>
+            Club wise Result
+            <input type="file" id="LocalFileSelector" style="display:none" ;>
+          </button>
+
+          <button id="localhost" role="menuitem" class="kbd"
+            onclick='{initResultSheet(); UpdateReportTitle(5) ; pltICGroup() }'> IC Groupwise
+            <input type="file" id="LocalFileSelector" style="display:none" ;>
+          </button>
+
+          <button id="localhost" role="menuitem" class="kbd" onclick='{initResultSheet();pltClubIC(2)}'> IC Club
+            wise
+            <input type="file" id="LocalFileSelector" style="display:none" ;>
+          </button>
+
+          <button id="localhost" role="menuitem" class="kbd" onclick='{}'> TBD Heat Execution Progress
+            <input type="file" id="LocalFileSelector" style="display:none" ;>
+          </button> -->
+        </li>
+
+      </ul>
+    </div>
+
+    <div class="menu-item">
+      <button id="Swimmer-btn" class="menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="swimmer-menu">
+        Swimmer ▾
+      </button>
+      <ul id="swimmer-menu" class="dropdown" role="menu" aria-labelledby="Swimmer-btn">
+        <li role="none">
+          <button type="button" role="menuitem" class="kbd" onclick="ReloadData('SwDetails')"><i class="fa fa-refresh"></i> Refresh swimmers</button>
+          <button type="button" role="menuitem" class="kbd" onclick="AppendRow('tblSwDetails','tblSwimmersRow')"><i class="fa fa-plus"></i> New swimmer</button>
+          <button type="button" role="menuitem" class="kbd" onclick="DeleteRows('tblSwDetails','SwimmersCheckboxcell','tblSwimmersRow')"><i class="fa fa-minus"></i> Remove selected swimmers</button>
+          <button type="button" role="menuitem" class="kbd" onclick="ToggleDiv('tblSwDetailsBody')"><i class="fa fa-compress"></i> Collapse / expand swimmer details</button>
+          <button type="button" role="menuitem" class="kbd" onclick="ToggleSwimmerDetailsPanel()"><i class="fa fa-eye-slash"></i> Hide / show swimmer panel</button>
+        </li>
+      </ul>
+    </div>
+  </nav>
+  
+          <select id="MeetSelect" name="MeetSelect"></select>
+</nav>
+
+
+<body class="skin-blue">
+  <!--  -->
+  <!-- Left side column. contains the logo and sidebar -->
+
+  <!-- Right side column. Contains the navbar and content of the page -->
+  <div id="MainViewr">
+
+    <body>
+      <style>
+        #meetDataValidationDialog {
+          width: min(1100px, calc(100% - 32px));
+          max-height: 88vh;
+          padding: 0;
+          border: 1px solid rgba(156, 180, 210, .25);
+          border-radius: 14px;
+          color: #edf4ff;
+          background: #101c2d;
+          box-shadow: 0 24px 70px rgba(0, 0, 0, .5);
+        }
+        #meetDataValidationDialog::backdrop { background: rgba(3, 8, 16, .72); backdrop-filter: blur(3px); }
+        #meetDataValidationDialog .validation-content { max-height: 88vh; overflow: auto; padding: 22px; }
+        #meetDataValidationDialog .validation-header { position: sticky; top: -22px; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; background: #101c2d; }
+        #meetDataValidationDialog .validation-header h2 { margin: 0; }
+        #meetDataValidationDialog h2 { margin: 0 0 8px; color: #63d3c4; }
+        #meetDataValidationDialog p { color: #c2cede; }
+        #meetDataValidationDialog table { width: 100%; border-collapse: collapse; margin: 10px 0 18px; }
+        #meetDataValidationDialog th, #meetDataValidationDialog td { padding: 8px; border-bottom: 1px solid rgba(156, 180, 210, .16); text-align: left; vertical-align: top; }
+        #meetDataValidationDialog th { color: #91a4bd; }
+        #meetDataValidationDialog .validation-table-scroll { max-width: 100%; overflow-x: auto; }
+        #meetDataValidationDialog .validation-table-scroll table { table-layout: fixed; }
+        #MainViewr #meetDataValidationDialog .validation-table-scroll th,
+        #MainViewr #meetDataValidationDialog .validation-table-scroll td { min-width: 0; overflow-wrap: anywhere; }
+        #meetDataValidationDialog .validation-table-scroll th { position: relative; padding-right: 16px; }
+        #meetDataValidationDialog .validation-resize-handle { position: absolute; top: 0; right: 0; width: 12px; height: 100%; cursor: col-resize; touch-action: none; z-index: 1; }
+        #meetDataValidationDialog .validation-resize-handle::after { content: ''; position: absolute; top: 20%; bottom: 20%; right: 5px; border-right: 2px solid #71869e; }
+        #meetDataValidationDialog .validation-resize-handle:focus-visible { outline: 2px solid #63d3c4; outline-offset: -2px; }
+        #meetDataValidationDialog input[type="text"] { width: 100%; min-width: 90px; padding: 8px; border: 1px solid rgba(156, 180, 210, .25); border-radius: 7px; color: #edf4ff; background: #0b1626; }
+        #meetDataValidationDialog .validation-table-scroll input[type="text"] { min-width: 0; box-sizing: border-box; }
+        #meetDataValidationDialog input[type="text"]:disabled { opacity: .45; }
+        #meetDataValidationDialog .candidate-name { min-width: 0; margin-bottom: 7px; }
+        #meetDataValidationDialog .candidate-name strong, #meetDataValidationDialog .candidate-name small { display: block; }
+        #meetDataValidationDialog .candidate-name small { margin-top: 3px; color: #91a4bd; line-height: 1.4; }
+        #meetDataValidationDialog .save-options { display: grid; gap: 8px; margin: 18px 0; padding: 12px; border: 1px solid rgba(156, 180, 210, .16); border-radius: 9px; }
+        #meetDataValidationDialog .save-options label { display: flex; align-items: flex-start; gap: 8px; color: #c2cede; }
+        #meetDataValidationDialog .validation-actions { display: flex; justify-content: flex-end; gap: 8px; }
+        #meetDataValidationDialog button { padding: 9px 14px; border: 1px solid rgba(156, 180, 210, .25); border-radius: 8px; color: #edf4ff; background: #16253a; cursor: pointer; }
+        #meetDataValidationDialog button[type="submit"] { border-color: #28b6a5; color: #08111f; background: #63d3c4; font-weight: 700; }
+        @media print { #meetDataValidationDialog { display: none !important; } }
+      </style>
+      <dialog id="meetDataValidationDialog" aria-labelledby="meetDataValidationTitle">
+        <form id="meetDataValidationForm" method="dialog" class="validation-content">
+          <div class="validation-header">
+            <h2 id="meetDataValidationTitle">Validate meet data</h2>
+            <button type="button" id="meetValidationClose" aria-label="Close validation and continue without changes" title="Continue without applying changes">✕</button>
+          </div>
+          <p id="meetDataValidationIntro">Review possible duplicate names and missing swimmer details before continuing. Drag a table header edge to resize its column; use the arrow keys when a resize handle is focused.</p>
+          <section id="meetNameMergeSection">
+            <h2>Similar names</h2>
+            <p>Confirm whether similar names refer to the same swimmer or school/club, then choose the spelling to keep. Unchecked pairs remain separate.</p>
+            <div id="meetNameMergeCandidates"></div>
+          </section>
+          <section id="meetMissingDetailsSection">
+            <h2>Missing swimmer details</h2>
+            <p>Select Apply for each correction. New roster records require club, group, and gender.</p>
+            <div id="meetMissingDetailsCandidates"></div>
+          </section>
+          <fieldset class="save-options">
+            <legend>After applying selected corrections</legend>
+            <label><input type="checkbox" id="meetValidationLive" checked> Update running/live meet</label>
+            <label><input type="checkbox" id="meetValidationLocal" checked> Save to Meet Editor local Heats folder (.EejoHeat)</label>
+            <label><input type="checkbox" id="meetValidationDisk" checked> Save a JSON copy to a location I choose</label>
+          </fieldset>
+          <div class="validation-actions">
+            <button type="button" id="meetValidationSkip">Continue without merging or applying detail changes</button>
+            <button type="submit">Apply selected corrections</button>
+          </div>
+        </form>
+      </dialog>
+
+      <style>
+        #cloudSavePathDialog { width: min(680px, calc(100% - 32px)); padding: 24px; border: 1px solid rgba(156, 180, 210, .25); border-radius: 14px; color: #edf4ff; background: #101c2d; box-shadow: 0 24px 70px rgba(0, 0, 0, .5); }
+        #cloudSavePathDialog::backdrop { background: rgba(3, 8, 16, .72); }
+        #cloudSavePathDialog h2 { margin: 0 0 12px; color: #63d3c4; }
+        #cloudSavePathDialog label { display: block; margin-bottom: 8px; }
+        #cloudSavePathDialog input { width: 100%; box-sizing: border-box; padding: 10px; color: #edf4ff; background: #0b1626; border: 1px solid rgba(156, 180, 210, .4); border-radius: 7px; }
+        #cloudSavePathDialog button { margin-top: 16px; padding: 9px 16px; border: 1px solid #28b6a5; border-radius: 8px; color: #08111f; background: #63d3c4; cursor: pointer; }
+      </style>
+      <dialog id="cloudSavePathDialog" aria-labelledby="cloudSavePathTitle">
+        <form method="dialog">
+          <h2 id="cloudSavePathTitle">Cloud meet saved</h2>
+          <label for="cloudSavePath">Full Firebase save path</label>
+          <input id="cloudSavePath" type="text" readonly>
+          <p id="cloudSaveLocalStatus" role="status"></p>
+          <button type="submit">Close</button>
+        </form>
+      </dialog>
+
+      <dialog id="cloudMeetKeyDialog" aria-labelledby="cloudMeetKeyTitle" style="width:min(680px, calc(100% - 32px)); padding:24px; border:1px solid #71869e; border-radius:14px; color:#edf4ff; background:#101c2d;">
+        <form id="cloudMeetKeyForm">
+          <h2 id="cloudMeetKeyTitle">Upload cloud meet</h2>
+          <label for="cloudMeetKeyInput">Firebase key (you will be asked before replacing an existing meet)</label>
+          <input id="cloudMeetKeyInput" type="text" required style="display:block; width:100%; box-sizing:border-box; margin:12px 0; padding:10px; color:#edf4ff; background:#0b1626; border:1px solid #71869e; border-radius:7px;">
+          <button type="submit">Continue</button>
+          <button type="button" id="cloudMeetKeyCancel">Cancel</button>
+        </form>
+      </dialog>
+
+      <dialog id="editorRefreshDialog" aria-labelledby="editorRefreshTitle" style="width:min(600px,calc(100% - 32px));padding:24px;border:1px solid #e6a650;border-radius:14px;color:#edf4ff;background:#101c2d;">
+        <form id="editorRefreshForm">
+          <h2 id="editorRefreshTitle">Discard unsaved changes?</h2>
+          <p>Refreshing reloads the selected source and discards unsaved editor changes. Continue?</p>
+          <button type="button" id="editorRefreshCancel">Cancel</button>
+          <button type="submit">Discard and refresh</button>
+        </form>
+      </dialog>
+
+      <dialog id="cloudOverwriteDialog" aria-labelledby="cloudOverwriteTitle" style="width:min(680px, calc(100% - 32px)); padding:24px; border:1px solid #e6a650; border-radius:14px; color:#edf4ff; background:#101c2d;">
+        <form id="cloudOverwriteForm">
+          <h2 id="cloudOverwriteTitle">Replace existing cloud meet?</h2>
+          <p id="cloudOverwriteMessage">The Firebase key already exists. Continuing will replace the entire existing meet, including all its events, heats, swimmers and results. This cannot be undone.</p>
+          <label for="cloudOverwritePath">Firebase path</label>
+          <input id="cloudOverwritePath" type="text" readonly style="display:block; width:100%; box-sizing:border-box; margin:12px 0; padding:10px; color:#edf4ff; background:#0b1626; border:1px solid #71869e; border-radius:7px;">
+          <button type="button" id="cloudOverwriteCancel">Cancel</button>
+          <button type="submit" id="cloudOverwriteSubmit">Replace existing meet</button>
+        </form>
+      </dialog>
+
+      <div class="print-header">
+        <label style="font-size: 12px;" id="MeetHeaderName">Meet Header </b>
+      </div>
+      <header>
+
+
+      </header>
+
+      <div class="print-footer">
+        <img src="../Img/eejo_max.png" style="width: 20px;">
+        <label style="font-size: 8px;"> Eejo Manager v2.0 &copy; 2025-26 &phone; +91 9620538528 </label>
+      </div>
+      <script charset="utf-8" type="text/javascript" src="../bootstrap/js/MultiSelectScript.js"></script>
+      <script charset="utf-8" type="text/javascript" src="../bootstrap/js/FireBaseDataRetrive.js"></script>
+      <script charset="utf-8" type="text/javascript" src="../bootstrap/js/CloudUploadMirror.js"></script>
+      <script charset="utf-8" type="text/javascript" src="../bootstrap/js/Utility.js"></script>
+      <script charset="utf-8" type="text/javascript" src="../bootstrap/js/TableUtils.js"></script>
+      <script charset="utf-8" type="text/javascript" src="../bootstrap/js/FireBaseEventEditorHelper.js"></script>
+      <script charset="utf-8" type="text/javascript" src="../bootstrap/js/FireBaseEventEditCaptureHelper.js"></script>
+      <script charset="utf-8" type="text/javascript" src="../bootstrap/js/MeetEditorScopedUpload.js"></script>
+      <script charset="utf-8" type="text/javascript"
+        src="../bootstrap/js/FireBaseEventEdit_JSONUpdate_Helper.js"></script>
+      <script charset="utf-8" type="text/javascript" src="../bootstrap/js/FileMenu.js"></script>
+
+
+
+      <link rel="stylesheet" type="text/css" href="../bootstrap/css/MultiSelectStyle.css">
+      <link rel="stylesheet" type="text/css" href="../bootstrap/css/GeneralStyle.css">
+      <link rel="stylesheet" type="text/css" href="../bootstrap/css/FileMenu.css">
+
+
+
+
+
+      <!-- <div class="box box-solid box-default">
+        <div class="box-header">
+          <h3 class="box-title">Groups</h3>
+          <div class="box-tools pull-right">
+            <button onclick=ReloadData('Groups')><i class="fa fa-fw fa-refresh"></i></button>
+            <button class="btn btn-default btn-sm" onclick="{ToggleDiv('tblGroupsBody')}"><i
+                class="fa fa-plus"></i></button>
+            <button class="btn btn-default btn-sm" data-widget="remove"><i class="fa fa-times"></i></button>
+
+          </div>
+        </div>
+        <div class="box-body" id="tblGroupsBody" style="display: block;">
+          <button onclick=AppendRow('tblGroups','tblgroupRow')><i class="fa fa-fw fa-plus"></i></button>
+          <button onclick=DeleteRows('tblGroups','GrpCheckcell','tblgroupRow')><i
+              class="fa fa-fw fa-minus"></i></button>
+          <form>
+            <table class="table table-bordered table-hover" id="tblGroups">
+              <tr>
+                <th> <input type="checkbox" id="tblgrpchkbox"
+                    onchange=SelectAllRows('tblgrpchkbox','tblGroups','GrpCheckcell')>
+                <th>
+                  Group Name
+                </th>
+                <th>
+                  From
+            </table>
+          </form>
+        </div>
+      </div> -->
+     
+      <div class="box box-solid box-default editor-details-panel">
+
+        <datalist id="datalistSWid"></datalist>
+        <datalist id="datalistSWname"></datalist>
+        <datalist id="datalistSWclub"></datalist>
+
+        <div class="box-header">
+          <h3 class="box-title">Swimmer Details</h3>
+          <div class="box-tools pull-right">
+            <input id="swimmerDetailsSearch" type="search" class="form-control input-sm details-search hide-on-print" placeholder="Search swimmers…" aria-label="Search swimmer details">
+            <button type="button" class="btn btn-default btn-sm details-panel-toggle" aria-controls="tblSwDetailsBody" aria-expanded="true" aria-label="Minimize Swimmer Details">−</button>
+          </div>
+        </div>
+
+        <div class="box-body" id="tblSwDetailsBody" style="display: block;">
+          <p class="hide-on-print">Use Tab to move through fields, or Alt + arrow keys to move between swimmer rows and columns. Photo previews require a browser-accessible image path.</p>
+
+          <!-- <button onclick=CaptureEdits("tblSwDetails")>Save</button> -->
+
+          <table class="table table-bordered table-hover" id="tblSwDetails">
+            <tr>
+              <th> <input type="checkbox" id="tblSwDetailschkbox"
+                  onchange=SelectAllRows('tblSwDetailschkbox','tblSwDetails','SwimmersCheckboxcell')>
+                <button type="button" class="scoped-upload-online" hidden aria-label="Upload all swimmers online" title="Upload all swimmers online" onclick="uploadEditorScopeOnline('swimmers', null, this)"><i class="fa fa-fw fa-cloud-upload" aria-hidden="true"></i></button>
+              </th>
+              <th>
+                SlNo.
+              </th>
+              
+              <th>
+                Photo
+              </th>
+              <th>
+                Name / ID
+              </th>
+              <th>
+                DOB / Reg Time
+              </th>
+               <th class="tbl-col-small">Group</th>
+
+              <th>
+                Club / School name &amp; short name
+              </th>
+              
+              <th class="tbl-col-xsmall">Gender</th>
+              <th>
+                Events
+              </th>
+            </tr>
+
+          </table>
+          <style>
+            .editor-details-panel { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+            .editor-details-panel > .box-body { max-width: 100%; min-width: 0; overflow-x: auto; }
+            .editor-details-panel > .box-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+            .editor-details-panel > .box-header > .box-tools { position: static; display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; right: auto; top: auto; }
+            .editor-details-panel .details-panel-toggle { flex: 0 0 auto; order: 1; }
+            .details-search { width: 220px; max-width: 55vw; }
+            #tblSwDetails > tbody > tr.details-search-miss,
+            #tblHeatDetails > tbody > tr.details-search-miss { display: none !important; }
+            #tblSwDetails > tbody > tr > td.swimmer-combined-cell { min-width: 190px; }
+            #tblSwDetails > tbody > tr > td.swimmer-combined-cell > input + input { margin-top: 6px; }
+            #tblSwDetails .swimmer-photo-cell > img { display: block; margin: 0 auto 6px; }
+            #tblSwDetails > tbody > tr[id^="tblSwimmersRow"] { transition: background .15s ease; }
+            #tblSwDetails > tbody > tr[id^="tblSwimmersRow"]:nth-child(even) { background: rgba(255,255,255,.035); }
+            #tblSwDetails > tbody > tr[id^="tblSwimmersRow"]:hover { background: rgba(99,211,196,.07); }
+          </style>
+          </div>
+        </div>
+
+      <div class="box box-solid box-default editor-details-panel">
+        <div class="box-header">
+          <h3 class="box-title">Heat Details</h3>
+          <div class="box-tools pull-right">
+            <input id="heatDetailsSearch" type="search" class="form-control input-sm details-search hide-on-print" placeholder="Search heats…" aria-label="Search heat details">
+            <button type="button" class="btn btn-default btn-sm details-panel-toggle" aria-controls="tblHeatDetailsBody" aria-expanded="true" aria-label="Minimize Heat Details">−</button>
+          </div>
+        </div>
+
+        <div class="box-body" id="tblHeatDetailsBody" style="display: block;">
+          <b style="font-size: 20px ;"></b>
+
+          <table id="tblHeatDetails" style="table-layout: fixed;">
+            <colgroup>
+              <col style="width: 38px;">
+              <col style="width: 180px;">
+              <col style="width: auto;">
+              <col style="width: 170px;">
+            </colgroup>
+            <tr>
+              <th class="hide-on-print"><button type="button" class="scoped-upload-online" hidden aria-label="Upload all heats online" title="Upload all heats online" onclick="uploadEditorScopeOnline('heats', null, this)"><i class="fa fa-fw fa-cloud-upload" aria-hidden="true"></i></button></th>
+              <th class="hide-on-print">
+                Event.
+              </th>
+              <th class="hide-on-print">
+                Heat ID
+              </th>
+              <th>
+
+              </th>
+            </tr>
+          </table>
+        </div>
+      </div><!-- ./wrapper -->
+      <div class="popup" id="BusyIndicatorpop">
+        <div class="loader"></div>
+        <p id="BusyMsg"> </p>
+      </div>
+    </body>
+    <!-- jQuery 2.1.3 -->
+    <script src="../plugins/jQuery/jQuery-2.1.3.min.js"></script>
+    <!-- Bootstrap 3.3.2 JS -->
+    <script src="../bootstrap/js/bootstrap.min.js" type="text/javascript"></script>
+    <!-- ChartJS 1.0.1 -->
+    <script src="../plugins/chartjs/Chart.min.js" type="text/javascript"></script>
+    <!-- FastClick -->
+    <!-- <script src='../../plugins/fastclick/fastclick.min.js'></script> -->
+    <!-- AdminLTE App -->
+    <script src="../dist/js/app.min.js" type="text/javascript"></script>
+    <!-- AdminLTE for demo purposes -->
+    <script src="../dist/js/demo.js" type="text/javascript"></script>
+    <!-- page script -->
+    <script>
+      let Meetdteails;
+
+      function ToggleHeatDetailsPanel() {
+        const heatPanel = document.getElementById('tblHeatDetails')?.closest('.box');
+        if (heatPanel) heatPanel.hidden = !heatPanel.hidden;
+      }
+
+      function ToggleSwimmerDetailsPanel() {
+        const swimmerPanel = document.getElementById('tblSwDetails')?.closest('.box');
+        if (swimmerPanel) swimmerPanel.hidden = !swimmerPanel.hidden;
+      }
+
+      document.getElementById('resetBtn').addEventListener('click', function () {
+        const cmdUrl = `${cmdurlwithHost}/SetLiveHeatCommands?CmdName=ResetTimer`;
+        ExecuteRestLocalCommands(cmdUrl, '');
+      });
+
+
+      window.addEventListener("beforeprint", () => {
+        document.querySelectorAll("textarea").forEach(textarea => {
+          const div = document.createElement("div");
+          div.textContent = textarea.value;
+          div.style.cssText = "white-space: pre-wrap; font-size: 8pt;";
+          textarea.parentNode.replaceChild(div, textarea);
+        });
+
+        document.querySelectorAll("input").forEach(textarea => {
+          const div = document.createElement("div");
+          div.textContent = textarea.value;
+          div.style.cssText = "white-space: pre-wrap; font-size: 8pt;";
+          textarea.parentNode.replaceChild(div, textarea);
+        });
+
+        document.querySelectorAll("select").forEach(SelectElement => {
+          const div = document.createElement("div");
+          if (SelectElement.id.includes("SwSwimStatus")) {
+            div.textContent = DQMsg[SelectElement.value];
+          }
+          else {
+            div.textContent = SelectElement.value;
+          }
+
+
+
+
+          div.style.cssText = "white-space: pre-wrap; font-size: 8pt;";
+          SelectElement.parentNode.replaceChild(div, SelectElement);
+        });
+      });
+
+
+      // import { parse, stringify } from 'lossless-json'
+      ToggleDiv('tblMeetBody');
+      ToggleDiv('tblMeetIOSettingBody');
+      ToggleDiv('tblGroupsBody');
+      ToggleDiv('tblEventsBody');
+      ToggleDiv('tblSwDetailsBody');
+      ToggleDiv('tblHeatDetailsBody');
+
+      document.querySelectorAll('.details-panel-toggle').forEach(button => {
+        const body = document.getElementById(button.getAttribute('aria-controls'));
+        const title = body.closest('.box').querySelector('.box-title').textContent;
+        const updateButton = () => {
+          const expanded = getComputedStyle(body).display !== 'none';
+          button.textContent = expanded ? '−' : '+';
+          button.setAttribute('aria-expanded', String(expanded));
+          button.setAttribute('aria-label', `${expanded ? 'Minimize' : 'Expand'} ${title}`);
+        };
+        button.addEventListener('click', () => {
+          ToggleDiv(body.id);
+          updateButton();
+        });
+        new MutationObserver(updateButton).observe(body, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+        updateButton();
+      });
+
+      function bindDetailsSearch(inputID, tableID, rowPrefix, paired = false) {
+        const input = document.getElementById(inputID);
+        const table = document.getElementById(tableID);
+        const normalize = value => String(value ?? '').toLocaleLowerCase().replace(/\s+/g, ' ').trim();
+        const searchText = row => {
+          if (!row) return '';
+          const copy = row.cloneNode(true);
+          copy.querySelectorAll('input, textarea, select, button, script, style').forEach(el => el.remove());
+          const values = Array.from(row.querySelectorAll('input, textarea, select'))
+            .filter(el => !['hidden', 'checkbox', 'radio', 'button', 'submit'].includes(el.type))
+            .map(el => el.tagName === 'SELECT'
+              ? Array.from(el.selectedOptions, option => option.textContent).join(' ')
+              : el.value);
+          return normalize([row.dataset.searchContext, copy.textContent, ...values].join(' '));
+        };
+        const apply = () => {
+          const terms = normalize(input.value).split(' ').filter(Boolean);
+          const rows = Array.from(table.rows);
+          const headings = new Map(rows.filter(row => row.dataset.searchFor).map(row => [row.dataset.searchFor, row]));
+          rows.filter(row => row.id.startsWith(rowPrefix)).forEach(row => {
+            const heading = paired ? headings.get(row.id) : null;
+            const text = terms.length ? `${searchText(row)} ${searchText(heading)}` : '';
+            const miss = terms.some(term => !text.includes(term));
+            row.classList.toggle('details-search-miss', miss);
+            heading?.classList.toggle('details-search-miss', miss);
+          });
+        };
+        let pending = false;
+        const schedule = () => {
+          if (pending) return;
+          pending = true;
+          requestAnimationFrame(() => { pending = false; apply(); });
+        };
+        input.addEventListener('input', schedule);
+        input.addEventListener('search', schedule);
+        table.addEventListener('input', schedule);
+        table.addEventListener('change', schedule);
+        new MutationObserver(schedule).observe(table, { childList: true, subtree: true, characterData: true });
+        schedule();
+      }
+      bindDetailsSearch('swimmerDetailsSearch', 'tblSwDetails', 'tblSwimmersRow');
+      bindDetailsSearch('heatDetailsSearch', 'tblHeatDetails', 'tblHeatDetailsRow', true);
+
+      GroupsSlectedRows = [];
+      EventsSlectedRows = [];
+      SwDetailsSlectedRows = [];
+      HeatDetailsSlectedRows = [];
+      Availablegroups = [];
+      AvailableEvents = [];
+      AvailableSwimmerID = [];
+      AvailableSwimmerNames = [];
+      AvailableSwimmerClubs = [];
+      SwimmerDetailsArray = [];
+      NoofBoards = 5;
+      var MeetUpdatedData;
+
+      var distencearray = [25, 50, 100, 200, 400, 800, 1000];
+      var strokearray = ["FS", "BK", "BRS", "FLY", "IM", "IMRelay", "FSRelay", "KB"];
+      var genderArray = ["B", "G", "M"];
+      cmdurlwithHost = "http://" + GetEejoHostID() + ":5002";
+      BASE_URL = cmdurlwithHost;
+      //cmdurlwithHost = "http://LocalHost:5002";
+
+      function updateTestModeLabel(enabled) {
+        const statusLabel = document.getElementById('TestModeStatus');
+        if (statusLabel) {
+          statusLabel.textContent = enabled ? 'Test Mode ON' : 'Test Mode OFF';
+          statusLabel.style.color = enabled ? 'green' : 'inherit';
+        }
+      }
+
+      async function setTestMode(enabled) {
+        const testModeCheckbox = document.getElementById('TestMode');
+        const mode = enabled ? 'Enable' : 'Disable';
+        const commandUrl = cmdurlwithHost + '/SetLiveHeatCommands?CmdName=TestMode&TESTMODE=' + mode;
+
+        const result = await ExecuteRestLocalCommands(commandUrl, 'Test Mode');
+        if (!result.ok) {
+          if (testModeCheckbox) {
+            testModeCheckbox.checked = !enabled;
+          }
+          updateTestModeLabel(!enabled);
+          return;
+        }
+
+        updateTestModeLabel(enabled);
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        const testModeCheckbox = document.getElementById('TestMode');
+        if (!testModeCheckbox) return;
+
+        testModeCheckbox.addEventListener('change', () => setTestMode(testModeCheckbox.checked));
+        updateTestModeLabel(testModeCheckbox.checked);
+      });
+
+
+      MeetDataFirebaseURL = "https://riviera-certificates-test-default-rtdb.firebaseio.com/Eejo/Events.json";
+      FirebaseURLToWrite = "https://riviera-certificates-test-default-rtdb.firebaseio.com/Eejo/Events/"
+      var selectedCloudMeetKey = null;
+      let cloudMeetBaseline = null;
+      let cloudWriteInProgress = false;
+      let meetLoadSequence = 0;
+      let editorRefreshSource = null;
+      let editorDirty = false;
+      let editorRefreshing = false;
+      const editorTables = ['tblMeet', 'tblGroups', 'tblEvents', 'tblSwDetails', 'tblHeatDetails'];
+      const editorDirtyObserver = new MutationObserver(records => {
+        if (editorRefreshSource && records.some(record => record.target.closest?.('table') && (record.addedNodes.length || record.removedNodes.length))) editorDirty = true;
+      });
+      document.addEventListener('DOMContentLoaded', () => {
+        editorTables.forEach(id => {
+          const table = document.getElementById(id);
+          if (!table) return;
+          editorDirtyObserver.observe(table, { childList: true, subtree: true });
+          for (const type of ['input', 'change']) table.addEventListener(type, event => {
+            if (editorRefreshSource && (event.target.matches('input:not([type="checkbox"]), select, textarea') || event.target.matches('input[id^="SwimmersAvailablecell"]'))) editorDirty = true;
+          });
+        });
+        document.addEventListener('click', event => {
+          const button = event.target.closest('button');
+          const action = button?.getAttribute('onclick') || '';
+          if (editorRefreshSource && /\b(ReloadData|AppendRow|DeleteRows|UpdateSelectedData)\s*\(/.test(action)) editorDirty = true;
+        });
+      });
+      function editorMarkLoaded(source, changedDuringReview = false) {
+        editorDirtyObserver.takeRecords();
+        editorRefreshSource = source;
+        editorDirty = changedDuringReview;
+      }
+      function confirmEditorRefresh() {
+        const dialog = document.getElementById('editorRefreshDialog');
+        const form = document.getElementById('editorRefreshForm');
+        const cancel = document.getElementById('editorRefreshCancel');
+        return new Promise(resolve => {
+          const finish = value => { form.removeEventListener('submit', yes); cancel.removeEventListener('click', no); dialog.removeEventListener('cancel', no); dialog.close(); resolve(value); };
+          const yes = event => { event.preventDefault(); finish(true); };
+          const no = event => { event.preventDefault(); finish(false); };
+          form.addEventListener('submit', yes); cancel.addEventListener('click', no); dialog.addEventListener('cancel', no); dialog.showModal(); cancel.focus();
+        });
+      }
+      async function refreshMeet() {
+        if (editorRefreshing || cloudWriteInProgress) return;
+        if (!editorRefreshSource) { showToast('Load and select a meet before refreshing.', { type: 'error' }); return; }
+        editorRefreshing = true;
+        try {
+          if (editorDirty && !await confirmEditorRefresh()) return;
+          const source = editorRefreshSource;
+          if (source.type === 'Local') {
+            showToast('Select the same local file again to reload its latest contents.', { type: 'info', duration: 8000 });
+            const input = document.getElementById('LocalFileSelector'); input.value = ''; input.click();
+            return;
+          }
+          const sequence = ++meetLoadSequence;
+          const url = source.type === 'Online' ? FirebaseURLToWrite + encodeURIComponent(source.key) + '.json' :
+            cmdurlwithHost + '/SetLiveHeatCommands?CmdName=' + (source.type === 'Offline' ? 'ReadHeatFromLocalFile&HeatFileName=' + encodeURIComponent(source.key) : 'GetRunningHeatData');
+          const response = await fetch(url, { cache: 'no-store' });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const data = await response.json();
+          const meet = source.type === 'Online' ? data : data?.commandReturnData;
+          if (!meet || typeof meet !== 'object' || Array.isArray(meet)) throw new Error('The selected source did not return a valid meet.');
+          const baseline = JSON.parse(JSON.stringify(meet));
+          const original = JSON.stringify(meet);
+          if (sequence !== meetLoadSequence) return;
+          await validateMeetEditorData(meet);
+          if (sequence !== meetLoadSequence) return;
+          selectedCloudMeetKey = source.type === 'Online' ? source.key : null;
+          cloudMeetBaseline = selectedCloudMeetKey ? baseline : null;
+          MeetUpdatedData = meet;
+          Meetdteails = ExtractMeetInfo(meet);
+          GenerateMeetTable(Meetdteails.MeetName, Meetdteails.MeetAddress, Meetdteails.MeetDate, Meetdteails.Boards);
+          GenerateGroupTable(Meetdteails.GroupDetails); ReloadData('Groups');
+          GenerateEventTable(Meetdteails.EventList); ReloadData('Events');
+          GenerateSwimmersTable(Meetdteails.SwimmerDetails); GenerateHeatDetailsTable(Meetdteails.HeatList);
+          syncScopedUploadVisibility();
+          editorMarkLoaded(source, JSON.stringify(meet) !== original);
+          showToast('Meet refreshed from ' + source.type + '.', { type: 'success' });
+        } catch (error) {
+          console.error('Refresh failed:', error);
+          showToast('Could not refresh meet: ' + error.message, { type: 'error', persistent: true });
+        } finally { editorRefreshing = false; }
+      }
+      showhide("BusyIndicatorpop");
+      function openFilePicker() {
+        document.getElementById('LocalFileSelector').click();
+      }
+
+      document.getElementById('LocalFileSelector').addEventListener('change', function (event) {
+        const file = event.target.files[0]; // Get the first selected file
+
+        if (file) {
+          const reader = new FileReader();
+
+          reader.onload = function (e) {
+            try {
+              const jsonData = JSON.parse(e.target.result);
+              MeetUpdatedData = jsonData;
+              LoadHeatNames("Local").then(() => editorMarkLoaded({ type: 'Local', name: file.name }));
+            } catch (error) {
+              console.error("Error parsing JSON:", error);
+              alert("Invalid JSON file.");
+            }
+          };
+
+          reader.onerror = function (e) {
+            console.error("Error reading file:", e);
+            alert("Error reading the file.");
+          };
+
+          reader.readAsText(file); // Read the file content as text
+        }
+      });
+
+      const editorNameAliases = { swimmer: new Map(), school: new Map() };
+      const editorNameKey = value => String(value ?? '').toLocaleLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+      function editorNameDistance(left, right) {
+        const previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+        for (let i = 1; i <= left.length; i++) {
+          let diagonal = previous[0];
+          previous[0] = i;
+          for (let j = 1; j <= right.length; j++) {
+            const above = previous[j];
+            previous[j] = Math.min(previous[j] + 1, previous[j - 1] + 1, diagonal + (left[i - 1] === right[j - 1] ? 0 : 1));
+            diagonal = above;
+          }
+        }
+        return previous[right.length];
+      }
+
+      function resolveEditorName(value, kind) {
+        let name = String(value ?? '').trim();
+        const seen = new Set();
+        while (name && editorNameAliases[kind].has(editorNameKey(name))) {
+          const key = editorNameKey(name);
+          if (seen.has(key)) break;
+          seen.add(key);
+          name = editorNameAliases[kind].get(key);
+        }
+        return name;
+      }
+
+      function collectEditorValidationData(meet) {
+        const roster = meet?.SwimmerDetails ?? {};
+        const names = { swimmer: new Set(), school: new Set() };
+        const details = new Map();
+        const getRow = (name, rosterName = '') => {
+          const key = editorNameKey(name);
+          if (!key) return null;
+          if (!details.has(key)) details.set(key, { name: String(name).trim(), rosterName, club: '', group: '', gender: '', missing: new Set(), evidence: new Set() });
+          const row = details.get(key);
+          if (rosterName && !row.rosterName) row.rosterName = rosterName;
+          return row;
+        };
+
+        Object.entries(roster).forEach(([name, swimmer]) => {
+          names.swimmer.add(String(name).trim());
+          if (swimmer?.Club) names.school.add(String(swimmer.Club).trim());
+          const row = getRow(name, name);
+          if (!row) return;
+          row.club = String(swimmer?.Club ?? '').trim();
+          row.group = String(swimmer?.Group ?? '').trim();
+          row.gender = String(swimmer?.Gender ?? '').trim();
+          if (!row.club) row.missing.add('School / club');
+          if (!row.group) row.missing.add('Group');
+          if (!row.gender) row.missing.add('Gender');
+        });
+
+        const events = meet?.EventDetails && !Array.isArray(meet.EventDetails) ? Object.values(meet.EventDetails) : (meet?.EventDetails ?? []);
+        events.forEach(event => {
+          const eventId = String(event?.eventID ?? event?.ID ?? '');
+          const inferred = eventId.match(/(?:^|_)G(\d+)_([BG])(?:_|$)/i);
+          const group = inferred ? `G${inferred[1]}` : '';
+          const gender = inferred ? inferred[2].toUpperCase() : '';
+          const heats = event?.HeatList && !Array.isArray(event.HeatList) ? Object.values(event.HeatList) : (event?.HeatList ?? []);
+          heats.forEach(heat => {
+            const boards = heat?.BoardList && !Array.isArray(heat.BoardList) ? Object.values(heat.BoardList) : (heat?.BoardList ?? []);
+            boards.forEach(board => {
+              const name = String(board?.SwimerName ?? board?.SwimerID ?? '').trim();
+              if (!name) return;
+              names.swimmer.add(name);
+              if (board?.ClubName) names.school.add(String(board.ClubName).trim());
+              const rosterName = Object.keys(roster).find(key => editorNameKey(key) === editorNameKey(name)) || '';
+              const row = getRow(name, rosterName);
+              if (!row) return;
+              if (!row.club && board?.ClubName) row.club = String(board.ClubName).trim();
+              if (!row.group) row.group = group;
+              if (!row.gender) row.gender = gender;
+              if (!String(board?.ClubName ?? '').trim()) row.missing.add('Heat school / club');
+              if (!rosterName) row.missing.add('Roster record');
+              if (!row.club) row.missing.add('School / club');
+              if (!row.group) row.missing.add('Group');
+              if (!row.gender) row.missing.add('Gender');
+              const source = [eventId && `Event: ${eventId}`, heat?.HeatID && `Heat: ${heat.HeatID}`].filter(Boolean).join(' · ');
+              if (source) row.evidence.add(source);
+            });
+          });
+        });
+
+        const pairs = [];
+        for (const kind of ['swimmer', 'school']) {
+          const values = [...names[kind]].filter(Boolean).sort((a, b) => a.localeCompare(b));
+          for (let i = 0; i < values.length; i++) {
+            const left = editorNameKey(values[i]);
+            if (!left) continue;
+            for (let j = i + 1; j < values.length; j++) {
+              const right = editorNameKey(values[j]);
+              if (!right || (left === right && values[i] === values[j])) continue;
+              const length = Math.max(left.length, right.length);
+              if (length >= 4 && 1 - editorNameDistance(left, right) / length >= 0.84) pairs.push({ kind, label: kind === 'swimmer' ? 'Swimmer' : 'School / club', pair: [values[i], values[j]] });
+            }
+          }
+        }
+
+        return { pairs, missing: [...details.values()].filter(row => row.missing.size).sort((a, b) => a.name.localeCompare(b.name)) };
+      }
+
+      function getEditorCandidateContext(meet, kind, name) {
+        const key = editorNameKey(name);
+        const context = new Set();
+        Object.entries(meet?.SwimmerDetails ?? {}).forEach(([swimmerName, swimmer]) => {
+          if (kind === 'swimmer' && editorNameKey(swimmerName) === key) {
+            context.add([swimmer?.Club && `Club: ${swimmer.Club}`, swimmer?.Group && `Group: ${swimmer.Group}`, swimmer?.Gender && `Gender: ${swimmer.Gender}`].filter(Boolean).join(' · '));
+          } else if (kind === 'school' && editorNameKey(swimmer?.Club) === key) {
+            context.add(`Swimmer: ${swimmerName} · Group: ${swimmer?.Group || 'Unknown'} · Gender: ${swimmer?.Gender || 'Unknown'}`);
+          }
+        });
+        const events = meet?.EventDetails && !Array.isArray(meet.EventDetails) ? Object.values(meet.EventDetails) : (meet?.EventDetails ?? []);
+        events.forEach(event => {
+          const heats = event?.HeatList && !Array.isArray(event.HeatList) ? Object.values(event.HeatList) : (event?.HeatList ?? []);
+          heats.forEach(heat => {
+            const boards = heat?.BoardList && !Array.isArray(heat.BoardList) ? Object.values(heat.BoardList) : (heat?.BoardList ?? []);
+            boards.forEach(board => {
+              const swimmer = String(board?.SwimerName ?? '').trim();
+              const club = String(board?.ClubName ?? '').trim();
+              if (kind === 'swimmer' && editorNameKey(swimmer) === key) context.add([club && `Club: ${club}`, `Event: ${event?.eventID ?? ''}`, `Heat: ${heat?.HeatID ?? ''}`].filter(Boolean).join(' · '));
+              if (kind === 'school' && editorNameKey(club) === key) context.add([swimmer && `Swimmer: ${swimmer}`, `Event: ${event?.eventID ?? ''}`, `Heat: ${heat?.HeatID ?? ''}`].filter(Boolean).join(' · '));
+            });
+          });
+        });
+        return [...context].filter(Boolean).slice(0, 4).join(' | ') || 'No roster or heat details available';
+      }
+
+      async function persistEditorCorrections(meet, actions, fileHandlePromise) {
+        const fileStem = String(meet?.FireBaseName || meet?.MeetName || 'CorrectedMeet').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim() || 'CorrectedMeet';
+        const body = JSON.stringify(meet, null, 2);
+        const jobs = [];
+        if (actions.live) jobs.push({ label: 'Live update', url: `${cmdurlwithHost}/SetLiveHeatDataCommands?CmdName=SetRunningHeatData` });
+        if (actions.local) jobs.push({ label: 'Local Heats file', url: `${cmdurlwithHost}/SetLiveHeatDataCommands?CmdName=SaveHeatFileToLocalFile&FileNametoSave=${encodeURIComponent(`${fileStem}.EejoHeat`)}` });
+        const tasks = jobs.map(async job => {
+          try {
+            const response = await fetch(job.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result?.message || result?.detail || `HTTP ${response.status}`);
+            return `${job.label}: saved`;
+          } catch (error) {
+            console.error(`${job.label} failed`, error);
+            return `${job.label}: failed (${error.message})`;
+          }
+        });
+
+        if (actions.disk) tasks.push((async () => {
+          try {
+            let handle = null;
+            if (fileHandlePromise) {
+              const chosen = await fileHandlePromise;
+              if (chosen.error) throw chosen.error;
+              handle = chosen.handle;
+            }
+            if (handle) {
+              const writable = await handle.createWritable();
+              await writable.write(body);
+              await writable.close();
+              return `Selected file (${handle.name}): saved`;
+            }
+            const url = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${fileStem}.json`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+            return 'JSON download started';
+          } catch (error) {
+            return error?.name === 'AbortError' ? 'Selected JSON save cancelled' : `Selected JSON save failed (${error.message})`;
+          }
+        })());
+        const results = await Promise.all(tasks);
+        if (results.length) alert(`Validated meet corrections saved:\n${results.join('\n')}`);
+      }
+
+      function makeValidationColumnsResizable(table) {
+        const headers = [...table.querySelectorAll('thead th')];
+        if (!headers.length) return;
+        const widths = headers.map(header => Math.max(50, header.getBoundingClientRect().width));
+        const columns = document.createElement('colgroup');
+        const updateWidths = () => {
+          [...columns.children].forEach((column, index) => { column.style.width = `${widths[index]}px`; });
+          table.style.width = `${widths.reduce((sum, width) => sum + width, 0)}px`;
+        };
+        headers.forEach((header, index) => {
+          columns.appendChild(document.createElement('col'));
+          const handle = document.createElement('span');
+          handle.className = 'validation-resize-handle';
+          handle.tabIndex = 0;
+          handle.setAttribute('role', 'separator');
+          handle.setAttribute('aria-orientation', 'vertical');
+          handle.setAttribute('aria-label', `Resize ${header.textContent.trim()} column`);
+          handle.title = 'Drag to resize column';
+          handle.addEventListener('pointerdown', event => {
+            if (event.button !== 0) return;
+            event.preventDefault();
+            const startX = event.clientX;
+            const startWidth = widths[index];
+            handle.setPointerCapture(event.pointerId);
+            const move = moveEvent => {
+              widths[index] = Math.max(50, startWidth + moveEvent.clientX - startX);
+              updateWidths();
+            };
+            const finish = () => {
+              handle.removeEventListener('pointermove', move);
+              handle.removeEventListener('lostpointercapture', finish);
+            };
+            handle.addEventListener('pointermove', move);
+            handle.addEventListener('lostpointercapture', finish);
+          });
+          handle.addEventListener('keydown', event => {
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+            event.preventDefault();
+            widths[index] = Math.max(50, widths[index] + (event.key === 'ArrowRight' ? 10 : -10));
+            updateWidths();
+          });
+          header.appendChild(handle);
+        });
+        table.prepend(columns);
+        updateWidths();
+      }
+
+      async function validateMeetEditorData(meet) {
+        if (!meet || typeof meet !== 'object') return;
+        editorNameAliases.swimmer.clear();
+        editorNameAliases.school.clear();
+        const { pairs, missing } = collectEditorValidationData(meet);
+        if (!pairs.length && !missing.length) return;
+
+        const dialog = document.getElementById('meetDataValidationDialog');
+        const mergeSection = document.getElementById('meetNameMergeSection');
+        const missingSection = document.getElementById('meetMissingDetailsSection');
+        const mergeContainer = document.getElementById('meetNameMergeCandidates');
+        const missingContainer = document.getElementById('meetMissingDetailsCandidates');
+        mergeContainer.replaceChildren();
+        missingContainer.replaceChildren();
+        mergeSection.hidden = pairs.length === 0;
+        missingSection.hidden = missing.length === 0;
+
+        if (pairs.length) {
+          const table = document.createElement('table');
+          table.innerHTML = '<thead><tr><th>Type</th><th>Names and details</th><th>Same?</th><th>Use this spelling</th></tr></thead>';
+          const tbody = document.createElement('tbody');
+          pairs.forEach(({ kind, label, pair }) => {
+            const row = document.createElement('tr');
+            const type = document.createElement('td'); type.textContent = label; row.appendChild(type);
+            const names = document.createElement('td');
+            pair.forEach(name => {
+              const entry = document.createElement('div'); entry.className = 'candidate-name';
+              const title = document.createElement('strong'); title.textContent = name;
+              const context = document.createElement('small'); context.textContent = getEditorCandidateContext(meet, kind, name);
+              entry.append(title, context); names.appendChild(entry);
+            });
+            row.appendChild(names);
+            const sameCell = document.createElement('td');
+            const same = document.createElement('input'); same.type = 'checkbox'; same.setAttribute('aria-label', `Treat ${pair[0]} and ${pair[1]} as the same ${label}`); sameCell.appendChild(same); row.appendChild(sameCell);
+            const canonicalCell = document.createElement('td');
+            const canonical = document.createElement('input'); canonical.type = 'text'; canonical.value = pair[0]; canonical.disabled = true;
+            same.addEventListener('change', () => { canonical.disabled = !same.checked; });
+            canonicalCell.appendChild(canonical); row.appendChild(canonicalCell);
+            tbody.appendChild(row);
+          });
+          table.appendChild(tbody);
+          const scroll = document.createElement('div'); scroll.className = 'validation-table-scroll'; scroll.appendChild(table); mergeContainer.appendChild(scroll);
+        }
+
+        if (missing.length) {
+          const table = document.createElement('table');
+          table.innerHTML = '<thead><tr><th>Apply</th><th>Swimmer</th><th>Missing</th><th>School / club</th><th>Group</th><th>Gender</th><th>Source</th></tr></thead>';
+          const tbody = document.createElement('tbody');
+          missing.forEach((item, index) => {
+            const row = document.createElement('tr'); row.dataset.validationIndex = String(index);
+            const applyCell = document.createElement('td'); const apply = document.createElement('input'); apply.type = 'checkbox'; apply.className = 'validation-apply'; applyCell.appendChild(apply); row.appendChild(applyCell);
+            const name = document.createElement('td'); name.textContent = item.name; row.appendChild(name);
+            const missingCell = document.createElement('td'); missingCell.textContent = [...item.missing].join(', '); row.appendChild(missingCell);
+            ['club', 'group', 'gender'].forEach(field => {
+              const cell = document.createElement('td'); const input = document.createElement('input'); input.type = 'text'; input.dataset.validationField = field; input.value = item[field]; cell.appendChild(input); row.appendChild(cell);
+            });
+            const source = document.createElement('td'); source.textContent = [...item.evidence].slice(0, 2).join(' | ') || 'Roster'; row.appendChild(source);
+            tbody.appendChild(row);
+          });
+          table.appendChild(tbody);
+          const scroll = document.createElement('div'); scroll.className = 'validation-table-scroll'; scroll.appendChild(table); missingContainer.appendChild(scroll);
+        }
+
+        const form = document.getElementById('meetDataValidationForm');
+        const skip = document.getElementById('meetValidationSkip');
+        const close = document.getElementById('meetValidationClose');
+        const result = await new Promise(resolve => {
+          const cleanup = value => { form.removeEventListener('submit', submit); skip.removeEventListener('click', cancel); close.removeEventListener('click', cancel); dialog.removeEventListener('cancel', cancel); resolve(value); };
+          const submit = event => {
+            event.preventDefault();
+            const merges = [...(mergeContainer.querySelector('tbody')?.rows ?? [])].map((row, index) => ({
+              kind: pairs[index].kind,
+              pair: pairs[index].pair,
+              same: row.cells[2].querySelector('input').checked,
+              canonical: row.cells[3].querySelector('input').value.trim()
+            })).filter(pair => pair.same && pair.canonical);
+            const corrections = [...missingContainer.querySelectorAll('tbody tr')].filter(row => row.querySelector('.validation-apply').checked).map(row => {
+              const item = missing[Number(row.dataset.validationIndex)];
+              return { name: item.name, rosterName: item.rosterName, newRoster: item.missing.has('Roster record'),
+                club: row.querySelector('[data-validation-field="club"]').value.trim(),
+                group: row.querySelector('[data-validation-field="group"]').value.trim(),
+                gender: row.querySelector('[data-validation-field="gender"]').value.trim() };
+            });
+            const invalid = corrections.find(item => item.newRoster && (!item.club || !item.group || !item.gender));
+            if (invalid) { alert(`Enter club, group, and gender before adding ${invalid.name} to the roster.`); return; }
+            const result = {
+              merges,
+              corrections,
+              actions: {
+                live: document.getElementById('meetValidationLive').checked,
+                local: document.getElementById('meetValidationLocal').checked,
+                disk: document.getElementById('meetValidationDisk').checked
+              },
+              fileHandlePromise: null
+            };
+            if (result.actions.disk && (merges.length || corrections.length) && window.showSaveFilePicker) {
+              const fileStem = String(meet?.FireBaseName || meet?.MeetName || 'CorrectedMeet').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim() || 'CorrectedMeet';
+              try {
+                result.fileHandlePromise = window.showSaveFilePicker({
+                  suggestedName: `${fileStem}.json`,
+                  types: [{ description: 'JSON file', accept: { 'application/json': ['.json'] } }]
+                }).then(handle => ({ handle }), error => error?.name === 'AbortError' ? ({ error }) : ({ fallback: true }));
+              } catch {
+                result.fileHandlePromise = Promise.resolve({ fallback: true });
+              }
+            }
+            cleanup(result);
+            dialog.close();
+          };
+          const cancel = event => { if (event) event.preventDefault(); cleanup(null); dialog.close(); };
+          form.addEventListener('submit', submit); skip.addEventListener('click', cancel); close.addEventListener('click', cancel); dialog.addEventListener('cancel', cancel); dialog.showModal();
+          dialog.querySelectorAll('.validation-table-scroll table').forEach(makeValidationColumnsResizable);
+        });
+
+        if (!result) return;
+        const roster = meet.SwimmerDetails && typeof meet.SwimmerDetails === 'object' && !Array.isArray(meet.SwimmerDetails) ? meet.SwimmerDetails : {};
+        meet.SwimmerDetails = roster;
+
+        result.merges.forEach(merge => merge.pair.forEach(name => editorNameAliases[merge.kind].set(editorNameKey(name), merge.canonical)));
+        if (result.merges.length) {
+          const mergedRoster = {};
+          Object.entries(meet.SwimmerDetails).forEach(([name, swimmer]) => {
+            const canonical = resolveEditorName(name, 'swimmer');
+            const record = { ...swimmer, Name: canonical, Club: resolveEditorName(swimmer?.Club, 'school') };
+            if (!mergedRoster[canonical]) mergedRoster[canonical] = record;
+            else {
+              const old = mergedRoster[canonical];
+              mergedRoster[canonical] = { ...record, ...old, Name: canonical,
+                Club: resolveEditorName(old.Club || record.Club, 'school'),
+                Events: [...new Map([...(old.Events || []), ...(record.Events || [])].map(item => [item?.EventName, item])).values()] };
+            }
+          });
+          meet.SwimmerDetails = mergedRoster;
+
+          const eventValues = meet.EventDetails && !Array.isArray(meet.EventDetails) ? Object.values(meet.EventDetails) : (meet.EventDetails || []);
+          eventValues.forEach(event => {
+            const heats = event?.HeatList && !Array.isArray(event.HeatList) ? Object.values(event.HeatList) : (event?.HeatList || []);
+            heats.forEach(heat => {
+              const boards = heat?.BoardList && !Array.isArray(heat.BoardList) ? Object.values(heat.BoardList) : (heat?.BoardList || []);
+              boards.forEach(board => {
+                const oldName = String(board?.SwimerName ?? board?.SwimerID ?? '').trim();
+                if (board?.SwimerName) board.SwimerName = resolveEditorName(board.SwimerName, 'swimmer');
+                if (board?.SwimerID && editorNameKey(board.SwimerID) === editorNameKey(oldName)) board.SwimerID = resolveEditorName(board.SwimerID, 'swimmer');
+                if (board?.ClubName) board.ClubName = resolveEditorName(board.ClubName, 'school');
+              });
+            });
+          });
+        }
+
+        result.corrections.forEach(item => {
+          const canonicalName = resolveEditorName(item.name, 'swimmer');
+          const existingKey = Object.keys(meet.SwimmerDetails).find(key =>
+            editorNameKey(key) === editorNameKey(canonicalName) || (item.rosterName && editorNameKey(key) === editorNameKey(item.rosterName))
+          );
+          const record = existingKey ? { ...meet.SwimmerDetails[existingKey] } : { Name: canonicalName, DOB: '', Events: [] };
+          record.Name = canonicalName;
+          if (item.club) record.Club = resolveEditorName(item.club, 'school');
+          if (item.group) record.Group = item.group;
+          if (item.gender) record.Gender = item.gender;
+          if (item.newRoster) {
+            const registrations = new Map((record.Events || []).map(event => [event?.EventName, event]));
+            const eventValues = meet.EventDetails && !Array.isArray(meet.EventDetails) ? Object.values(meet.EventDetails) : (meet.EventDetails || []);
+            eventValues.forEach(event => {
+              const eventId = String(event?.eventID ?? event?.ID ?? '').trim();
+              const heats = event?.HeatList && !Array.isArray(event.HeatList) ? Object.values(event.HeatList) : (event?.HeatList || []);
+              const isEntered = heats.some(heat => {
+                const boards = heat?.BoardList && !Array.isArray(heat.BoardList) ? Object.values(heat.BoardList) : (heat?.BoardList || []);
+                return boards.some(board => editorNameKey(resolveEditorName(board?.SwimerName ?? board?.SwimerID, 'swimmer')) === editorNameKey(canonicalName));
+              });
+              if (eventId && isEntered && !registrations.has(eventId)) {
+                registrations.set(eventId, { Available: true, BestTimeings: '0', EventName: eventId });
+              }
+            });
+            record.Events = [...registrations.values()];
+          }
+          if (existingKey && existingKey !== canonicalName) delete meet.SwimmerDetails[existingKey];
+          meet.SwimmerDetails[canonicalName] = record;
+
+          const eventValues = meet.EventDetails && !Array.isArray(meet.EventDetails) ? Object.values(meet.EventDetails) : (meet.EventDetails || []);
+          eventValues.forEach(event => {
+            const heats = event?.HeatList && !Array.isArray(event.HeatList) ? Object.values(event.HeatList) : (event?.HeatList || []);
+            heats.forEach(heat => {
+              const boards = heat?.BoardList && !Array.isArray(heat.BoardList) ? Object.values(heat.BoardList) : (heat?.BoardList || []);
+              boards.forEach(board => {
+                const boardName = String(board?.SwimerName ?? board?.SwimerID ?? '').trim();
+                if (boardName && editorNameKey(resolveEditorName(boardName, 'swimmer')) === editorNameKey(canonicalName) && !String(board?.ClubName ?? '').trim() && record.Club) {
+                  board.ClubName = resolveEditorName(record.Club, 'school');
+                }
+              });
+            });
+          });
+        });
+
+        if (result.merges.length || result.corrections.length) {
+          MeetUpdatedData = meet;
+          if (result.actions.live || result.actions.local || result.actions.disk) await persistEditorCorrections(meet, result.actions, result.fileHandlePromise);
+        }
+      }
+
+
+      async function SaveAndUpdateBitAlocation() {
+        try {
+          let SIDE_A_SwBits = []
+          let SIDE_B_SwBits = []
+          let PrimerySide = "PrimeryA";
+          var PrimerySideElmt = document.getElementById('PrimeryB');
+          if (PrimerySideElmt && PrimerySideElmt.checked == true) {
+            PrimerySide = "PrimeryB";
+
+          }
+          else {
+            PrimerySide = "PrimeryA";
+
+          }
+
+          var SideA_StartPin = document.getElementById('SideA-StartPin');
+          SIDE_A_SwBits[0] = SideA_StartPin.value
+
+          for (let i = 1; i <= 10; i++) {
+            var Bitholder = document.getElementById('SideA-B' + i + 'Pin');
+            if (Bitholder) {
+              SIDE_A_SwBits[i] = Bitholder.value;
+            }
+            else {
+              SIDE_A_SwBits[i] = 0;
+            }
+          }
+
+          var SideB_StartPin = document.getElementById('SideB-StartPin');
+          SIDE_B_SwBits[0] = SideB_StartPin.value
+
+          for (let i = 1; i <= 10; i++) {
+            var Bitholder = document.getElementById('SideB-B' + i + 'Pin');
+            if (Bitholder) {
+              SIDE_B_SwBits[i] = Bitholder.value;
+            }
+            else {
+              SIDE_B_SwBits[i] = 0;
+            }
+          }
+
+          cmdurl = cmdurlwithHost + "/SetLiveHeatCommands?CmdName=SetBitAlocation";
+          CmdParams = "&SIDE_A_SwBits=" + SIDE_A_SwBits + "&SIDE_B_SwBits=" + SIDE_B_SwBits + "&PrimerySide=" + PrimerySide;
+          ExecuteRestLocalCommands(cmdurl, CmdParams);
+
+        } catch (error) {
+          console.error('Error fetching data:', error);
+        }
+      }
+      async function ReloadCurrentSwbits() {
+
+        try {
+          cmdurl = cmdurlwithHost + "/SetLiveHeatCommands?CmdName=CurrentBitAlocation";
+          let response = await fetch(cmdurl);
+          let data = await response.json();
+
+          var SideA_StartPin = document.getElementById('SideA-StartPin');
+
+
+          if (SideA_StartPin) {
+
+            SideA_StartPin.value = data.commandReturnData.SIDE_A_SwBits[0]
+          }
+          //"SideA-B1Pin"
+          for (let i = 1; i <= 10; i++) {
+            var Bitholder = document.getElementById('SideA-B' + i + 'Pin');
+            if (Bitholder) {
+              Bitholder.value = data.commandReturnData.SIDE_A_SwBits[i];
+            }
+            else {
+              Bitholder.value = 0;
+            }
+          }
+
+          var SideB_StartPin = document.getElementById('SideB-StartPin');
+
+          if (SideB_StartPin) {
+
+            SideB_StartPin.value = data.commandReturnData.SIDE_B_SwBits[0]
+          }
+          //"SideB-B1Pin"
+          for (let i = 1; i <= 10; i++) {
+            var Bitholder = document.getElementById('SideB-B' + i + 'Pin');
+            if (Bitholder) {
+              Bitholder.value = data.commandReturnData.SIDE_B_SwBits[i];
+            }
+            else {
+              Bitholder.value = 0;
+            }
+          }
+        } catch (error) {
+          console.error('Error fetching data:', error);
+        }
+
+
+      }
+      setInterval(async () => { UpdateIOStatus() }, 500);
+
+
+      async function UpdateIOStatus() {
+        try {
+          var UpdateNeeded = document.getElementById('Updatebits');
+
+          if (UpdateNeeded && UpdateNeeded.checked) {
+            cmdurl = cmdurlwithHost + "/SetLiveHeatCommands?CmdName=StopWatchSwStatus";
+
+            let response = await fetch(cmdurl);
+            let data = await response.json();
+
+            for (let i = 0; i < 32; i++) {
+              var Bitholder = document.getElementById('bit' + i);
+              if (Bitholder && data.commandReturnData.StopWatchSwStatus[i] == 1) {
+                Bitholder.style.backgroundColor = 'Green';
+              }
+              else {
+                Bitholder.style.backgroundColor = 'red';
+              }
+            }
+            var SideA_StartPin = document.getElementById('SideA-StartPin');
+            if (data.commandReturnData.StopWatchSwStatus[SideA_StartPin.value] == 1) {
+              SideA_StartPin.style.backgroundColor = 'Green';
+            }
+            else {
+              SideA_StartPin.style.backgroundColor = 'red';
+            }
+
+            for (let i = 1; i <= 10; i++) {
+              var Bitholder = document.getElementById('SideA-B' + i + 'Pin');
+
+              if (data.commandReturnData.StopWatchSwStatus[Bitholder.value] == 1) {
+                Bitholder.style.backgroundColor = 'Green';
+              }
+              else {
+                Bitholder.style.backgroundColor = 'red';
+              }
+            }
+
+
+            var SideB_StartPin = document.getElementById('SideB-StartPin');
+            if (data.commandReturnData.StopWatchSwStatus[SideB_StartPin.value] == 1) {
+              SideB_StartPin.style.backgroundColor = 'Green';
+            }
+            else {
+              SideB_StartPin.style.backgroundColor = 'red';
+            }
+
+            for (let i = 1; i <= 10; i++) {
+              var Bitholder = document.getElementById('SideB-B' + i + 'Pin');
+
+              if (data.commandReturnData.StopWatchSwStatus[Bitholder.value] == 1) {
+                Bitholder.style.backgroundColor = 'Green';
+              }
+              else {
+                Bitholder.style.backgroundColor = 'red';
+              }
+            }
+          }
+        } catch (error) {
+          console.error('Error fetching data:', error);
+        }
+
+      }
+      UpdateIOStatus();
+      async function LoadHeatNames(HeatFileSource) {
+        const loadSequence = ++meetLoadSequence;
+        if (HeatFileSource !== 'Local') editorRefreshSource = null;
+        if (HeatFileSource === "Online") {
+          const result = await FetchMeetNames();
+          if (loadSequence !== meetLoadSequence) return;
+          if (!result.ok) {
+            showToast('Could not load cloud meets: ' + result.error, { type: 'error', persistent: true });
+            return;
+          }
+          MeetDataFirebase = result.data;
+          MeetNameArray = result.meets;
+          selectedCloudMeetKey = null;
+          cloudMeetBaseline = null;
+          syncScopedUploadVisibility();
+          ['tblMeet', 'tblGroups', 'tblEvents', 'tblSwDetails', 'tblHeatDetails'].forEach(ClearTable);
+          initMeetNames('Online');
+          if (!MeetNameArray.length) {
+            showToast('No complete meets found in Firebase.', { type: 'info', duration: 6000 });
+          }
+          return;
+        }
+
+        // showhide("BusyIndicatorpop", "Loading Heat...");
+
+        selectedCloudMeetKey = null;
+        cloudMeetBaseline = null;
+        syncScopedUploadVisibility();
+        MeetNameArray = [];
+        initMeetNames(HeatFileSource);
+        ClearTable('tblMeet');
+        ClearTable('tblGroups');
+        ClearTable('tblEvents');
+        ClearTable('tblSwDetails');
+        ClearTable('tblHeatDetails');
+        switch (HeatFileSource) {
+
+          case "Local":
+
+            try {
+              await validateMeetEditorData(MeetUpdatedData);
+              Meetdteails = ExtractMeetInfo(MeetUpdatedData, "");
+              GenerateMeetTable(Meetdteails.MeetName, Meetdteails.MeetAddress, Meetdteails.MeetDate, Meetdteails.Boards);
+              GenerateGroupTable(Meetdteails.GroupDetails);
+              ReloadData('Groups');
+              GenerateEventTable(Meetdteails.EventList);
+              ReloadData('Events');
+              GenerateSwimmersTable(Meetdteails.SwimmerDetails);
+              GenerateHeatDetailsTable(Meetdteails.HeatList)
+              showhide("BusyIndicatorpop", "Loading Heat...");
+
+
+            } catch (error) {
+              console.error('Error fetching data:', error);
+            }
+            break;
+
+
+          case "GetRunningHeatData":
+            cmdurl = cmdurlwithHost + "/SetLiveHeatCommands?CmdName=GetRunningHeatData";
+            try {
+
+              // To be tested
+              let returndata = await ExecuteRestLocalCommands(cmdurl);
+              data = returndata.data;
+
+              // let response = await fetch(cmdurl);
+              // let data = await response.json();
+              MeetDataFirebase = data.commandReturnData;
+              Meetdteails = ExtractMeetInfo(MeetDataFirebase, "");
+              MeetUpdatedData = Meetdteails.CurrentMeet;
+              const originalLive = JSON.stringify(MeetUpdatedData);
+              await validateMeetEditorData(MeetUpdatedData);
+              Meetdteails = ExtractMeetInfo(MeetUpdatedData, "");
+              GenerateMeetTable(Meetdteails.MeetName, Meetdteails.MeetAddress, Meetdteails.MeetDate, Meetdteails.Boards);
+              GenerateGroupTable(Meetdteails.GroupDetails);
+              ReloadData('Groups');
+              GenerateEventTable(Meetdteails.EventList);
+              ReloadData('Events');
+              GenerateSwimmersTable(Meetdteails.SwimmerDetails);
+              GenerateHeatDetailsTable(Meetdteails.HeatList)
+
+              editorMarkLoaded({ type: 'GetRunningHeatData' }, JSON.stringify(MeetUpdatedData) !== originalLive);
+
+            } catch (error) {
+              console.error('Error fetching data:', error);
+            }
+            break;
+          case "Offline":
+            cmdurl = cmdurlwithHost + "/getAvailableHeatNames";
+            try {
+              let response = await fetch(cmdurl);
+              let data = await response.json();
+              if (loadSequence !== meetLoadSequence) return;
+              // console.log(data);
+              MeetNameArray = LoadHeatFileName(data);
+              NoofBoards = MeetNameArray.Boards;
+              // MeetNameArray = LoadHeatFileName(data);
+              initMeetNames(HeatFileSource);
+
+            } catch (error) {
+              console.error('Error fetching data:', error);
+            }
+
+            break;
+
+          default:
+            break;
+        }
+        showhide("BusyIndicatorpop", "");
+
+      }
+
+      async function initMeetNames(HeatFileSource) {
+        new MultiSelect('#MeetSelect', {
+          data: MeetNameArray,
+          placeholder: 'Select Meet',
+          search: true,
+          selectAll: false,
+          listAll: true,
+          max: 1,
+          onChange: function (value, text, element) {
+            ////console.log('Change:', value, text, element);
+          },
+          onSelect: async function (value, text, element) {
+            ClearTable('tblMeet');
+            ClearTable('tblGroups');
+            ClearTable('tblEvents');
+            ClearTable('tblSwDetails');
+            ClearTable('tblHeatDetails');
+
+            if (HeatFileSource == "Online") {
+              const selectedMeet = MeetDataFirebase[value];
+              if (!selectedMeet || typeof selectedMeet !== 'object') {
+                showToast('The selected cloud meet is no longer available.', { type: 'error' });
+                return;
+              }
+              selectedCloudMeetKey = value;
+              cloudMeetBaseline = JSON.parse(JSON.stringify(selectedMeet));
+              const originalCloud = JSON.stringify(selectedMeet);
+              syncScopedUploadVisibility();
+              Meetdteails = ExtractMeetInfo(selectedMeet);
+              MeetUpdatedData = Meetdteails.CurrentMeet;
+              await validateMeetEditorData(MeetUpdatedData);
+              Meetdteails = ExtractMeetInfo(MeetUpdatedData, value);
+              GenerateMeetTable(Meetdteails.MeetName, Meetdteails.MeetAddress, Meetdteails.MeetDate, Meetdteails.Boards);
+              GenerateGroupTable(Meetdteails.GroupDetails);
+              ReloadData('Groups');
+              GenerateEventTable(Meetdteails.EventList);
+              ReloadData('Events');
+              GenerateSwimmersTable(Meetdteails.SwimmerDetails);
+              GenerateHeatDetailsTable(Meetdteails.HeatList)
+              editorMarkLoaded({ type: 'Online', key: value }, JSON.stringify(MeetUpdatedData) !== originalCloud);
+            }
+            else if (HeatFileSource == "Offline") {
+              cmdurl = cmdurlwithHost + "/SetLiveHeatCommands?CmdName=ReadHeatFromLocalFile&HeatFileName=" + encodeURIComponent(value);
+
+              try {
+                let response = await fetch(cmdurl);
+                let data = await response.json();
+                // console.log(data);
+                MeetDataFirebase = data.commandReturnData;
+                // MeetNameArray = LoadHeatFileName(data);
+                Meetdteails = ExtractMeetInfo(MeetDataFirebase, value);
+                MeetUpdatedData = Meetdteails.CurrentMeet;
+                const originalOffline = JSON.stringify(MeetUpdatedData);
+                await validateMeetEditorData(MeetUpdatedData);
+                Meetdteails = ExtractMeetInfo(MeetUpdatedData, value);
+                GenerateMeetTable(Meetdteails.MeetName, Meetdteails.MeetAddress, Meetdteails.MeetDate, Meetdteails.Boards);
+                GenerateGroupTable(Meetdteails.GroupDetails);
+                ReloadData('Groups');
+                GenerateEventTable(Meetdteails.EventList);
+                ReloadData('Events');
+                GenerateSwimmersTable(Meetdteails.SwimmerDetails);
+                GenerateHeatDetailsTable(Meetdteails.HeatList)
+                editorMarkLoaded({ type: 'Offline', key: value }, JSON.stringify(MeetUpdatedData) !== originalOffline);
+
+              } catch (error) {
+                console.error('Error fetching data:', error);
+              }
+
+              // CmdToSend = "CmdName=" + "SaveHeatFileToLocalFile" + "&HeatData=" + JSON.stringify(MeetUpdatedData) + "&FileNametoSave=" + "TestMeet1.EejoHeat";
+
+            }
+
+
+          },
+          onUnselect: function (value, text, element) {
+            if (editorRefreshSource?.key === value) editorRefreshSource = null;
+            if (HeatFileSource === 'Online' && selectedCloudMeetKey === value) {
+              selectedCloudMeetKey = null;
+              cloudMeetBaseline = null;
+              syncScopedUploadVisibility();
+              document.querySelectorAll('.heat-upload-online').forEach(button => { button.hidden = true; });
+            }
+          }
+        });
+      }
+      function ClearTable(TableName) {
+        var tableHeaderRowCount = 1;
+        if (TableName == 'tblMeet') {
+          tableHeaderRowCount = 0;
+        }
+
+        var table = document.getElementById(TableName);
+        var rowCount = table.rows.length;
+        for (var i = tableHeaderRowCount; i < rowCount; i++) {
+          table.deleteRow(tableHeaderRowCount);
+        }
+
+      }
+      async function FetchMeetNames() {
+        const response = await ExecuteRestLocalCommands(MeetDataFirebaseURL, 'Fetching meets from Firebase');
+        if (!response.ok) return response;
+        if (response.data !== null && typeof response.data !== 'object') {
+          return { ok: false, error: 'Unexpected Firebase response.' };
+        }
+        const data = response.data || {};
+        const entries = Object.entries(data).filter(([, meet]) =>
+          meet && typeof meet === 'object' && typeof meet.MeetName === 'string' && meet.MeetName.trim()
+        );
+        const nameCounts = new Map();
+        entries.forEach(([, meet]) => nameCounts.set(meet.MeetName, (nameCounts.get(meet.MeetName) || 0) + 1));
+        const meets = entries.map(([key, meet]) => ({
+          value: key,
+          text: nameCounts.get(meet.MeetName) > 1 ? `${meet.MeetName} (${key})` : meet.MeetName
+        }));
+        return { ok: true, data, meets };
+      }
+
+      function validateFirebaseKeys(value, path = 'meet') {
+        if (!value || typeof value !== 'object') return;
+        for (const [key, child] of Object.entries(value)) {
+          if (!Array.isArray(value) && (!key || /[.#$\[\]\/\u0000-\u001f\u007f]/.test(key))) {
+            throw new Error(`Invalid Firebase key at ${path}: ${key}`);
+          }
+          validateFirebaseKeys(child, `${path}/${key}`);
+        }
+      }
+
+      async function uploadSingleHeatOnline(index, button) {
+        if (button.disabled || cloudWriteInProgress) return;
+        cloudWriteInProgress = true;
+        button.disabled = true;
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 30000);
+        let writing = false;
+        try {
+          const meetKey = selectedCloudMeetKey;
+          const row = document.getElementById('tblHeatDetailsRow' + index);
+          const heatInput = document.getElementById('HeatNamecell' + index);
+          const eventKey = row?.dataset.sourceEventKey;
+          const heatKey = row?.dataset.sourceHeatKey;
+          const heatId = row?.dataset.sourceHeatId;
+          if (!meetKey || !row || !eventKey || !heatKey || !heatId) throw new Error('Load this heat from an online meet before uploading.');
+          if (heatInput?.value.trim() !== heatId) throw new Error('The heat ID was changed. Restore it before uploading this heat.');
+          if (!document.getElementById('tblSwlist' + index)) throw new Error('Heat lane details are missing.');
+          if ([meetKey, eventKey, heatKey].some(key => /[.#$\[\]\/\u0000-\u001f\u007f]/.test(key))) throw new Error('The Firebase path contains an invalid key.');
+          const event = MeetUpdatedData?.EventDetails?.[eventKey];
+          const originalHeat = event?.HeatList?.[heatKey];
+          if (!originalHeat || String(originalHeat.HeatID ?? heatKey) !== heatId) throw new Error('The original cloud heat could not be identified. Reload the online meet.');
+          const matches = Object.entries(event.HeatList).filter(([key, heat]) => key === heatId || heat?.HeatID === heatId);
+          if (matches.length !== 1 || matches[0][0] !== heatKey) throw new Error('This event has ambiguous heat IDs. Correct them before uploading.');
+          const snapshot = JSON.parse(JSON.stringify({ EventDetails: { [eventKey]: event }, SwimmerDetails: MeetUpdatedData.SwimmerDetails || {} }));
+          captureSingleHeat(index, snapshot);
+          const payload = snapshot.EventDetails[eventKey]?.HeatList?.[heatId];
+          if (!payload || payload.HeatID !== heatId) throw new Error('Could not capture this heat.');
+          validateFirebaseKeys(payload, 'heat');
+          const url = `${FirebaseURLToWrite}${encodeURIComponent(meetKey)}/EventDetails/${encodeURIComponent(eventKey)}/HeatList/${encodeURIComponent(heatKey)}.json`;
+          showhide('BusyIndicatorpop', 'Uploading heat online');
+          showToast('Checking cloud heat…', { type: 'loading', persistent: true });
+          const current = await fetch(url, { signal: controller.signal, headers: { 'X-Firebase-ETag': 'true' } });
+          if (!current.ok) throw new Error(`Could not check the cloud heat (HTTP ${current.status}).`);
+          const remote = await current.json();
+          const etag = current.headers.get('ETag');
+          if (remote === null || !etag) throw new Error('The cloud heat is missing or cannot be checked. Reload the online meet.');
+          if (selectedCloudMeetKey !== meetKey || !row.isConnected) throw new Error('The selected meet changed; upload cancelled.');
+          const canonical = value => {
+            if (value === null || typeof value !== 'object') return value;
+            const result = {};
+            Object.keys(value).sort().forEach(key => { if (value[key] !== null) result[key] = canonical(value[key]); });
+            return result;
+          };
+          const baselineHeat = cloudMeetBaseline?.EventDetails?.[eventKey]?.HeatList?.[heatKey];
+          if (!baselineHeat || JSON.stringify(canonical(remote)) !== JSON.stringify(canonical(baselineHeat))) {
+            throw new Error('The cloud heat changed since it was loaded. Reload it before uploading.');
+          }
+          writing = true;
+          const body = JSON.stringify(payload);
+          const response = await fetch(url, { method: 'PUT', signal: controller.signal, headers: { 'Content-Type': 'application/json', 'If-Match': etag }, body });
+          if (!response.ok) {
+            if (response.status === 412) throw new Error('The cloud heat changed during upload. Reload it and try again.');
+            throw new Error(`Firebase rejected the heat upload (HTTP ${response.status}).`);
+          }
+          if (selectedCloudMeetKey === meetKey && cloudMeetBaseline?.EventDetails?.[eventKey]?.HeatList) {
+            cloudMeetBaseline.EventDetails[eventKey].HeatList[heatKey] = payload;
+          }
+          const localCopy = await mirrorFirebaseUpload(url);
+          showToast(localCopy.ok ? 'Heat uploaded and local copy saved.' : 'Cloud saved, but local copy failed: ' + localCopy.error, { type: localCopy.ok ? 'success' : 'error', persistent: !localCopy.ok, duration: 8000 });
+          showCloudSavePath(url, 'Cloud heat saved', localCopy);
+        } catch (error) {
+          console.error('Heat upload failed:', error);
+          const message = writing && (error.name === 'AbortError' || error instanceof TypeError)
+            ? 'Upload outcome is unknown. Check the cloud heat before retrying.' : error.message;
+          showToast(message || 'Could not upload the heat.', { type: 'error', persistent: true });
+        } finally {
+          clearTimeout(timeout);
+          showhide('BusyIndicatorpop', '');
+          button.disabled = false;
+          cloudWriteInProgress = false;
+        }
+      }
+
+      function captureCloudMeetSnapshot() {
+        if (typeof MeetUpdatedData === 'undefined' || !MeetUpdatedData || !document.getElementById('tblMeet_MeetName')) {
+          throw new Error('Load a meet before uploading.');
+        }
+        const snapshot = JSON.parse(JSON.stringify(MeetUpdatedData));
+        CaptureMeetTable(snapshot, true);
+        if (!snapshot.MeetName) throw new Error('Enter a meet name before uploading.');
+        CaptureGroupTable(snapshot, true);
+        const table = document.getElementById('tblEvents');
+        if (!table) throw new Error('Event details are not loaded.');
+        snapshot.EventList = Array.from(table.rows).slice(1).map(row => {
+          const match = /^tblEventsRow(\d+)$/.exec(row.id || '');
+          if (!match) throw new Error('An event row is missing its identifier.');
+          const parts = ['EventDistencecell', 'EventStrokecell', 'EventGroupcell', 'EventGendercell']
+            .map(prefix => document.getElementById(prefix + match[1])?.value?.trim());
+          if (parts.some(part => part === undefined)) throw new Error('An event row is missing a control.');
+          return parts.join('_');
+        });
+        CaptureHeatDetailsTable(snapshot, true);
+        CaptureSwDetailsTable(snapshot, true);
+        return snapshot;
+      }
+
+      let cloudCreateInProgress = false;
+      function askCloudMeetKey(suggestedKey) {
+        const dialog = document.getElementById('cloudMeetKeyDialog');
+        const form = document.getElementById('cloudMeetKeyForm');
+        const input = document.getElementById('cloudMeetKeyInput');
+        const cancelButton = document.getElementById('cloudMeetKeyCancel');
+        input.value = suggestedKey;
+        return new Promise(resolve => {
+          const finish = value => {
+            form.removeEventListener('submit', submit);
+            cancelButton.removeEventListener('click', cancel);
+            dialog.removeEventListener('cancel', cancel);
+            dialog.close();
+            resolve(value);
+          };
+          const submit = event => { event.preventDefault(); finish(input.value); };
+          const cancel = event => { event.preventDefault(); finish(null); };
+          form.addEventListener('submit', submit);
+          cancelButton.addEventListener('click', cancel);
+          dialog.addEventListener('cancel', cancel);
+          dialog.showModal();
+          input.focus(); input.select();
+        });
+      }
+
+      function confirmCloudOverwrite(url, message = 'The Firebase key already exists. Continuing will replace the entire existing meet, including all its events, heats, swimmers and results. This cannot be undone.', title = 'Replace existing cloud meet?') {
+        const dialog = document.getElementById('cloudOverwriteDialog');
+        const form = document.getElementById('cloudOverwriteForm');
+        const cancelButton = document.getElementById('cloudOverwriteCancel');
+        document.getElementById('cloudOverwritePath').value = url;
+        document.getElementById('cloudOverwriteTitle').textContent = title;
+        document.getElementById('cloudOverwriteMessage').textContent = message;
+        document.getElementById('cloudOverwriteSubmit').textContent = title === 'Confirm scoped upload' ? 'Upload selected table' : 'Replace existing meet';
+        return new Promise(resolve => {
+          const finish = value => {
+            form.removeEventListener('submit', submit);
+            cancelButton.removeEventListener('click', cancel);
+            dialog.removeEventListener('cancel', cancel);
+            dialog.close();
+            resolve(value);
+          };
+          const submit = event => { event.preventDefault(); finish(true); };
+          const cancel = event => { event.preventDefault(); finish(false); };
+          form.addEventListener('submit', submit);
+          cancelButton.addEventListener('click', cancel);
+          dialog.addEventListener('cancel', cancel);
+          dialog.showModal();
+          cancelButton.focus();
+        });
+      }
+
+      async function readCloudMeetEtag(url) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 15000);
+        try {
+          const response = await fetch(url, { signal: controller.signal, headers: { 'X-Firebase-ETag': 'true' } });
+          if (!response.ok) throw new Error(`Could not check the existing cloud meet (HTTP ${response.status}).`);
+          const meet = await response.json();
+          const etag = response.headers.get('ETag');
+          if (meet === null || !etag) throw new Error('The existing cloud meet could not be verified. Reload and try again.');
+          return etag;
+        } finally {
+          clearTimeout(timeout);
+        }
+      }
+
+      function showCloudSavePath(url, title = 'Cloud meet saved', localCopy = null) {
+        const path = document.getElementById('cloudSavePath');
+        const dialog = document.getElementById('cloudSavePathDialog');
+        document.getElementById('cloudSavePathTitle').textContent = title;
+        document.getElementById('cloudSaveLocalStatus').textContent = localCopy ? (localCopy.ok ? localCopy.message : 'Cloud saved, but local copy failed: ' + localCopy.error) : '';
+        path.value = url;
+        dialog.showModal();
+        path.focus();
+        path.select();
+      }
+
+      async function createCloudMeet() {
+        if (cloudCreateInProgress || cloudWriteInProgress) return;
+        cloudCreateInProgress = true;
+        cloudWriteInProgress = true;
+        try {
+          const snapshot = captureCloudMeetSnapshot();
+          const prefix = snapshot.MeetName.trim().replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || 'Meet';
+          const random = new Uint32Array(2);
+          crypto.getRandomValues(random);
+          const suggestedKey = `${prefix}_${Date.now()}_${Array.from(random, n => n.toString(16).padStart(8, '0')).join('')}`;
+          const existingKey = selectedCloudMeetKey || (typeof snapshot.FireBaseName === 'string' ? snapshot.FireBaseName.trim() : '');
+          const answer = await askCloudMeetKey(existingKey || suggestedKey);
+          if (answer === null) return;
+          const key = answer.trim();
+          if (!key || /[.#$\[\]\/\u0000-\u001f\u007f]/.test(key) || new TextEncoder().encode(key).length > 768) {
+            throw new Error('Invalid Firebase key. Avoid . # $ [ ] / and control characters.');
+          }
+          snapshot.FireBaseName = key;
+          validateFirebaseKeys(snapshot);
+          const saveUrl = FirebaseURLToWrite + encodeURIComponent(key) + '.json';
+          let result = await ExecuteRestLocalCommands(saveUrl, 'Saving cloud meet', '', {
+            method: 'PUT', body: JSON.stringify(snapshot), expectJson: true,
+            headers: { 'Content-Type': 'application/json', 'If-Match': 'null_etag' }, silentStatuses: [412]
+          });
+          let replaced = false;
+          if (!result.ok && result.status === 412) {
+            const etag = await readCloudMeetEtag(saveUrl);
+            if (!await confirmCloudOverwrite(saveUrl)) {
+              showToast('Cloud upload cancelled; the existing meet was not changed.', { type: 'info' });
+              return;
+            }
+            result = await ExecuteRestLocalCommands(saveUrl, 'Replacing cloud meet', '', {
+              method: 'PUT', body: JSON.stringify(snapshot), expectJson: true,
+              headers: { 'Content-Type': 'application/json', 'If-Match': etag }, silentStatuses: [412]
+            });
+            replaced = true;
+          }
+          if (!result.ok) {
+            const message = result.status === 412 ? 'The cloud meet changed during confirmation. Reload and try again.' :
+              result.status ? `Firebase rejected the upload: ${result.error}` :
+              `Upload outcome is unknown: ${result.error}. Check the cloud for key ${key} before retrying.`;
+            showToast(message, { type: 'error', persistent: true });
+            return;
+          }
+          const localCopy = result.localCopy;
+          showToast(localCopy && !localCopy.ok ? 'Cloud saved, but local copy failed: ' + localCopy.error : `${replaced ? 'Replaced' : 'Created'} cloud meet: ${key}`, { type: localCopy && !localCopy.ok ? 'error' : 'success', persistent: !!localCopy && !localCopy.ok, duration: 8000 });
+          showCloudSavePath(saveUrl, 'Cloud meet saved', localCopy);
+        } catch (error) {
+          console.error('Cloud meet creation failed:', error);
+          showToast(error.message || 'Could not create cloud meet.', { type: 'error', persistent: true });
+        } finally {
+          cloudCreateInProgress = false;
+          cloudWriteInProgress = false;
+        }
+      }
+      // To detect connectd Eejo on network
+
+      function saveJSONToFile(data, filename = "data.json") {
+        // Convert JSON object to string
+        const jsonStr = JSON.stringify(data, null, 2);
+
+        // Create a Blob from the string
+        const blob = new Blob([jsonStr], { type: "application/json" });
+
+        // Create a temporary anchor element
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+
+        // Trigger the download
+        document.body.appendChild(a);
+        a.click();
+
+        // Clean up
+        document.body.removeChild(a);
+        URL.revokeObjectURL(a.href);
+      }
+
+      // --- New helpers for selective seeding when swimmers change ---
+      function _getSwimmerIds(meet) {
+        if (!meet) return [];
+        let arr = meet.SwimmerDetails;
+        if (!arr) return [];
+        // If not an array, try to normalize common cases:
+        if (!Array.isArray(arr)) {
+          // case: object with numeric keys -> convert to values
+          if (typeof arr === 'object' && arr !== null) {
+            arr = Object.values(arr);
+          } else if (typeof arr === 'string') {
+            // case: JSON string
+            try {
+              const parsed = JSON.parse(arr);
+              arr = Array.isArray(parsed) ? parsed : [parsed];
+            } catch (e) {
+              return [];
+            }
+          } else {
+            return [];
+          }
+        }
+        return arr
+          .map(s => {
+            if (!s) return null;
+            // handle nested swimmer object shapes
+            return (s.Id || s.id || s.SWid || s.SwimmerID || s.SW_ID || s.swimmerId || s.SWId);
+          })
+          .filter(Boolean)
+          .map(String);
+      }
+
+      function _computeSwimmerDiff(prevIds, currIds) {
+        const p = new Set(prevIds || []);
+        const c = new Set(currIds || []);
+        const added = [...c].filter(x => !p.has(x));
+        const removed = [...p].filter(x => !c.has(x));
+        return { added, removed, changed: (added.length + removed.length) > 0 };
+      }
+
+      // Find heat indices that reference any of the changed swimmer ids.
+      // Uses a robust check (inspect common fields or fallback to JSON text search).
+      function _findAffectedHeatIndices(meetData, changedIds) {
+        if (!meetData || !Array.isArray(meetData.HeatList) || !changedIds || changedIds.length === 0) return [];
+        const indices = [];
+        const idSet = new Set(changedIds.map(String));
+        meetData.HeatList.forEach((heat, idx) => {
+          try {
+            // Normalize entries/lane arrays if they are objects
+            const entries = Array.isArray(heat.Entries) ? heat.Entries :
+              (heat.Entries && typeof heat.Entries === 'object') ? Object.values(heat.Entries) : [];
+            const lanes = Array.isArray(heat.Lanes) ? heat.Lanes :
+              (heat.Lanes && typeof heat.Lanes === 'object') ? Object.values(heat.Lanes) : [];
+
+            let matched = false;
+            for (const e of entries) {
+              const sid = (e && (e.Id || e.id || e.SWid || e.swimmerId || e.SwimmerID));
+              if (sid && idSet.has(String(sid))) { indices.push(idx); matched = true; break; }
+            }
+            if (matched) return;
+            for (const l of lanes) {
+              const sid = (l && (l.SWid || l.Id || l.id || l.swimmerId || l.SwimmerID));
+              if (sid && idSet.has(String(sid))) { indices.push(idx); matched = true; break; }
+            }
+            if (matched) return;
+            // Fallback: string search (cheap)
+            const s = JSON.stringify(heat || {});
+            for (const id of idSet) {
+              if (s.includes(String(id))) { indices.push(idx); break; }
+            }
+          } catch (e) {
+            // ignore and continue
+          }
+        });
+        return indices;
+      }
+
+      // Try to reseed only affected heats. If page provides a single-heat generator
+      // (GenerateHeatDetailsTableForSingle or UpdateHeatUI) we use it. Otherwise fall back
+      // to full regenerate but we log this so the behaviour is visible.
+      function _reseedHeatsSelective(indices, meetData) {
+        if (!indices || indices.length === 0) return;
+        try {
+          if (typeof GenerateHeatDetailsTableForSingle === 'function') {
+            indices.forEach((i) => {
+              try { GenerateHeatDetailsTableForSingle(meetData.HeatList[i], i); } catch (e) { console.warn('single heat generate failed', e); }
+            });
+            console.info('Reseeded affected heats (single):', indices);
+            return;
+          }
+          if (typeof UpdateHeatUI === 'function') {
+            indices.forEach((i) => {
+              try { UpdateHeatUI(meetData.HeatList[i], i); } catch (e) { console.warn('UpdateHeatUI failed', e); }
+            });
+            console.info('Updated affected heats (UpdateHeatUI):', indices);
+            return;
+          }
+        } catch (e) {
+          console.warn('Selective reseed helpers threw:', e);
+        }
+        // Fallback: full regenerate but inform in console
+        console.warn('Selective reseed not supported by page — falling back to full heat regenerate. Affected indices:', indices);
+        if (typeof GenerateHeatDetailsTable === 'function') {
+          try { GenerateHeatDetailsTable(meetData.HeatList); } catch (e) { console.error('Full heat regenerate failed', e); }
+        }
+      }
+
+      // --- Replace CaptureEdits to do selective reseeding for swimmer changes ---
+      async function CaptureEdits(FileOptions) {
+        if (FileOptions === 'Cloud') return createCloudMeet();
+        try {
+          showhide("BusyIndicatorpop", "Capturing Edits....");
+          showToast("Capturing Edits...." + " in progress…", { type: 'loading', persistent: true });
+
+
+          // Snapshot previous swimmers to compute delta
+          const prevSwimmerIds = _getSwimmerIds(MeetUpdatedData);
+
+          // Capture all edit sections
+          MeetUpdatedData = CaptureMeetTable(MeetUpdatedData);
+          MeetUpdatedData = CaptureGroupTable(MeetUpdatedData);
+          ReloadData("Events");
+          MeetUpdatedData.EventList = AvailableEvents;
+          MeetUpdatedData = CaptureHeatDetailsTable(MeetUpdatedData);
+
+          // Capture swimmers and compute diff
+          MeetUpdatedData = CaptureSwDetailsTable(MeetUpdatedData);
+          const newSwimmerIds = _getSwimmerIds(MeetUpdatedData);
+          const diff = _computeSwimmerDiff(prevSwimmerIds, newSwimmerIds);
+
+          // If swimmers changed, reseed only affected heats
+          if (diff.changed) {
+            try {
+              const affected = _findAffectedHeatIndices(MeetUpdatedData, [...diff.added, ...diff.removed]);
+              if (affected.length > 0) {
+                _reseedHeatsSelective(affected, MeetUpdatedData);
+              } else {
+                // no direct heat references found -> no change needed, but log
+                console.info('Swimmers changed but no heats referenced the changed IDs; no heats reseeded.', diff);
+              }
+            } catch (e) {
+              console.error('Error while reseeding affected heats:', e);
+              // fallback to full update so UI remains consistent
+              if (typeof GenerateHeatDetailsTable === 'function') GenerateHeatDetailsTable(MeetUpdatedData.HeatList);
+            }
+          }
+
+          SelectedMeetFile = document.getElementById("tblMeet_MeetName") ? document.getElementById("tblMeet_MeetName").value : null;
+
+          switch (FileOptions) {
+            case 'Update':
+              cmdurl = cmdurlwithHost + "/SetLiveHeatCommands?CmdName=SaveHeatFileToLocalFile";
+              CmdParams = "&HeatData=" + JSON.stringify(MeetUpdatedData) + "&FileNametoSave=" + SelectedMeetFile + ".EejoHeat";
+              ExecuteRestLocalCommands(cmdurl, CmdParams);
+              break;
+            case 'InitLocal':
+              cmdurl = cmdurlwithHost + "/SetLiveHeatCommands?CmdName=InitTimerFromLocalFile";
+              CmdParams = "&HeatFileName=" + SelectedMeetFile + ".EejoHeat" + "&OverWriteOption=1";
+              ExecuteRestLocalCommands(cmdurl, CmdParams);
+              break;
+            case 'InitHeatFromLocalDisk':
+              cmdurl = cmdurlwithHost + "/SetLiveHeatCommands?CmdName=InitHeatFromLocalDisk";
+              saveJSONToFile(MeetUpdatedData, SelectedMeetFile);
+              CmdParams = "&HeatFileName=" + SelectedMeetFile + ".EejoHeat" + "&OverWriteOption=1HeatFileDiskpath=" + HeatFileDiskpath;
+              ExecuteRestLocalCommands(cmdurl, CmdParams);
+              break;
+            // other cases unchanged
+            default:
+              break;
+
+     case 'SetRunningHeatData':
+            cmdurl = cmdurlwithHost + "/SetLiveHeatDataCommands?CmdName=SetRunningHeatData";
+            CmdParams = "&HeatData=" + JSON.stringify(MeetUpdatedData);
+            const liveUploadResponse = await fetch(cmdurl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(MeetUpdatedData)
+            });
+            if (!liveUploadResponse.ok) {
+              throw new Error(`Live upload failed (HTTP ${liveUploadResponse.status})`);
+            }
+            showToast('Live data uploaded successfully.', { type: 'success' });
+            break;
+
+      case 'UpdateSingleHeat':
+            cmdurl = cmdurlwithHost + "/SetLiveHeatDataCommands?CmdName=UpdateSingleHeat";
+            CmdParams = "&HeatData=" + JSON.stringify(MeetUpdatedData);
+            const singleHeatResponse = await fetch(cmdurl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(MeetUpdatedData)
+            });
+            if (!singleHeatResponse.ok) {
+              throw new Error(`Single heat update failed (HTTP ${singleHeatResponse.status})`);
+            }
+            showToast('Heat data updated successfully.', { type: 'success' });
+            break;
+
+              
+          }
+        } catch (e) {
+          console.error('CaptureEdits failed:', e);
+          showToast(e.message || 'Could not upload live data.', { type: 'error' });
+        }
+        finally {
+
+          showhide("BusyIndicatorpop", "");
+        }
+      }
+
+      // --- small helper: allow toggle to show/hide demarcations in UI (optional integration) ---
+      // If the video overlay page uses a global flag SHOW_DEMOS, pages can toggle this via REST.
+      function toggleDemarcations(show) {
+        try {
+          // If there is a client-side function to apply overlay toggles use it
+          if (typeof ApplyOverlayDemarcationToggle === 'function') {
+            ApplyOverlayDemarcationToggle(!!show);
+            console.info('Applied overlay demarcation toggle (client):', show);
+            return;
+          }
+          // Otherwise call backend to persist setting (optional)
+          fetch(cmdurlwithHost + '/SetOverlay?showDemarcations=' + (show ? '1' : '0'))
+            .then(r => r.json()).then(j => console.info('Overlay toggle response', j)).catch(e => console.warn('Overlay toggle failed', e));
+        } catch (e) {
+          console.warn('toggleDemarcations error', e);
+        }
+      }
+
+      // ...rest of existing script...
+    </script>
+    <style>
+
+       .scrollable {
+    overflow: auto;
+    max-height: calc(100vh - 220px); /* adjust 220px as needed (top nav + other chrome) */
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* optional: always show vertical scrollbar space to avoid layout shift */
+  .scrollable::-webkit-scrollbar { width: 10px; }
+  .scrollable::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.2); border-radius: 6px; }
+
+      /* Side drawer (keeps page IDs unchanged) */
+      .side-drawer {
+        position: fixed;
+        right: -600px;
+        top: 34px;
+        width: 600px;
+        bottom: 0;
+        background: #fff;
+        box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12);
+        transition: right 220ms ease;
+        z-index: 1200;
+        display: flex;
+        flex-direction: column;
+        padding: 10px;
+        font-family: Arial, sans-serif;
+      }
+
+      .side-drawer.open {
+        right: 0;
+      }
+
+      .drawer-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+      }
+
+      .drawer-tabs {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+
+      .drawer-tab {
+        padding: 6px 8px;
+        cursor: pointer;
+        border-radius: 4px;
+        background: #f1f5f9;
+        font-size: 13px;
+      }
+
+      .drawer-tab.active {
+        background: #e2e8f0;
+        font-weight: 600;
+      }
+
+      .drawer-content {
+        flex: 1;
+        overflow: auto;
+        border-top: 1px solid #eef2f7;
+        padding-top: 8px;
+      }
+
+      #drawerToggleBtn {
+        position: fixed;
+        right: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 1250;
+        background: #0b2a4a;
+        color: #fff;
+        border: 0;
+        padding: 8px 10px;
+        border-radius: 6px 0 0 6px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+
+      @media (max-width:900px) {
+        .side-drawer {
+          width: 100%;
+          right: -100%;
+          top: 34px;
+        }
+
+        .side-drawer.open {
+          right: 0;
+        }
+
+        #drawerToggleBtn {
+          right: 8px;
+        }
+      }
+    </style>
+    <!-- Drawer toggle (insert) -->
+    <button id="drawerToggleBtn" aria-controls="sideDrawer" aria-expanded="false" title="Open drawer">☰</button>
+
+    <!-- Side drawer (insert) -->
+    <aside id="sideDrawer" class="side-drawer" role="complementary" aria-hidden="true">
+      <div class="drawer-header">
+        <strong>Menu</strong>
+        <button id="drawerCloseBtn" aria-label="Close drawer" title="Close"
+          style="background:transparent;border:0;cursor:pointer">✕</button>
+      </div>
+
+      <div class="drawer-tabs" role="tablist" aria-label="Drawer Tabs">
+        <div class="drawer-tab active" data-tab="quick" role="tab" tabindex="0">Meet</div>
+        <div class="drawer-tab active" data-tab="Group" role="tab" tabindex="0">Group</div>
+        <div class="drawer-tab active" data-tab="Event" role="tab" tabindex="0">Event</div>
+
+
+        <div class="drawer-tab" data-tab="Settings" role="tab" tabindex="0">Settings</div>
+        <div class="drawer-tab" data-tab="help" role="tab" tabindex="0">Help</div>
+      </div>
+
+      <div class="drawer-content" id="drawerContent">
+        <section data-pane="quick" class="drawer-pane">       
+        <div class="box-body" id="tblMeetBody" style="display: block;">
+          <button type="button" class="scoped-upload-online" hidden aria-label="Upload meet details online" title="Upload meet details online" onclick="uploadEditorScopeOnline('meet', null, this)"><i class="fa fa-fw fa-cloud-upload" aria-hidden="true"></i></button>
+          <table class="table table-bordered table-hover" id="tblMeet"> </table>
+        </div>
+        </section>
+
+
+        <section data-pane="Group" class="drawer-pane" style="display:none">
+
+           <!-- <div class="box box-solid box-default"> -->
+        <!-- <div class="box-header">
+          <h3 class="box-title">Groups</h3>
+          <div class="box-tools pull-right"> -->
+            <button onclick=ReloadData('Groups')><i class="fa fa-fw fa-refresh"></i></button>
+            <!-- <button class="btn btn-default btn-sm" onclick="{ToggleDiv('tblGroupsBody')}"><i
+                class="fa fa-plus"></i></button>
+            <button class="btn btn-default btn-sm" data-widget="remove"><i class="fa fa-times"></i></button> -->
+
+          <!-- </div> -->
+        <!-- </div> -->
+        <!-- <div class="box-body" id="tblGroupsBody" style="display: block;"> -->
+          <button onclick=AppendRow('tblGroups','tblgroupRow')><i class="fa fa-fw fa-plus"></i></button>
+          <button onclick=DeleteRows('tblGroups','GrpCheckcell','tblgroupRow')>      <i              class="fa fa-fw fa-minus"></i></button>
+          <form>
+            <table class="table table-bordered table-hover" id="tblGroups">
+              <tr>
+                <th> <input type="checkbox" id="tblgrpchkbox"
+                    onchange=SelectAllRows('tblgrpchkbox','tblGroups','GrpCheckcell')>
+                  <button type="button" class="scoped-upload-online" hidden aria-label="Upload all group details online" title="Upload all group details online (does not update group order)" onclick="uploadEditorScopeOnline('groups', null, this)"><i class="fa fa-fw fa-cloud-upload" aria-hidden="true"></i></button>
+                </th>
+                <th>
+                  SlNo.
+                </th>
+                <th>
+                  Group ID
+                </th>
+                <th>
+                  Group Name
+                </th>
+                <th>
+                  From
+                </th>
+                <th>
+                  To
+                </th>
+              </tr>
+
+            </table>
+          </form>
+        </section>
+        <section data-pane="Settings" class="drawer-pane" style="display:none">
+
+        
+            <button onclick=ReloadCurrentSwbits()><i class="fa fa-fw fa-refresh"></i></button>
+            <button onclick=SaveAndUpdateBitAlocation()><i class="glyphicon glyphicon-floppy-disk"></i></button>
+
+            <button class="btn btn-default btn-sm" onclick="{ToggleDiv('tblMeetIOSettingBody')}"><i
+                class="fa fa-plus"></i></button>
+            <button class="btn btn-default btn-sm" data-widget="remove"><i class="fa fa-times"></i></button>
+          <!-- </div>
+        </div> -->
+        <div  id="tblMeetIOSettingBody" style="display: block;">
+          [19,23,18,20,22,21,7,6,4,2,0,0]
+          <b>A S1:21, S2:22, S3:20, S4:18, S5:19, S6:23 <br>
+            B S1 S2 S3 S4 S5 S6 </b>
+
+            // ...existing code...
+          <!-- changed: present bit columns as rows (keeps bit ids unchanged) -->
+          <table class="table table-bordered table-hover" id="tblMeetIOSetting">
+            <tr>
+
+              <th>Update</th>
+              <td><input type="checkbox" id="Updatebits"></td>
+              <th>TestMode</th>
+              <td>
+                <input type="checkbox" id="TestMode">
+                <label for="TestMode" id="TestModeStatus" style="margin-left: 6px;">Test Mode OFF</label>
+              </td>
+            </tr>
+            <!-- bits presented as rows for easier vertical layout -->
+            <tr><th>Bit 0</th><td id="bit0">0</td></tr>
+            <tr><th>Bit 1</th><td id="bit1">1</td></tr>
+            <tr><th>Bit 2</th><td id="bit2">2</td></tr>
+            <tr><th>Bit 3</th><td id="bit3">3</td></tr>
+            <tr><th>Bit 4</th><td id="bit4">4</td></tr>
+            <tr><th>Bit 5</th><td id="bit5">5</td></tr>
+            <tr><th>Bit 6</th><td id="bit6">6</td></tr>
+            <tr><th>Bit 7</th><td id="bit7">7</td></tr>
+            <tr><th>Bit 8</th><td id="bit8">8</td></tr>
+            <tr><th>Bit 9</th><td id="bit9">9</td></tr>
+            <tr><th>Bit 10</th><td id="bit10">10</td></tr>
+            <tr><th>Bit 11</th><td id="bit11">11</td></tr>
+            <tr><th>Bit 12</th><td id="bit12">12</td></tr>
+            <tr><th>Bit 13</th><td id="bit13">13</td></tr>
+            <tr><th>Bit 14</th><td id="bit14">14</td></tr>
+            <tr><th>Bit 15</th><td id="bit15">15</td></tr>
+            <tr><th>Bit 16</th><td id="bit16">16</td></tr>
+            <tr><th>Bit 17</th><td id="bit17">17</td></tr>
+            <tr><th>Bit 18</th><td id="bit18">18</td></tr>
+            <tr><th>Bit 19</th><td id="bit19">19</td></tr>
+            <tr><th>Bit 20</th><td id="bit20">20</td></tr>
+            <tr><th>Bit 21</th><td id="bit21">21</td></tr>
+            <tr><th>Bit 22</th><td id="bit22">22</td></tr>
+            <tr><th>Bit 23</th><td id="bit23">23</td></tr>
+            <tr><th>Bit 24</th><td id="bit24">24</td></tr>
+            <tr><th>Bit 25</th><td id="bit25">25</td></tr>
+            <tr><th>Bit 26</th><td id="bit26">26</td></tr>
+            <tr><th>Bit 27</th><td id="bit27">27</td></tr>
+            <tr><th>Bit 28</th><td id="bit28">28</td></tr>
+            <tr><th>Bit 29</th><td id="bit29">29</td></tr>
+            <tr><th>Bit 30</th><td id="bit30">30</td></tr>
+            <tr><th>Bit 31</th><td id="bit31">31</td></tr>
+            <tr><th>Bit 32</th><td id="bit32">32</td></tr>
+            <tr><th>Bit 33</th><td id="bit33">33</td></tr>
+            <tr><th>Bit 34</th><td id="bit34">34</td></tr>
+            <tr><th>Bit 35</th><td id="bit35">35</td></tr>
+            <tr><th>Bit 36</th><td id="bit36">36</td></tr>
+            <tr><th>Bit 37</th><td id="bit37">37</td></tr>
+            <tr><th>Bit 38</th><td id="bit38">38</td></tr>
+            <tr><th>Bit 39</th><td id="bit39">39</td></tr>
+            <tr><th>Bit 40</th><td id="bit40">40</td></tr>
+            <tr><th>Bit 41</th><td id="bit41">41</td></tr>
+            <tr><th>Bit 42</th><td id="bit42">42</td></tr>
+            <tr><th>Bit 43</th><td id="bit43">43</td></tr>
+            <tr><th>Bit 44</th><td id="bit44">44</td></tr>
+            <tr><th>Bit 45</th><td id="bit45">45</td></tr>
+            <tr><th>Bit 46</th><td id="bit46">46</td></tr>
+            <tr><th>Bit 47</th><td id="bit47">47</td></tr>
+            <tr><th>Bit 48</th><td id="bit48">48</td></tr>
+            <tr><th>Bit 49</th><td id="bit49">49</td></tr>
+            <tr><th>Bit 50</th><td id="bit50">50</td></tr>
+            <tr><th>Bit 51</th><td id="bit51">51</td></tr>
+            <tr><th>Bit 52</th><td id="bit52">52</td></tr>
+            <tr><th>Bit 53</th><td id="bit53">53</td></tr>
+            <tr><th>Bit 54</th><td id="bit54">54</td></tr>
+            <tr><th>Bit 55</th><td id="bit55">55</td></tr>
+            <tr><th>Bit 56</th><td id="bit56">56</td></tr>
+            <tr><th>Bit 57</th><td id="bit57">57</td></tr>
+            <tr><th>Bit 58</th><td id="bit58">58</td></tr>
+            <tr><th>Bit 59</th><td id="bit59">59</td></tr>
+            <tr><th>Bit 60</th><td id="bit60">60</td></tr>
+            <tr><th>Bit 61</th><td id="bit61">61</td></tr>
+            <tr><th>Bit 62</th><td id="bit62">62</td></tr>
+            <tr><th>Bit 63</th><td id="bit63">63</td></tr>
+            <tr><th>Bit 64</th><td id="bit64">64</td></tr>
+          </table>
+
+          <table class="table table-bordered table-hover" id="tblMeetIOSetting">
+            <tr>
+              <th></th>
+              <th>Side A</th>
+              <th>Side B</th>
+            </tr>
+
+            <tr>
+              <th>Primary</th>
+              <td><input type="radio" id="PrimeryA" name="Primeryside"></td>
+              <td><input type="radio" id="PrimeryB" name="Primeryside"></td>
+            </tr>
+
+            <tr>
+              <th>Start</th>
+              <td><input id="SideA-StartPin" type="number" min="1" max="100"></td>
+              <td><input id="SideB-StartPin" size="1" type="number" min="-1" max="100"></td>
+            </tr>
+
+            <tr>
+              <th>B1</th>
+              <td><input id="SideA-B1Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideB-B1Pin" type="number" min="1" max="100"></td>
+            </tr>
+
+            <tr>
+              <th>B2</th>
+              <td><input id="SideA-B2Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideB-B2Pin" type="number" min="1" max="100"></td>
+            </tr>
+
+            <tr>
+              <th>B3</th>
+              <td><input id="SideA-B3Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideB-B3Pin" type="number" min="1" max="100"></td>
+            </tr>
+
+            <tr>
+              <th>B4</th>
+              <td><input id="SideA-B4Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideB-B4Pin" type="number" min="1" max="100"></td>
+            </tr>
+
+            <tr>
+              <th>B5</th>
+              <td><input id="SideA-B5Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideB-B5Pin" type="number" min="1" max="100"></td>
+            </tr>
+
+            <tr>
+              <th>B6</th>
+              <td><input id="SideA-B6Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideB-B6Pin" type="number" min="1" max="100"></td>
+            </tr>
+
+            <tr>
+              <th>B7</th>
+              <td><input id="SideA-B7Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideB-B7Pin" type="number" min="1" max="100"></td>
+            </tr>
+
+            <tr>
+              <th>B8</th>
+              <td><input id="SideA-B8Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideB-B8Pin" type="number" min="1" max="100"></td>
+            </tr>
+
+            <tr>
+              <th>B9</th>
+              <td><input id="SideA-B9Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideB-B9Pin" type="number" min="1" max="100"></td>
+            </tr>
+
+            <tr>
+              <th>B10</th>
+              <td><input id="SideA-B10Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideB-B10Pin" type="number" min="1" max="100"></td>
+            </tr>
+          </table>
+          
+<!-- 
+          <table class="table table-bordered table-hover" id="tblMeetIOSetting">
+            <th><input type="checkbox" id="Updatebits"> </th>
+            <th id="bit0"> 0 </th>
+            <th id="bit1"> 1 </th>
+            <th id="bit2"> 2 </th>
+            <th id="bit3"> 3 </th>
+            <th id="bit4"> 4 </th>
+            <th id="bit5"> 5 </th>
+            <th id="bit6"> 6 </th>
+            <th id="bit7"> 7 </th>
+            <th id="bit8"> 8 </th>
+            <th id="bit9"> 9 </th>
+            <th id="bit10"> 10 </th>
+            <th id="bit11"> 11 </th>
+            <th id="bit12"> 12 </th>
+            <th id="bit13"> 13 </th>
+            <th id="bit14"> 14 </th>
+            <th id="bit15"> 15 </th>
+            <th id="bit16"> 16 </th>
+            <th id="bit17"> 17 </th>
+            <th id="bit18"> 18 </th>
+            <th id="bit19"> 19 </th>
+            <th id="bit20"> 20 </th>
+            <th id="bit21"> 21 </th>
+            <th id="bit22"> 22 </th>
+            <th id="bit23"> 23 </th>
+            <th id="bit24"> 24 </th>
+            <th id="bit25"> 25 </th>
+            <th id="bit26"> 26 </th>
+            <th id="bit27"> 27 </th>
+            <th id="bit28"> 28 </th>
+            <th id="bit29"> 29 </th>
+            <th id="bit30"> 30 </th>
+            <th id="bit31"> 31 </th>
+            <th id="bit32"> 32 </th>
+            <th id="bit33"> 33 </th>
+            <th id="bit34"> 34 </th>
+            <th id="bit35"> 35 </th>
+            <th id="bit36"> 36 </th>
+            <th id="bit37"> 37 </th>
+            <th id="bit38"> 38 </th>
+            <th id="bit39"> 39 </th>
+            <th id="bit40"> 40 </th>
+            <th id="bit41"> 41 </th>
+            <th id="bit42"> 42 </th>
+            <th id="bit43"> 43 </th>
+            <th id="bit44"> 44 </th>
+            <th id="bit45"> 45 </th>
+            <th id="bit46"> 46 </th>
+            <th id="bit47"> 47 </th>
+            <th id="bit48"> 48 </th>
+            <th id="bit49"> 49 </th>
+            <th id="bit50"> 50 </th>
+            <th id="bit51"> 51 </th>
+            <th id="bit52"> 52 </th>
+            <th id="bit53"> 53 </th>
+            <th id="bit54"> 54 </th>
+            <th id="bit55"> 55 </th>
+            <th id="bit56"> 56 </th>
+            <th id="bit57"> 57 </th>
+            <th id="bit58"> 58 </th>
+            <th id="bit59"> 59 </th>
+            <th id="bit60"> 60 </th>
+            <th id="bit61"> 61 </th>
+            <th id="bit62"> 62 </th>
+            <th id="bit63"> 63 </th>
+            <th id="bit64"> 64 </th>
+          </table>
+          <table class="table table-bordered table-hover" id="tblMeetIOSetting">
+            <tr>
+              <th> </th>
+              <th>Primery</th>
+              <th>Start</th>
+              <th>B1</th>
+              <th>B2</th>
+              <th>B3</th>
+              <th>B4</th>
+              <th>B5</th>
+              <th>B6</th>
+              <th>B7</th>
+              <th>B8</th>
+              <th>B9</th>
+              <th>B10</th>
+            </tr>
+
+            <tr>
+              <td><b>SIDE-A</b></td>
+              <td> <input type="radio" id="PrimeryA" name="Primeryside"> </td>
+              <td><input id="SideA-StartPin" type="number" min="1" max="100"> </td>
+              <td><input id="SideA-B1Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideA-B2Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideA-B3Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideA-B4Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideA-B5Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideA-B6Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideA-B7Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideA-B8Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideA-B9Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideA-B10Pin" type="number" min="1" max="100"></td>
+            </tr>
+
+            <tr>
+              <td><b>SIDE-B</b></td>
+              <td> <input type="radio" id="PrimeryB" name="Primeryside"> </td>
+
+              <td><input id="SideB-StartPin" size="1" type="number" min="-1" max="100"></td>
+              <td><input id="SideB-B1Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideB-B2Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideB-B3Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideB-B4Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideB-B5Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideB-B6Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideB-B7Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideB-B8Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideB-B9Pin" type="number" min="1" max="100"></td>
+              <td><input id="SideB-B10Pin" type="number" min="1" max="100"></td>
+            </tr>
+
+          </table>         -->
+      </div>      
+           </section>
+        <section data-pane="Event" class="drawer-pane" style="display:none">
+           
+            <button onclick=ReloadData('Events')><i class="fa fa-fw fa-refresh"></i></button>
+
+            <button class="btn btn-default btn-sm" onclick="{ToggleDiv('tblEventsBody')}"><i
+                class="fa fa-plus"></i></button>
+            <button class="btn btn-default btn-sm" data-widget="remove"><i class="fa fa-times"></i></button>
+
+          
+
+        <div  id="tblEventsBody" style="display: block;">
+          <button onclick=AppendRow('tblEvents','tblEventsRow')><i class="fa fa-fw fa-plus"></i></button>
+          <button onclick=DeleteRows('tblEvents','EventCheckcell','tblEventsRow')><i
+              class="fa fa-fw fa-minus"></i></button>
+          <!-- <button onclick=CaptureEdits("tblEvents")>Save</button> -->
+
+
+          <table class="table table-bordered table-hover" id="tblEvents">
+
+            <tr>
+              <th> <input type="checkbox" id="tblEventschkbox"
+                  onchange="SelectAllRows('tblEventschkbox','tblEvents','EventCheckcell')">
+                <button type="button" class="scoped-upload-online" hidden aria-label="Upload event list online" title="Upload event list online (does not update heat details)" onclick="uploadEditorScopeOnline('events', null, this)"><i class="fa fa-fw fa-cloud-upload" aria-hidden="true"></i></button>
+              </th>
+              <th>
+                SlNo.
+              </th>
+              <th>
+                Group
+              </th>
+              <th>
+                Gender
+              </th>
+              <th>
+                Stroke
+              </th>
+              <th>
+                Distence
+              </th>
+            </tr>
+          </table>
+        </div>
+        
+
+        </section>
+      </div>
+    </aside>
+
+    <!-- ...existing content continues ... -->
+  </div>
+
+  <!-- script for drawer (insert near other page scripts) -->
+  <script>
+    (function () {
+      const btn = document.getElementById('drawerToggleBtn');
+      const drawer = document.getElementById('sideDrawer');
+      const closeBtn = document.getElementById('drawerCloseBtn');
+      const tabs = Array.from(document.querySelectorAll('.drawer-tab'));
+      const panes = Array.from(document.querySelectorAll('.drawer-pane'));
+
+      function setOpen(open) {
+        if (!drawer || !btn) return;
+        drawer.classList.toggle('open', !!open);
+        drawer.setAttribute('aria-hidden', open ? 'false' : 'true');
+        btn.setAttribute('aria-expanded', !!open);
+      }
+
+      if (btn) btn.addEventListener('click', () => setOpen(!drawer.classList.contains('open')));
+      if (closeBtn) closeBtn.addEventListener('click', () => setOpen(false));
+
+      tabs.forEach(t => {
+        t.addEventListener('click', onTab);
+        t.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') onTab.call(t, e); });
+      });
+      function onTab(e) {
+        const id = this.getAttribute('data-tab');
+        tabs.forEach(x => x.classList.toggle('active', x === this));
+        panes.forEach(p => {
+          p.style.display = (p.getAttribute('data-pane') === id) ? '' : 'none';
+        });
+      }
+
+      // populate drawer selects if global lists exist
+      function populateDrawerLists() {
+        try {
+          const grpSel = document.getElementById('drawerGroupFilter');
+          if (grpSel && Array.isArray(Availablegroups)) {
+            grpSel.innerHTML = '<option value="">(all)</option>' + Availablegroups.map(g => `<option>${g}</option>`).join('');
+          }
+        } catch (e) { }
+      }
+      window.addEventListener('load', populateDrawerLists);
+      const _origReloadData = window.ReloadData;
+      if (typeof _origReloadData === 'function') {
+        window.ReloadData = function () { const r = _origReloadData.apply(this, arguments); setTimeout(populateDrawerLists, 200); return r; };
+      }
+
+      window.applyDrawerFilters = function () {
+        const g = document.getElementById('drawerGroupFilter')?.value?.toLowerCase();
+        document.querySelectorAll('#tblEvents tr').forEach(r => {
+          try {
+            const txt = (r.textContent || '').toLowerCase();
+            r.style.display = (!g || txt.includes(g)) ? '' : 'none';
+          } catch (e) { }
+        });
+      };
+    })();
+  </script>
+
+<style id="meet-editor-host-theme">
+  :root {
+    color-scheme: dark;
+    --editor-page: #08111f;
+    --editor-panel: #101c2d;
+    --editor-panel-raised: #16253a;
+    --editor-control: #0b1626;
+    --editor-line: rgba(156, 180, 210, .16);
+    --editor-text: #edf4ff;
+    --editor-muted: #91a4bd;
+    --editor-accent: #63d3c4;
+    --editor-teal: #28b6a5;
+  }
+
+  html { min-height: 100%; background: var(--editor-page); }
+  body, body.skin-blue {
+    min-width: 320px;
+    min-height: 100vh;
+    margin: 0 !important;
+    padding: 0 0 28px !important;
+    color: var(--editor-text) !important;
+    background:
+      radial-gradient(ellipse at 12% 0%, rgba(40, 182, 165, .12), transparent 38%),
+      radial-gradient(ellipse at 100% 15%, rgba(91, 130, 190, .14), transparent 36%),
+      var(--editor-page) !important;
+    font-family: Inter, "Segoe UI", Arial, sans-serif !important;
+  }
+
+  .top-nav {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 1100 !important;
+    display: flex !important;
+    min-height: 68px;
+    width: 100% !important;
+    justify-content: space-between !important;
+    gap: 14px;
+    padding: 8px clamp(12px, 2.4vw, 30px) !important;
+    border-bottom: 1px solid var(--editor-line);
+    background: rgba(16, 28, 45, .96) !important;
+    box-shadow: 0 10px 34px rgba(0, 0, 0, .2);
+    backdrop-filter: blur(14px);
+  }
+  .menubar {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+  .menu-btn {
+    min-height: 42px;
+    padding: 9px 14px !important;
+    border: 1px solid var(--editor-line) !important;
+    border-radius: 10px !important;
+    color: var(--editor-text) !important;
+    background: rgba(255, 255, 255, .045) !important;
+    font: 650 13px/1.2 Inter, "Segoe UI", Arial, sans-serif !important;
+    transition: background .18s ease, border-color .18s ease, transform .18s ease;
+  }
+  .menu-btn:hover, .menu-btn[aria-expanded="true"] {
+    transform: translateY(-1px);
+    border-color: rgba(99, 211, 196, .45) !important;
+    color: var(--editor-accent) !important;
+    background: rgba(99, 211, 196, .1) !important;
+  }
+  .dropdown {
+    top: calc(100% + 8px) !important;
+    min-width: 205px !important;
+    border: 1px solid var(--editor-line) !important;
+    border-radius: 12px !important;
+    background: var(--editor-panel) !important;
+    box-shadow: 0 18px 45px rgba(0, 0, 0, .34) !important;
+  }
+  .dropdown a, .dropdown button {
+    min-height: 40px;
+    color: var(--editor-text) !important;
+    border-radius: 8px !important;
+    font: 500 13px/1.35 Inter, "Segoe UI", Arial, sans-serif !important;
+  }
+  .dropdown a:hover, .dropdown button:hover { color: var(--editor-accent) !important; background: rgba(99, 211, 196, .1) !important; }
+  #MeetSelect {
+    width: min(300px, 28vw);
+    min-height: 42px;
+    padding: 8px 12px;
+    border: 1px solid var(--editor-line);
+    border-radius: 10px;
+    color: var(--editor-text);
+    background: var(--editor-control);
+    font: 600 13px/1.2 Inter, "Segoe UI", Arial, sans-serif;
+  }
+
+  #MainViewr {
+    width: min(1500px, 100%);
+    margin: 0 auto;
+    padding: clamp(14px, 2.4vw, 30px);
+  }
+  .print-header, .print-footer { display: none; }
+  .box.box-solid.box-default {
+    overflow: hidden;
+    margin: 0 0 20px;
+    border: 1px solid var(--editor-line) !important;
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(255,255,255,.02), transparent 28%), var(--editor-panel) !important;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .2);
+  }
+  .box-header {
+    min-height: 58px;
+    padding: 16px 20px !important;
+    border-bottom: 1px solid var(--editor-line) !important;
+    color: var(--editor-text) !important;
+    background: var(--editor-panel-raised) !important;
+  }
+  .box-title { color: var(--editor-text) !important; font-size: 16px !important; font-weight: 700 !important; }
+  .box-tools { display: flex; align-items: center; gap: 7px; }
+  .box-body { padding: 18px !important; color: var(--editor-text) !important; background: transparent !important; }
+  fieldset {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    margin: 0 10px 12px 0;
+    padding: 10px 12px 12px;
+    border: 1px solid var(--editor-line) !important;
+    border-radius: 12px;
+    background: rgba(5, 13, 24, .24);
+  }
+  fieldset legend { width: auto; margin: 0 0 3px; padding: 0 6px; color: var(--editor-accent); border: 0; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+
+  button, .btn, .btn-default, .btn-primary {
+    border: 1px solid var(--editor-line) !important;
+    border-radius: 9px !important;
+    color: var(--editor-text) !important;
+    background: rgba(255, 255, 255, .055) !important;
+    font-family: Inter, "Segoe UI", Arial, sans-serif !important;
+    font-weight: 600;
+    transition: background .16s ease, border-color .16s ease, transform .16s ease;
+  }
+  button:hover, .btn:hover, .btn-default:hover, .btn-primary:hover {
+    transform: translateY(-1px);
+    border-color: rgba(99, 211, 196, .42) !important;
+    color: var(--editor-accent) !important;
+    background: rgba(99, 211, 196, .1) !important;
+  }
+  .box-tools button, .box-body > button, fieldset button { min-height: 38px; padding: 8px 12px !important; }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea {
+    max-width: 100%;
+    border: 1px solid rgba(156, 180, 210, .22) !important;
+    border-radius: 9px !important;
+    color: var(--editor-text) !important;
+    background: var(--editor-control) !important;
+    box-shadow: none !important;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--editor-accent) !important; box-shadow: 0 0 0 3px rgba(99, 211, 196, .13) !important; }
+  input::placeholder, textarea::placeholder { color: var(--editor-muted) !important; }
+  #tblHeatDetails input.heat-time-input:invalid {
+    border: 2px solid #ef4444 !important;
+    background: rgba(239, 68, 68, .14) !important;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, .18) !important;
+  }
+  #tblHeatDetails input.heat-time-input:valid {
+    border: 1px solid rgba(69, 214, 165, .65) !important;
+    background: var(--editor-control) !important;
+  }
+
+  #MainViewr table:not(.dataTable) {
+    width: 100%;
+    height: auto;
+    margin: 12px 0 0;
+    border: 1px solid var(--editor-line);
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    color: var(--editor-text);
+    background: rgba(8, 17, 31, .42);
+  }
+  #MainViewr table:not(.dataTable) th, #MainViewr table:not(.dataTable) td {
+    min-width: 70px;
+    padding: 10px 11px;
+    border-right: 1px solid rgba(156, 180, 210, .11);
+    border-bottom: 1px solid rgba(156, 180, 210, .11);
+    color: var(--editor-text);
+    font-size: 13px;
+    vertical-align: middle;
+  }
+  #MainViewr table:not(.dataTable) th { color: var(--editor-muted); background: var(--editor-panel-raised); font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+  #MainViewr table:not(.dataTable) tr:nth-child(even) td { background: rgba(255,255,255,.025); }
+  #MainViewr table:not(.dataTable) tr:hover td { background: rgba(99,211,196,.055); }
+  #MainViewr table:not(.dataTable) th:last-child, #MainViewr table:not(.dataTable) td:last-child { border-right: 0; }
+  #MainViewr table:not(.dataTable) tr:last-child td { border-bottom: 0; }
+  #tblHeatDetails > tbody > tr.heat-event-row > td { padding: 14px 16px; vertical-align: middle; background: linear-gradient(100deg, rgba(99,211,196,.09), rgba(255,255,255,.015)); }
+  #tblHeatDetails > tbody > tr.heat-event-row > td[colspan] { font-size: 14px; font-weight: 750; }
+  #tblHeatDetails > tbody > tr.heat-data-row > td { padding: 12px; vertical-align: top; background: rgba(8,17,31,.22); }
+  #tblHeatDetails > tbody > tr.heat-data-row > td.heat-swimmer-list-cell { width: auto; min-width: 0; }
+  .heat-swimmer-scroll { display: block; width: 100%; max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; -webkit-overflow-scrolling: touch; }
+  table.heat-swimmer-table { width: max(100%, 1088px); min-width: 1088px; table-layout: fixed; }
+  table.heat-swimmer-table th, table.heat-swimmer-table td { min-width: 0; padding: 9px 8px; }
+  table.heat-swimmer-table thead tr.heat-controls-row { min-height: 50px; background: linear-gradient(100deg, rgba(99,211,196,.10), rgba(255,255,255,.025)); }
+  table.heat-swimmer-table thead tr.heat-controls-row > td { border: 0; vertical-align: middle; }
+  table.heat-swimmer-table thead tr.heat-controls-row > td[colspan] { padding: 12px 16px; font-size: 14px; }
+  table.heat-swimmer-table thead tr.heat-controls-row > td:not([colspan]) { padding: 7px 10px; }
+  table.heat-swimmer-table thead tr.heat-controls-row > td.heat-row-actions-cell { width: 365px; min-width: 365px; padding: 4px 8px; }
+  .heat-row-actions { display: flex; width: 100%; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 3px; }
+  .heat-row-actions .heat-row-action { display: inline-flex; width: 25px; min-width: 25px; height: 28px; min-height: 28px; align-items: center; justify-content: center; padding: 0 !important; border: 1px solid var(--editor-line) !important; border-radius: 8px !important; color: var(--editor-accent) !important; background: rgba(255,255,255,.055) !important; line-height: 1; }
+  .heat-row-actions .heat-row-action:hover { border-color: rgba(99,211,196,.48) !important; background: rgba(99,211,196,.12) !important; }
+  .heat-row-actions .heat-row-action[hidden] { display: none; }
+  .heat-row-actions .heat-row-action i { margin: 0; }
+  .heat-row-actions .heat-name-inline { flex: 1 1 150px; width: auto; min-width: 130px; min-height: 34px; margin-left: 5px; }
+  table.heat-swimmer-table thead tr.heat-meta-row { display: grid; width: max(100%, calc(100vw - 102px)); min-width: 1088px; grid-template-columns: minmax(230px, 1fr) minmax(230px, 1fr) minmax(200px, .9fr) minmax(330px, 1.5fr); align-items: stretch; border-bottom: 1px solid var(--editor-line); background: rgba(8,17,31,.34); }
+  table.heat-swimmer-table thead tr.heat-meta-row > td { display: flex; min-width: 0; align-items: center; gap: 8px; padding: 12px; border: 0; border-right: 1px solid rgba(156,180,210,.10); vertical-align: middle; }
+  table.heat-swimmer-table thead tr.heat-meta-row > td:first-child { display: none; }
+  table.heat-swimmer-table thead tr.heat-meta-row > td:nth-child(2) { grid-column: 1; }
+  table.heat-swimmer-table thead tr.heat-meta-row > td:nth-child(3) { grid-column: 2; }
+  table.heat-swimmer-table thead tr.heat-meta-row > td:nth-child(4) { grid-column: 3; }
+  table.heat-swimmer-table thead tr.heat-meta-row > td:nth-child(5) { grid-column: 4; }
+  table.heat-swimmer-table thead tr.heat-meta-row label { display: flex; flex: 0 0 54px; align-items: center; margin: 0; color: var(--editor-muted); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+  table.heat-swimmer-table thead tr.heat-meta-row br { display: none; }
+  table.heat-swimmer-table thead tr.heat-meta-row input,
+  table.heat-swimmer-table thead tr.heat-meta-row select,
+  table.heat-swimmer-table thead tr.heat-meta-row textarea { flex: 1 1 auto; width: 0; min-width: 0; }
+  table.heat-swimmer-table thead tr.heat-meta-row textarea { min-height: 38px; }
+  table.heat-swimmer-table thead tr.heat-swimmer-header-row th { padding: 11px 9px; color: var(--editor-muted); background: var(--editor-panel-raised); font-size: 10px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; }
+  table.heat-swimmer-table tbody tr.heat-swimmer-row { transition: background .15s ease; }
+  table.heat-swimmer-table tbody tr.heat-swimmer-row:nth-child(even) { background: rgba(255,255,255,.035); }
+  table.heat-swimmer-table tbody tr.heat-swimmer-row:hover { background: rgba(99,211,196,.07); }
+  table.heat-swimmer-table tbody tr.heat-swimmer-row input,
+  table.heat-swimmer-table tbody tr.heat-swimmer-row select { min-height: 38px; }
+  table.heat-swimmer-table tbody tr.heat-swimmer-row td:nth-child(2) input { font-variant-numeric: tabular-nums; text-align: center; }
+  table.heat-swimmer-table input:focus,
+  table.heat-swimmer-table select:focus,
+  table.heat-swimmer-table textarea:focus { position: relative; z-index: 1; }
+
+  @media (min-width: 761px) and (max-width: 1280px) {
+    #tblHeatDetailsBody { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    #tblHeatDetails { min-width: 100%; }
+  }
+  table.heat-swimmer-table td:nth-child(2) { text-align: center; }
+  table.heat-swimmer-table td:nth-child(2) input { width: 100%; min-width: 0; padding: 6px 3px; text-align: center; }
+  table.heat-swimmer-table td:nth-child(3) input,
+  table.heat-swimmer-table td:nth-child(4) input,
+  table.heat-swimmer-table td:nth-child(5) input { width: 100%; min-width: 0; padding: 7px 8px; }
+  table.heat-swimmer-table td:nth-child(6) select,
+  table.heat-swimmer-table td:nth-child(n+7) input { width: 100%; min-width: 0; padding: 7px 5px; }
+  table.heat-swimmer-table thead tr:last-child th:nth-child(2) { white-space: nowrap; }
+  #tblHeatDetails > tbody > tr.heat-controls-row > td { padding: 13px 10px; }
+  #tblHeatDetails > tbody > tr.heat-meta-row > td { vertical-align: top; }
+  #tblHeatDetails > tbody > tr.heat-swimmer-header-row > th { padding: 9px 7px; }
+  #tblHeatDetails input[id^="HeatNamecell"] { min-width: 0; font-weight: 650; }
+  .popup { background: rgba(8, 17, 31, .72) !important; }
+  .loader { border-color: rgba(99,211,196,.2) !important; border-top-color: var(--editor-accent) !important; }
+  .app-toast { border: 1px solid var(--editor-line); border-radius: 12px; }
+  .side-drawer { top: 68px !important; color: var(--editor-text) !important; border-left: 1px solid var(--editor-line); background: var(--editor-panel) !important; font-family: Inter, "Segoe UI", Arial, sans-serif !important; }
+  .drawer-header { color: var(--editor-text); }
+  .drawer-tab { color: var(--editor-muted); background: rgba(255,255,255,.045) !important; }
+  .drawer-tab.active { color: var(--editor-accent); background: rgba(99,211,196,.12) !important; }
+  .drawer-content { border-color: var(--editor-line) !important; }
+  #drawerToggleBtn { top: 50% !important; color: var(--editor-accent) !important; border: 1px solid var(--editor-line) !important; border-radius: 10px 0 0 10px; background: var(--editor-panel-raised) !important; box-shadow: 0 8px 24px rgba(0,0,0,.22); }
+  .app-toast { font-family: Inter, "Segoe UI", Arial, sans-serif !important; }
+
+  @media (max-width: 760px) {
+    .top-nav { position: sticky !important; flex-wrap: wrap; justify-content: flex-start !important; padding: 8px 12px !important; }
+    .editor-brand-lockup { flex: 1 1 100%; margin: 0 0 4px; }
+    .menubar { width: 100%; gap: 6px !important; }
+    .menu-item { flex: 1 1 auto; }
+    .menu-btn { width: 100%; padding: 8px 9px !important; font-size: 12px !important; }
+    #MeetSelect { width: 100%; max-width: 100%; }
+    #MainViewr { padding: 14px 10px; }
+    .box-header { padding: 13px 14px !important; }
+    .box-body { padding: 12px !important; }
+    #tblSwDetailsBody, #tblGroupsBody, #tblEventsBody { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    #MainViewr table:not(.dataTable) { min-width: 680px; }
+    #tblHeatDetailsBody { overflow: visible; }
+    #MainViewr #tblHeatDetails { display: block; width: 100%; min-width: 0 !important; border: 0; border-spacing: 0; overflow: visible; background: transparent; }
+    #MainViewr #tblHeatDetails > tbody { display: block; width: 100%; }
+    #MainViewr #tblHeatDetails > tbody > tr.heat-event-row { display: block; width: 100%; overflow: hidden; margin: 0; border: 1px solid var(--editor-line); border-bottom: 0; border-radius: 12px 12px 0 0; background: var(--editor-panel-raised); }
+    #MainViewr #tblHeatDetails > tbody > tr.heat-event-row > td { display: block; width: 100%; padding: 13px 14px; border: 0; color: var(--editor-text); text-align: left; }
+    #MainViewr #tblHeatDetails > tbody > tr.heat-event-row > td[colspan] { display: block; width: 100%; }
+    #MainViewr #tblHeatDetails > tbody > tr.heat-data-row { display: block; width: 100%; overflow: hidden; margin: 0 0 16px; border: 1px solid var(--editor-line); border-radius: 0 0 12px 12px; background: var(--editor-panel); }
+    #MainViewr #tblHeatDetails > tbody > tr.heat-data-row > td { display: block; width: 100%; min-width: 0; padding: 10px; border: 0; }
+    #MainViewr #tblHeatDetails > tbody > tr.heat-data-row > td:first-child { display: none; }
+    #MainViewr #tblHeatDetails > tbody > tr.heat-data-row > td.heat-swimmer-list-cell { overflow: hidden; }
+    #MainViewr #tblHeatDetails .heat-swimmer-scroll { width: 100%; max-width: 100%; overflow: visible; }
+    #MainViewr #tblHeatDetails table.heat-swimmer-table { display: block; width: 100% !important; min-width: 0 !important; border: 0; table-layout: auto; overflow: visible; background: transparent; }
+    #MainViewr #tblHeatDetails table.heat-swimmer-table > colgroup { display: none; }
+    #MainViewr #tblHeatDetails table.heat-swimmer-table > thead { display: block; width: 100%; }
+    #MainViewr #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-controls-row { display: grid; grid-template-columns: minmax(0, 1fr); }
+    #MainViewr #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-swimmer-header-row { display: none; }
+    #MainViewr #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-meta-row { display: grid; width: 100%; min-width: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; margin: 0 0 10px; border: 1px solid var(--editor-line); border-radius: 10px; background: rgba(8,17,31,.32); }
+    #MainViewr #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-meta-row > td { display: flex; min-width: 0; flex-direction: row; align-items: center; gap: 6px; padding: 9px; border: 0; }
+    #MainViewr #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-meta-row > td:first-child { display: none; }
+    #MainViewr #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-meta-row > td:nth-child(2) { grid-column: 1; }
+    #MainViewr #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-meta-row > td:nth-child(3) { grid-column: 2; }
+    #MainViewr #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-meta-row > td:nth-child(4) { grid-column: 1; }
+    #MainViewr #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-meta-row > td:nth-child(5) { grid-column: 1 / -1; }
+    #MainViewr #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-meta-row > td[colspan] { grid-column: 1 / -1; }
+    #MainViewr #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-meta-row label { flex-basis: 48px; margin: 0; color: var(--editor-muted); font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+    #MainViewr #tblHeatDetails table.heat-swimmer-table > tbody { display: block; width: 100%; }
+    #MainViewr #tblHeatDetails table.heat-swimmer-table tr.heat-swimmer-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; overflow: hidden; margin: 0 0 9px; border: 1px solid var(--editor-line); border-radius: 10px; background: rgba(8,17,31,.38); }
+    #MainViewr #tblHeatDetails table.heat-swimmer-table tr.heat-swimmer-row > td { display: flex; min-width: 0; flex-direction: column; justify-content: center; gap: 6px; padding: 9px; border: 0; text-align: left; }
+    #MainViewr #tblHeatDetails table.heat-swimmer-table tr.heat-swimmer-row > td::before { color: var(--editor-muted); content: attr(data-label); font-size: 9px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+    #MainViewr #tblHeatDetails table.heat-swimmer-table tr.heat-swimmer-row > td.hide-on-print:first-child { display: none; }
+    #MainViewr #tblHeatDetails table.heat-swimmer-table tr.heat-swimmer-row > td:nth-child(2) { grid-column: 1; }
+    #MainViewr #tblHeatDetails table.heat-swimmer-table tr.heat-swimmer-row > td:nth-child(3) { grid-column: 1 / -1; }
+    #MainViewr #tblHeatDetails table.heat-swimmer-table tr.heat-swimmer-row > td:nth-child(n+4) { grid-column: span 1; }
+    #MainViewr #tblHeatDetails table.heat-swimmer-table input,
+    #MainViewr #tblHeatDetails table.heat-swimmer-table select { width: 100%; min-width: 0; min-height: 42px; padding: 8px; }
+    #MainViewr #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-meta-row input,
+    #MainViewr #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-meta-row select,
+    #MainViewr #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-meta-row textarea { flex: 1 1 auto; width: 0 !important; min-width: 0 !important; }
+    fieldset { display: flex; width: 100%; margin-right: 0; }
+    .side-drawer { top: 0 !important; }
+  }
+
+  @media (min-width: 761px) and (max-width: 1100px) {
+    table.heat-swimmer-table { min-width: 1088px; }
+    table.heat-swimmer-table thead tr.heat-meta-row { grid-template-columns: minmax(230px, 1fr) minmax(230px, 1fr) minmax(200px, .9fr) minmax(330px, 1.5fr); }
+  }
+
+  /* The current document has nested body markup, so scope heat-card rules by IDs/classes rather than #MainViewr ancestry. */
+  @media (max-width: 760px) {
+    #tblHeatDetailsBody { overflow: visible !important; }
+    #tblHeatDetails { display: block !important; width: 100% !important; min-width: 0 !important; height: auto !important; border: 0 !important; border-spacing: 0 !important; overflow: visible !important; background: transparent !important; }
+    #tblHeatDetails > tbody { display: block !important; width: 100% !important; }
+    #tblHeatDetails > tbody > tr.heat-event-row { display: block !important; width: 100% !important; overflow: hidden; margin: 0 !important; border: 1px solid var(--editor-line) !important; border-bottom: 0 !important; border-radius: 12px 12px 0 0; background: var(--editor-panel-raised) !important; }
+    #tblHeatDetails > tbody > tr.heat-event-row > td { display: block !important; width: 100% !important; padding: 13px 14px !important; border: 0 !important; color: var(--editor-text) !important; text-align: left !important; }
+    #tblHeatDetails > tbody > tr.heat-data-row { display: block !important; width: 100% !important; overflow: hidden; margin: 0 0 16px !important; border: 1px solid var(--editor-line) !important; border-radius: 0 0 12px 12px; background: var(--editor-panel) !important; }
+    #tblHeatDetails > tbody > tr.heat-data-row > td { display: block !important; width: 100% !important; min-width: 0 !important; padding: 10px !important; border: 0 !important; }
+    #tblHeatDetails > tbody > tr.heat-data-row > td:first-child { display: none !important; }
+    #tblHeatDetails > tbody > tr.heat-data-row > td.heat-swimmer-list-cell { overflow: hidden; }
+    #tblHeatDetails .heat-swimmer-scroll { width: 100% !important; max-width: 100% !important; overflow: visible !important; }
+    #tblHeatDetails table.heat-swimmer-table { display: block !important; width: 100% !important; min-width: 0 !important; height: auto !important; border: 0 !important; table-layout: auto !important; overflow: visible !important; background: transparent !important; }
+    #tblHeatDetails table.heat-swimmer-table > colgroup { display: none !important; }
+    #tblHeatDetails table.heat-swimmer-table > thead { display: block !important; width: 100% !important; }
+    #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-controls-row { display: grid !important; grid-template-columns: minmax(0, 1fr); }
+    #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-swimmer-header-row { display: none !important; }
+    #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-meta-row { display: grid !important; width: 100% !important; min-width: 0 !important; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; margin: 0 0 10px; border: 1px solid var(--editor-line); border-radius: 10px; background: rgba(8,17,31,.32); }
+    #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-meta-row > td { display: flex !important; min-width: 0; flex-direction: row; align-items: center; gap: 6px; padding: 9px; border: 0 !important; }
+    #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-meta-row > td:first-child { display: none !important; }
+    #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-meta-row > td:nth-child(2) { grid-column: 1 !important; }
+    #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-meta-row > td:nth-child(3) { grid-column: 2 !important; }
+    #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-meta-row > td:nth-child(4) { grid-column: 1 !important; }
+    #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-meta-row > td:nth-child(5) { grid-column: 1 / -1 !important; }
+    #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-meta-row > td[colspan] { grid-column: 1 / -1; }
+    #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-meta-row label { flex-basis: 48px; margin: 0; color: var(--editor-muted); font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+    #tblHeatDetails table.heat-swimmer-table > tbody { display: block !important; width: 100% !important; }
+    #tblHeatDetails table.heat-swimmer-table tr.heat-swimmer-row { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100% !important; overflow: hidden; margin: 0 0 9px; border: 1px solid var(--editor-line); border-radius: 10px; background: rgba(8,17,31,.38); }
+    #tblHeatDetails table.heat-swimmer-table tr.heat-swimmer-row > td { display: flex !important; min-width: 0 !important; flex-direction: column; justify-content: center; gap: 6px; padding: 9px; border: 0 !important; text-align: left; }
+    #tblHeatDetails table.heat-swimmer-table tr.heat-swimmer-row > td::before { color: var(--editor-muted); content: attr(data-label); font-size: 9px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+    #tblHeatDetails table.heat-swimmer-table tr.heat-swimmer-row > td.hide-on-print:first-child { display: none !important; }
+    #tblHeatDetails table.heat-swimmer-table tr.heat-swimmer-row > td:nth-child(2) { grid-column: 1; }
+    #tblHeatDetails table.heat-swimmer-table tr.heat-swimmer-row > td:nth-child(3) { grid-column: 1 / -1; }
+    #tblHeatDetails table.heat-swimmer-table tr.heat-swimmer-row > td:nth-child(n+4) { grid-column: span 1; }
+    #tblHeatDetails table.heat-swimmer-table input,
+    #tblHeatDetails table.heat-swimmer-table select { width: 100% !important; min-width: 0 !important; min-height: 42px; padding: 8px; }
+    #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-meta-row input,
+    #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-meta-row select,
+    #tblHeatDetails table.heat-swimmer-table > thead > tr.heat-meta-row textarea { flex: 1 1 auto; width: 0 !important; min-width: 0 !important; }
+  }
+
+  @media print {
+    body, body.skin-blue { color: #222 !important; background: #fff !important; }
+    .top-nav, #drawerToggleBtn, .side-drawer, .box-tools, .box-body > button { display: none !important; }
+    #MainViewr { width: 100%; padding: 0; }
+    .box.box-solid.box-default { border: 0 !important; border-radius: 0; background: #fff !important; box-shadow: none; }
+    .box-header { color: #222 !important; background: #fff !important; }
+  }
+</style>

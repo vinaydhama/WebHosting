@@ -1,0 +1,1336 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>Live Swim Leaderboard – Enhanced (BG options)</title>
+  <script charset="utf-8" type="text/javascript" src="../bootstrap/js/Utility.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    :root{
+      --text-color: rgb(178,248,1);
+      --bg-odd: #070707;
+      --bg-even: #19191c;
+      --bg-head: #1d2446;
+      --accent:#26a69a;
+      --font-family: 'Arial Black', Impact, sans-serif;
+      --font-size: 16px;
+      --font-size-header: 24px;
+      --font-size-event: 16px;
+      --font-size-timer: 14px;
+      --font-size-th: 16px;
+      --font-size-td: 16px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      font-family: var(--font-family);
+      font-weight: 900;
+      background-color:#0c0c0c; /* fallback */
+      color:var(--text-color);
+      margin:0; padding:16px;
+      font-size: var(--font-size);
+      position:relative;
+    }
+    /* Background layers */
+    .bg-root{position:fixed; inset:0; z-index:-2;}
+    .bg-image{position:absolute; inset:0; background:#0c0c0c center/cover no-repeat; filter:none; opacity:1; transition:filter .2s ease, opacity .2s ease}
+    .bg-overlay{position:absolute; inset:0; background:radial-gradient(ellipse at top, rgba(0,0,0,.55), rgba(0,0,0,.75)); z-index:1;}
+
+    .toolbar{position:fixed; right:16px; bottom:16px; z-index:9999; opacity:0; transition:opacity 0.3s ease; pointer-events:none}
+    .toolbar.visible{opacity:1; pointer-events:auto}
+    .btn{background:#222; color:var(--text-color); border:1px solid #333; padding:8px 12px; border-radius:8px; cursor:pointer}
+    .btn:hover{background:#2a2a2a}
+      .row{display:flex; gap:16px; flex-wrap:wrap}
+    .col{flex:1 1 260px; border:1px solid #2a2a2a; border-radius:8px; padding:12px}
+    label{display:block; margin:6px 0}
+    input[type="color"]{background:#222; border:1px solid #333; height:32px; width:48px; padding:0}
+    select, input[type="number"], input[type="range"], input[type="text"]{background:#222; color:var(--text-color); border:1px solid #333; padding:6px; border-radius:6px; width:100%}
+    .meta{display:flex; justify-content:space-between; gap:8px; align-items:flex-start; margin-bottom:8px}
+    #meet-title{margin:0; font-size:var(--font-size-header)}
+    #event-line{font-size:var(--font-size-event)}
+    #timer{font-size:var(--font-size-timer); text-align:right}
+    .status-row{display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px; margin:0 0 8px; font:700 11px/1.2 Arial,sans-serif}
+    .connection-status{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:0}
+    .connection-badge{display:inline-flex; align-items:center; gap:6px; padding:5px 9px; border:1px solid rgba(255,255,255,.18); border-radius:999px; color:#fff; background:rgba(15,18,25,.78); white-space:nowrap}
+    .connection-badge::before{width:7px; height:7px; border-radius:50%; background:#e5aa38; box-shadow:0 0 0 3px rgba(229,170,56,.15); content:""}
+    .connection-badge.is-connected{border-color:rgba(69,214,165,.48); color:#a8ffe0}
+    .connection-badge.is-connected::before{background:#45d6a5; box-shadow:0 0 0 3px rgba(69,214,165,.16)}
+    .connection-badge.is-partial{border-color:rgba(229,170,56,.58); color:#ffd477}
+    .connection-badge.is-partial::before{background:#e5aa38; box-shadow:0 0 0 3px rgba(229,170,56,.18)}
+    .connection-badge.is-disconnected{border-color:rgba(238,102,117,.5); color:#ffc0c7}
+    .connection-badge.is-disconnected::before{background:#ee6675; box-shadow:0 0 0 3px rgba(238,102,117,.16)}
+    #heat-status-banner{display:inline-flex; align-items:center; gap:6px; margin:0; padding:5px 10px; border:1px solid rgba(255,255,255,.2); border-radius:999px; color:#ffd477; background:rgba(15,18,25,.78); font:700 11px/1.2 Arial,sans-serif}
+    #heat-status-banner[data-status="completed"]{color:#a8ffe0; border-color:rgba(69,214,165,.48)}
+    #heat-status-banner[data-status="in-progress"]{color:#ffd477; border-color:rgba(229,170,56,.58)}
+    #heat-status-banner[data-status="stopped"], #heat-status-banner[data-status="waiting"], #heat-status-banner[data-status="reset"]{color:#ffc0c7; border-color:rgba(238,102,117,.5)}
+    .transport-icons{display:inline-flex; align-items:center; gap:5px; margin-left:2px; font:900 15px/1 Arial,sans-serif}
+    .transport-symbol{opacity:.38; filter:grayscale(1)}
+    .transport-symbol.is-available{opacity:1; filter:none; color:#45d6a5; text-shadow:0 0 7px rgba(69,214,165,.45)}
+    .transport-symbol.is-unavailable{display:none}
+    .connection-offline-icon{display:none; width:19px; height:19px; place-items:center; border:1px solid currentColor; border-radius:50%; font:900 14px/1 Arial,sans-serif}
+    .connection-badge.is-disconnected .connection-offline-icon{display:inline-grid}
+    .connection-badge.is-disconnected .connection-label{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0}
+    @media (max-width:600px){.meta{align-items:flex-start}.status-row{justify-content:flex-start}.connection-badge{font-size:10px;padding:5px 7px}}
+
+    .board-viewport{position:relative; overflow:hidden; padding:8px}
+    .rot-0{transform:rotate(0deg); transform-origin:center center}
+    .rot-90{transform:rotate(90deg); transform-origin:center center}
+    .rot-180{transform:rotate(180deg); transform-origin:center center}
+    .rot-270{transform:rotate(270deg); transform-origin:center center}
+
+    table.leaderboard{width:100%; border-collapse:collapse; table-layout:fixed}
+    .leaderboard th, .leaderboard td{border:1px solid #0d0e14; padding:6px; text-align:left; backdrop-filter:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+    .leaderboard th{font-size:var(--font-size-th)}
+    .leaderboard td{font-size:var(--font-size-td)}
+    .leaderboard th > span, .leaderboard td > span{display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+    .leaderboard tr:nth-child(even){background-color:rgba(25,25,28,.85)}
+    .leaderboard tr:nth-child(odd){background-color:rgba(7,7,7,.85)}
+    .leaderboard thead tr:first-child{background-color:rgba(29,36,70,.9)}
+    #grouped-leaderboards{display:grid; gap:18px}
+    #grouped-leaderboards[hidden]{display:none}
+    .event-leaderboard{margin:0 0 8px}
+    .event-leaderboard caption{padding:8px 10px; color:var(--text-color); background:rgba(29,36,70,.9); text-align:left; font-size:var(--font-size-header)}
+
+    .cell-time{position:relative}
+    .status-badge{position:absolute; right:6px; top:4px; background:#8B0000; color:#fff; font-weight:900; padding:2px 6px; border-radius:4px; font-size:.75em}
+
+    .hidden-col{display:none !important}
+
+    @media print{
+      .toolbar, .modal-backdrop{display:none !important}
+      .bg-root{display:none}
+      body{padding:0}
+    }
+  </style>
+</head>
+<body>
+  <!-- dynamic background layers -->
+  <div class="bg-root" aria-hidden="true">
+    <div class="bg-image" id="bg-image"></div>
+    <div class="bg-overlay" id="bg-overlay"></div>
+  </div>
+
+  <div class="meta">
+    <div>
+      <h1 id="meet-title">&nbsp;</h1>
+      <div id="event-line">&nbsp;</div>
+    </div>
+    <div id="timer"></div>
+  </div>
+  <div class="status-row" aria-label="Connection and heat status">
+    <div class="connection-status" aria-label="Manager and Timer transport connectivity">
+      <span id="rest-server-status" class="connection-badge" role="status" aria-live="polite" title="Checking Manager REST server"><span class="connection-offline-icon" aria-hidden="true">×</span><span class="connection-label">Manager · Checking</span></span>
+      <span id="rs485-device-status" class="connection-badge" role="status" aria-live="polite" aria-label="Timer transport status checking" title="Checking wired and Wi-Fi Timer links"><span class="connection-label">Timer · Checking</span><span class="transport-icons"><span id="wired-transport-icon" class="transport-symbol" aria-hidden="true" title="Wired RS-485">🔌</span><span id="rest-transport-icon" class="transport-symbol" aria-hidden="true" title="Timer REST over Wi-Fi">📶</span></span></span>
+    </div>
+    <div id="heat-status-banner" role="status" aria-live="polite" data-status="unknown">Heat status · Checking</div>
+  </div>
+
+  <div class="board-viewport">
+    <div id="board-rotate" class="rot-0">
+      <table id="leaderboard-table" class="leaderboard"></table>
+      <div id="grouped-leaderboards" hidden aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn" id="btn-settings">⚙️ Settings</button>
+    <button class="btn" id="btn-print">🖨️ Print now</button>
+  </div>
+
+
+  <script>
+    // ---- Config & helpers ----
+    // const DQMsg = ["", "AB", "DQ", "DNC", "ES"]; // Status labels
+    let timervaldate = '', timervalTime = '';
+    let lastPrintedHeatId = null; // guard to avoid re-printing
+    let previousHeatNameRaw = null; // track heat name for freeze detection
+    let freezeUntilMs = 0; // freeze table updates until this timestamp
+    const REST_STATUS_BASE = 'http://' + GetEejoHostID() + ':5002';
+
+    const qs = new URLSearchParams(window.location.search);
+    let dataUrl = qs.get('dataUrl');
+
+    function persist(key, value){
+      try{ localStorage.setItem(key, JSON.stringify(value)); }catch(e){}
+    }
+    function restore(key, fallback){
+      try{ const v = localStorage.getItem(key); return v? JSON.parse(v): fallback; }catch(e){return fallback}
+    }
+
+    function clockTick(){
+      const nw = new Date();
+      timervaldate = nw.toDateString();
+      timervalTime = nw.toLocaleTimeString();
+      const t = document.getElementById('timer');
+      if(t){ t.innerHTML = `<strong>${timervaldate}</strong><br>${timervalTime}`; }
+    }
+    setInterval(clockTick, 1000); clockTick();
+
+    async function pollConnectionStatus(endpoint, badgeId, label, isRS485 = false){
+      const badge = document.getElementById(badgeId);
+      if(!badge) return;
+      try{
+        const response = await fetch(`${REST_STATUS_BASE}${endpoint}`, {cache:'no-store'});
+        if(!response.ok) throw new Error(`HTTP ${response.status}`);
+        const result = await response.json();
+        const connected = isRS485
+          ? (typeof result.serial_connected === 'boolean' ? result.serial_connected : result.connected === true && result.active_transport !== 'rest')
+          : result.alive === true;
+        const labelElement = badge.querySelector('.connection-label');
+        if (isRS485) {
+          const timerRestConnected = typeof result.rest_connected === 'boolean'
+            ? result.rest_connected
+            : result.active_transport === 'rest';
+          const timerRestEnabled = result.rest_fallback_enabled !== false;
+          const bothTransportsConnected = connected && timerRestConnected;
+          const anyTransportConnected = connected || timerRestConnected;
+          const wiredIcon = document.getElementById('wired-transport-icon');
+          const restIcon = document.getElementById('rest-transport-icon');
+          badge.classList.toggle('is-connected', bothTransportsConnected);
+          badge.classList.toggle('is-partial', anyTransportConnected && !bothTransportsConnected);
+          badge.classList.toggle('is-disconnected', !anyTransportConnected);
+          wiredIcon.classList.toggle('is-available', connected);
+          wiredIcon.classList.toggle('is-unavailable', !connected);
+          restIcon.classList.toggle('is-available', timerRestConnected);
+          restIcon.classList.toggle('is-unavailable', !timerRestConnected);
+          labelElement.textContent = 'Timer';
+          badge.setAttribute('aria-label', `Timer status. Wired RS-485 ${connected ? 'available' : 'unavailable'}; Timer REST ${timerRestConnected ? 'available' : 'unavailable'}, backup ${timerRestEnabled ? 'enabled' : 'disabled'}.`);
+          badge.title = `${result.message || 'Timer transport status'} · Wired RS-485: ${connected ? 'available' : 'unavailable'} · Timer REST: ${result.rest_message || (timerRestConnected ? 'available' : 'unavailable')} · Backup ${timerRestEnabled ? 'enabled' : 'disabled'}`;
+        } else {
+          badge.classList.toggle('is-connected', connected);
+          badge.classList.remove('is-partial');
+          badge.classList.toggle('is-disconnected', !connected);
+          labelElement.textContent = `${label} · ${connected ? 'Online' : 'Offline'}`;
+        }
+        if(!isRS485){
+          badge.title = result.port ? `${result.message || 'Timer connected'} (${result.port})` : (result.message || `${label} ${connected ? 'responding' : 'not responding'}`);
+          badge.setAttribute('aria-label', labelElement.textContent);
+        }
+      }catch(error){
+        badge.classList.remove('is-connected');
+        badge.classList.add('is-disconnected');
+        const labelElement = badge.querySelector('.connection-label');
+        labelElement.textContent = `${label} · Unavailable`;
+        badge.setAttribute('aria-label', labelElement.textContent);
+        badge.title = error.message || `${label} status unavailable`;
+        if(isRS485){
+          badge.classList.remove('is-partial');
+          const wiredIcon = document.getElementById('wired-transport-icon');
+          const restIcon = document.getElementById('rest-transport-icon');
+          wiredIcon.classList.remove('is-available');
+          wiredIcon.classList.add('is-unavailable');
+          restIcon.classList.remove('is-available');
+          restIcon.classList.add('is-unavailable');
+          badge.setAttribute('aria-label', 'Timer transport status unavailable. Wired RS-485 and Timer REST status could not be checked.');
+        }
+      }finally{
+        window.setTimeout(() => pollConnectionStatus(endpoint, badgeId, label, isRS485), 4000);
+      }
+    }
+
+    pollConnectionStatus('/Health', 'rest-server-status', 'Manager');
+    pollConnectionStatus('/GetRS485Status', 'rs485-device-status', 'Timer', true);
+
+    function acronymify(name){
+      if(!name) return '';
+      const parts = String(name).split(/\s+/).filter(Boolean);
+      const acr = parts.map(p=>p[0]).join('').slice(0,6);
+      return acr || name;
+    }
+    function firstWord(name){
+      if(!name) return '';
+      return String(name).split(/\s+/)[0];
+    }
+
+    function getClubDisplayName(raw){
+      const mode = restore('clubNameMode','full');
+      if(mode==='short') return acronymify(raw);
+      if(mode==='firstword') return firstWord(raw);
+      return raw || '';
+    }
+
+    function toPx(value, fallback){
+      const n = Number(value);
+      if(Number.isFinite(n) && n > 0) return n + 'px';
+      return (Number(fallback) > 0 ? Number(fallback) : 16) + 'px';
+    }
+
+    function applyTypography(){
+      const fam = restore('fontFamily', "'Arial Black', Impact, sans-serif");
+      const size = restore('fontSize', 16);
+      const headerSize = restore('fontSizeHeader', 24);
+      const eventSize = restore('fontSizeEvent', size);
+      const timerSize = restore('fontSizeTimer', 14);
+      const thSize = restore('fontSizeTh', size);
+      const tdSize = restore('fontSizeTd', size);
+      const col = restore('fontColor', '#B2F801');
+
+      const root = document.documentElement;
+      root.style.setProperty('--font-family', fam);
+      root.style.setProperty('--font-size', toPx(size, 16));
+      root.style.setProperty('--font-size-header', toPx(headerSize, 24));
+      root.style.setProperty('--font-size-event', toPx(eventSize, size));
+      root.style.setProperty('--font-size-timer', toPx(timerSize, 14));
+      root.style.setProperty('--font-size-th', toPx(thSize, size));
+      root.style.setProperty('--font-size-td', toPx(tdSize, size));
+      root.style.setProperty('--text-color', col);
+
+      // Force onto live elements so popup changes always show immediately
+      document.body.style.fontFamily = fam;
+      document.body.style.fontSize = toPx(size, 16);
+      document.body.style.color = col;
+
+      const meetTitle = document.getElementById('meet-title');
+      if(meetTitle){
+        meetTitle.style.fontSize = toPx(headerSize, 24);
+        meetTitle.style.color = col;
+      }
+      const eventLine = document.getElementById('event-line');
+      if(eventLine){
+        eventLine.style.fontSize = toPx(eventSize, size);
+        eventLine.style.color = col;
+      }
+      const timer = document.getElementById('timer');
+      if(timer){
+        timer.style.fontSize = toPx(timerSize, 14);
+        timer.style.color = col;
+      }
+
+      document.querySelectorAll('.leaderboard th').forEach(el=>{
+        el.style.fontSize = toPx(thSize, size);
+        el.style.color = col;
+      });
+      document.querySelectorAll('.leaderboard td').forEach(el=>{
+        el.style.fontSize = toPx(tdSize, size);
+        el.style.color = col;
+      });
+    }
+
+    function applyAllDisplaySettings(){
+      applyTypography();
+      applyBackground();
+      applyColumnVisibility();
+      applyRotation();
+    }
+
+    function applyRotation(){
+      const deg = restore('rotation', 0);
+      const rot = document.getElementById('board-rotate');
+      rot.classList.remove('rot-0','rot-90','rot-180','rot-270');
+      rot.classList.add('rot-' + (deg%360));
+
+      // Auto-hide Club in Portrait if enabled
+      const autoHide = restore('autoHideClubPortrait', false);
+      const isPortrait = (deg%180===0); // 0/180 ≈ portrait, 90/270 ≈ landscape
+      const clubHeader = document.querySelector('th.col-team');
+      const clubCells = document.querySelectorAll('td.col-team');
+      const visMap = restore('visibleCols', {lane:true, rank:true, team:true, name:true, time:true});
+      if(autoHide && isPortrait){
+        if(clubHeader) clubHeader.classList.add('hidden-col');
+        clubCells.forEach(td=>td.classList.add('hidden-col'));
+      } else {
+        if(visMap.team){
+          if(clubHeader) clubHeader.classList.remove('hidden-col');
+          clubCells.forEach(td=>td.classList.remove('hidden-col'));
+        }
+      }
+    }
+
+    const DEFAULT_COL_WIDTHS = {lane: '8%', rank: '8%', team: '28%', name: '34%', time: '22%'};
+    const COL_ORDER = ['lane', 'rank', 'team', 'name', 'time'];
+    const COL_SELECTOR = {
+      lane: 'th.col-lane, td.col-lane',
+      rank: 'th.col-rank, td.col-rank',
+      team: 'th.col-team, td.col-team',
+      name: 'th.col-name, td.col-name',
+      time: 'th.col-time, td.col-time'
+    };
+
+    function normalizeWidth(raw, fallback){
+      const value = String(raw == null ? '' : raw).trim();
+      if(!value || value.toLowerCase() === 'auto') return fallback || 'auto';
+      if(/^\d+(\.\d+)?$/.test(value)) return value + '%';
+      if(/^\d+(\.\d+)?(px|%|em|rem|vw)$/i.test(value)) return value;
+      return fallback || 'auto';
+    }
+
+    function applyColumnVisibility(){
+      const vis = restore('visibleCols', {lane:true, rank:true, team:true, name:true, time:true});
+      const widths = restore('columnWidths', Object.assign({}, DEFAULT_COL_WIDTHS));
+      document.querySelectorAll('.leaderboard').forEach(table=>{
+        table.style.tableLayout = 'fixed';
+        table.style.width = '100%';
+
+        let colgroup = table.querySelector('colgroup');
+        if(!colgroup){
+          colgroup = document.createElement('colgroup');
+          table.insertBefore(colgroup, table.firstChild);
+        }
+        colgroup.innerHTML = '';
+
+        COL_ORDER.forEach((key)=>{
+          const col = document.createElement('col');
+          col.className = 'col-' + key;
+          if(vis[key] === false){
+            col.style.width = '0';
+            col.style.minWidth = '0';
+          } else {
+            const w = normalizeWidth(widths[key], DEFAULT_COL_WIDTHS[key]);
+            col.style.width = w;
+            col.style.minWidth = w;
+          }
+          colgroup.appendChild(col);
+        });
+      });
+
+      COL_ORDER.forEach((k)=>{
+        const sel = COL_SELECTOR[k];
+        const w = vis[k] === false ? '0' : normalizeWidth(widths[k], DEFAULT_COL_WIDTHS[k]);
+        document.querySelectorAll(sel).forEach(el=>{
+          el.classList.toggle('hidden-col', vis[k] === false);
+          el.style.width = w;
+          el.style.minWidth = w;
+          el.style.maxWidth = vis[k] === false ? '0' : w;
+        });
+      });
+
+      applyRotation();
+    }
+
+    function buildHeader(meetName, eventId, heatFullName){
+      document.getElementById('meet-title').textContent = meetName || '';
+      document.getElementById('event-line').textContent = `Event ${eventId ?? ''} : ${heatFullName ?? ''}`;
+    }
+
+    function getTimeFractionDigits(){
+      const n = parseInt(restore('timeFractionDigits', 3), 10);
+      if(!Number.isFinite(n)) return 3;
+      return Math.max(0, Math.min(6, n));
+    }
+
+    function formatSwimTime(seconds, digits){
+      const value = Number(seconds);
+      const d = Number.isInteger(digits) ? Math.max(0, Math.min(6, digits)) : getTimeFractionDigits();
+      const abs = Math.abs(value);
+      const mins = String(Math.floor(abs / 60)).padStart(2, '0');
+      const wholeSecs = Math.floor(abs % 60);
+      const secs = String(wholeSecs).padStart(2, '0');
+      const sign = value < 0 ? '-' : '';
+      if(d <= 0) return `${sign}${mins}:${secs}`;
+      const factor = 10 ** d;
+      const fraction = String(Math.round((abs - Math.floor(abs)) * factor)).padStart(d, '0').slice(0, d);
+      return `${sign}${mins}:${secs}.${fraction}`;
+    }
+
+    function renderOriginalEventTables(eventGroups){
+      const container = document.getElementById('grouped-leaderboards');
+      container.replaceChildren();
+      eventGroups.forEach((group, groupIndex)=>{
+        const table = document.createElement('table');
+        table.className = 'leaderboard event-leaderboard';
+        const caption = document.createElement('caption');
+        caption.textContent = group.EventName || group.EventID || 'Event';
+        if(eventGroups.length > 1) table.appendChild(caption);
+        const thead = document.createElement('thead');
+        const headerRow = document.createElement('tr');
+        [['Lane','lane'],['Rank','rank'],['Team','team'],['Name','name'],['Time','time']].forEach(([text,key])=>{
+          const th = document.createElement('th');
+          th.className = `col-${key}`;
+          th.textContent = text;
+          headerRow.appendChild(th);
+        });
+        thead.appendChild(headerRow);
+        // Keep the shared column layout, but show column labels only once.
+        thead.hidden = groupIndex > 0;
+        table.appendChild(thead);
+
+        const swimmers = (group.Swimmers || []).map(swimmer=>({
+          ...swimmer,
+          seconds: Number(swimmer.Time) || 0,
+          absent: Number(swimmer.Status) === 1,
+        }));
+        const active = swimmers.filter(swimmer=>!swimmer.absent && swimmer.seconds > 0 && swimmer.LockStatus !== 0)
+          .sort((a,b)=>a.seconds-b.seconds);
+        let rank = 1;
+        let lastTime = null;
+        active.forEach((swimmer,index)=>{
+          if(lastTime !== null && swimmer.seconds !== lastTime) rank = index + 1;
+          swimmer.Rank = rank;
+          lastTime = swimmer.seconds;
+        });
+        const activeByLane = swimmers.filter(swimmer=>!swimmer.absent && !(swimmer.seconds > 0 && swimmer.LockStatus !== 0));
+        activeByLane.forEach(swimmer=>swimmer.Rank = 0);
+        swimmers.filter(swimmer=>swimmer.absent).forEach(swimmer=>swimmer.Rank = 0);
+        const ordered = [...active, ...activeByLane, ...swimmers.filter(swimmer=>swimmer.absent)];
+        const tbody = document.createElement('tbody');
+        ordered.forEach(swimmer=>{
+          const tr = document.createElement('tr');
+          const values = [
+            [swimmer.BoardID == null ? '—' : `L:${String(swimmer.BoardID).padStart(2,'0')}`,'lane'],
+            [String(swimmer.Rank),'rank'],
+            [getClubDisplayName(swimmer.ClubName || ''),'team'],
+            [swimmer.SwimerName || 'Unknown','name'],
+          ];
+          values.forEach(([value,key])=>{
+            const td = document.createElement('td');
+            td.className = `col-${key}`;
+            td.textContent = value;
+            tr.appendChild(td);
+          });
+          const timeCell = document.createElement('td');
+          timeCell.className = 'col-time cell-time';
+          if(swimmer.absent){
+            timeCell.textContent = 'AB';
+          }else{
+            const time = document.createElement('strong');
+            time.textContent = swimmer.seconds > 0
+              ? formatSwimTime(swimmer.seconds, getTimeFractionDigits())
+              : (getTimeFractionDigits() > 0 ? `00:00.${'0'.repeat(getTimeFractionDigits())}` : '00:00');
+            timeCell.appendChild(time);
+            const statusLabel = DQMsg[Number(swimmer.Status)] || '';
+            if(statusLabel){
+              const badge = document.createElement('span');
+              badge.className = 'status-badge';
+              badge.textContent = statusLabel;
+              timeCell.appendChild(badge);
+            }
+          }
+          tr.appendChild(timeCell);
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        container.appendChild(table);
+      });
+    }
+
+    function groupLiveBoardSwimmers(boardData, names, clubs, fallbackHeatName, fallbackEventID, fallbackEventNumber){
+      const groups = new Map();
+      boardData.forEach((board, index)=>{
+        const swimmerName = String(names[index] ?? '').trim();
+        if(!swimmerName) return;
+        const eventID = board.EventID ?? fallbackEventID ?? '';
+        const heatName = board.HeatName ?? fallbackHeatName ?? '';
+        const key = JSON.stringify([String(eventID), String(heatName)]);
+        if(!groups.has(key)) groups.set(key, {
+          EventID: eventID,
+          EventNumber: board.EventNumber ?? (String(eventID) === String(fallbackEventID) ? fallbackEventNumber : null),
+          HeatName: heatName,
+          Swimmers: [],
+        });
+        const group = groups.get(key);
+        group.Swimmers.push({
+          BoardID: board.BoardID,
+          SwimerName: swimmerName,
+          ClubName: clubs[index] ?? '',
+          Time: board.Time,
+          Status: board.Status,
+          LockStatus: board.LockStatus,
+          HeatName: heatName,
+        });
+      });
+      return Array.from(groups.values()).map(group=>{
+        const heatParts = String(group.HeatName || '').match(/^(.*)_(\d+)$/);
+        const fullName = typeof formatSwimmingEvent === 'function' && heatParts
+          ? formatSwimmingEvent(group.HeatName, []).fullname.replace(/\s*Heat-\d+\s*$/, '').trim()
+          : String(heatParts ? heatParts[1] : group.HeatName || group.EventID || 'Event');
+        const eventNumber = group.EventNumber ?? group.EventID;
+        group.EventName = `Event ${eventNumber} : ${fullName}${heatParts ? ` · Heat ${heatParts[2]}` : ''}`;
+        group.Swimmers.sort((left, right)=>Number(left.BoardID) - Number(right.BoardID));
+        return group;
+      });
+    }
+
+    async function updateLeaderboard(){
+      try{
+        let url = dataUrl;
+        if(!url){
+          const cmdurlwithHost = 'http://' + GetEejoHostID() + ':5002' + '/SetLiveHeatCommands?CmdName=LiveBoard';
+          url = cmdurlwithHost;
+        }
+        const response = await fetch(url);
+        if(!response.ok) throw new Error(`LiveBoard HTTP ${response.status}`);
+        const jsonData = await response.json();
+        const liveBoard = jsonData.commandReturnData || jsonData;
+        const baseLeaderboard = document.getElementById('leaderboard-table');
+        const groupedLeaderboards = document.getElementById('grouped-leaderboards');
+
+        const boardData = liveBoard.BoardStatusAndTime || [];
+        const clubs = liveBoard.Club || [];
+        const names = liveBoard.SwNames || [];
+        const heatNameRaw = liveBoard.HeatName ?? Array.from(new Set(boardData.map(board=>board.HeatName).filter(Boolean))).join(' + ');
+        const eventID = liveBoard.EventID ?? Array.from(new Set(boardData.map(board=>board.EventID).filter(id=>id != null))).join(', ');
+        const heatIdentity = JSON.stringify([heatNameRaw, boardData.map(board=>[board.BoardID, board.HeatName, board.EventID])]);
+        const heatStatus = liveBoard.HeatStatus;
+        const heatStatusText = liveBoard.HeatStatusText || 'Unknown';
+        const heatStatusBanner = document.getElementById('heat-status-banner');
+        if (heatStatusBanner) {
+          heatStatusBanner.textContent = `Heat status · ${heatStatusText}`;
+          const normalizedStatus = String(heatStatusText).toLowerCase();
+          const statusCategory = normalizedStatus.includes('complet') ? 'completed'
+            : normalizedStatus.includes('progress') ? 'in-progress'
+              : normalizedStatus.includes('reset') ? 'reset'
+                : normalizedStatus.includes('wait') || normalizedStatus.includes('stop') ? 'waiting'
+                  : 'unknown';
+          heatStatusBanner.dataset.status = statusCategory;
+          heatStatusBanner.title = `Timer state: ${heatStatusText}${heatStatus !== undefined ? ` (${heatStatus})` : ''}`;
+        }
+        // Check if heat has changed and freeze table updates if enabled
+        const freezeOnHeatChange = restore('freezeOnHeatChange', true);
+        const freezeMs = restore('freezeFreezeMs', 2000); // default 2 seconds
+        const autoSnapshotEnabled = restore('autoSnapshotOnFreeze', false);
+        const now = Date.now();
+
+        if(freezeOnHeatChange && previousHeatNameRaw !== null && heatIdentity !== previousHeatNameRaw){
+          // Heat changed — freeze table updates for freezeMs milliseconds
+          freezeUntilMs = now + freezeMs;
+          previousHeatNameRaw = heatIdentity;
+          console.log(`Heat changed to "${heatNameRaw}". Freezing updates for ${freezeMs}ms.`);
+          
+          // Auto-capture snapshot if enabled
+          if(autoSnapshotEnabled){
+            setTimeout(captureSnapshot, 100); // slight delay to ensure UI is ready
+            console.log('[LiveBoard] Auto-snapshot triggered on heat change');
+          }
+          return; // skip table update this cycle
+        }
+
+        // Check if currently frozen
+        if(freezeOnHeatChange && now < freezeUntilMs){
+          console.debug(`Table updates frozen (${Math.round(freezeUntilMs - now)}ms remaining).`);
+          return; // skip table update
+        }
+
+        // Update previous heat name for next cycle
+        previousHeatNameRaw = heatIdentity;
+        baseLeaderboard.hidden = false;
+        groupedLeaderboards.hidden = true;
+        groupedLeaderboards.replaceChildren();
+
+        // Compose meet header
+        const Meetname = liveBoard.MeetName || '';
+        const heatFullName = String(heatNameRaw || '').split(' + ').map(heatName=>typeof formatSwimmingEvent === 'function'
+          ? formatSwimmingEvent(heatName, []).fullname : heatName).join(' + ');
+        buildHeader(Meetname, liveBoard.EventNumber ?? eventID, heatFullName);
+
+        const hasBoardMetadata = boardData.some(board=>board.HeatName != null || board.EventID != null);
+        const originalEventGroups = hasBoardMetadata
+          ? groupLiveBoardSwimmers(boardData, names, clubs, heatNameRaw, eventID, liveBoard.EventNumber)
+          : (liveBoard.OriginalEventGroups || []);
+        document.getElementById('event-line').hidden = originalEventGroups.length > 1;
+        if(originalEventGroups.length > 0){
+          baseLeaderboard.hidden = true;
+          groupedLeaderboards.hidden = false;
+          renderOriginalEventTables(originalEventGroups);
+          applyColumnVisibility();
+          applyTypography();
+          applyBackground();
+          const autoPrintMerged = restore('autoPrintOnHeatComplete', false);
+          if(autoPrintMerged && heatStatus === 4){
+            const heatId = liveBoard.HeatID || heatIdentity;
+            if(heatId && heatId !== lastPrintedHeatId){
+              lastPrintedHeatId = heatId;
+              setTimeout(()=>window.print(), 500);
+            }
+          }
+          return;
+        }
+
+        // Swimmer rows
+        const swimmers = boardData.map((item, index)=>({
+          BoardID: item.BoardID,
+          SwimTimings: item.Time,
+          SwimerName: String(names[index] ?? '').trim(),
+          ClubName: clubs[index] ?? 'Unknown',
+          SwimStatus: item.Status,
+          LockStatus: item.LockStatus
+        })).filter(swimmer => swimmer.SwimerName);
+
+        const validSwimmers = swimmers.filter(s=> s.SwimTimings>0 && s.LockStatus!==0)
+          .sort((a,b)=> a.SwimTimings - b.SwimTimings);
+        const zeroTimeOrLockedSwimmers = swimmers.filter(s=> s.SwimTimings===0 || s.LockStatus===0);
+        let currentRank = 1; let previousTime = null;
+        validSwimmers.forEach((swimmer, index)=>{
+          if(previousTime!==null && swimmer.SwimTimings!==previousTime){ currentRank = index+1; }
+          swimmer.Rank = currentRank; previousTime = swimmer.SwimTimings;
+        });
+        zeroTimeOrLockedSwimmers.forEach(swimmer=>swimmer.Rank = 0);
+        const rankedSwimmers = [...validSwimmers, ...zeroTimeOrLockedSwimmers].sort((a,b)=> a.BoardID - b.BoardID);
+
+        // Build table (preserve colgroup so width settings stay stable between refreshes)
+        const table = document.getElementById('leaderboard-table');
+        const oldColgroup = table.querySelector('colgroup');
+        table.innerHTML = '';
+        if(oldColgroup) table.appendChild(oldColgroup);
+        const thead = document.createElement('thead');
+        thead.innerHTML = `
+          <tr>
+            <th class="col-lane">Lane</th>
+            <th class="col-rank">Rank</th>
+            <th class="col-team">Team</th>
+            <th class="col-name">Name</th>
+            <th class="col-time">Time</th>
+          </tr>`;
+        table.appendChild(thead);
+        const tbody = document.createElement('tbody');
+
+        rankedSwimmers.forEach(swimmer=>{
+          const tr = document.createElement('tr');
+          const lane = `<td class="col-lane"><span style="text-align:center; font-weight:600">${swimmer.BoardID == null ? '—' : `L:${String(swimmer.BoardID).padStart(2,'0')}`}</span></td>`;
+          const rank = `<td class="col-rank">${swimmer.Rank}</td>`;
+          const team = `<td class="col-team"><span style="text-align:left; font-weight:600">${getClubDisplayName(swimmer.ClubName)}</span></td>`;
+          const name = `<td class="col-name"><span style="text-align:left; font-weight:600">${swimmer.SwimerName}</span></td>`;
+          const fracDigits = getTimeFractionDigits();
+          const zeroTime = fracDigits > 0 ? `00:00.${'0'.repeat(fracDigits)}` : '00:00';
+          const timeVal = (swimmer.SwimTimings===0 ? zeroTime : formatSwimTime(swimmer.SwimTimings, fracDigits));
+          const statusLabel = DQMsg[swimmer.SwimStatus] || '';
+          const time = `<td class="col-time cell-time"><strong>${timeVal}</strong>${ statusLabel ? `<span class='status-badge'>${statusLabel}</span>`: ''}</td>`;
+          tr.innerHTML = lane + rank + team + name + time;
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+
+        applyColumnVisibility();
+        applyTypography();
+        applyBackground();
+
+        // Auto print when Heat Status === 4
+        const autoPrint = restore('autoPrintOnHeatComplete', false);
+        if(autoPrint && heatStatus === 4){
+          const heatId = liveBoard.HeatID || heatIdentity;
+          if(heatId && heatId !== lastPrintedHeatId){
+            lastPrintedHeatId = heatId;
+            setTimeout(()=>window.print(), 500);
+          }
+        }
+      }catch(err){
+        console.error('Error fetching leaderboard data:', err);
+      }
+    }
+
+    // ---- Background application ----
+    function applyBackground(){
+      const mode = restore('bgMode', 'solid');
+      const a = restore('bgColorA', '#0c0c0c');
+      const b = restore('bgColorB', '#101024');
+      const ang = restore('bgAngle', 135);
+      const url = restore('bgImageUrl', '');
+      const fit = restore('bgImageFit', 'cover');
+      const rep = restore('bgImageRepeat', 'no-repeat');
+      const blur = restore('bgBlur', 0);
+      const dim = restore('bgDim', 35);
+
+      const bgImg = document.getElementById('bg-image');
+      const overlay = document.getElementById('bg-overlay');
+
+      if(mode === 'solid'){
+        bgImg.style.background = a;
+      } else if(mode === 'gradient'){
+        bgImg.style.background = `linear-gradient(${ang}deg, ${a}, ${b})`;
+      } else if(mode === 'image'){
+        const safe = url ? `url("${url}")` : a; // fallback to color A if no URL
+        bgImg.style.backgroundImage = url ? safe : 'none';
+        if(url){
+          bgImg.style.backgroundColor = 'transparent';
+          bgImg.style.backgroundPosition = 'center';
+          bgImg.style.backgroundSize = fit;
+          bgImg.style.backgroundRepeat = rep;
+        } else {
+          bgImg.style.background = a;
+        }
+      }
+      bgImg.style.filter = `blur(${blur}px)`;
+      overlay.style.background = `linear-gradient(rgba(0,0,0,${dim/100}), rgba(0,0,0,${dim/100}))`;
+    }
+
+    // Expose helpers so the settings popup can apply live changes
+    window.applyColumnVisibility = applyColumnVisibility;
+    window.applyTypography = applyTypography;
+    window.applyBackground = applyBackground;
+    window.applyRotation = applyRotation;
+    window.applyAllDisplaySettings = applyAllDisplaySettings;
+    window.updateLeaderboard = updateLeaderboard;
+
+    // Apply saved display settings immediately
+    applyAllDisplaySettings();
+
+    // ---- Polling ----
+    updateLeaderboard();
+    setInterval(updateLeaderboard, 700);
+
+    // ---- Settings wiring ----
+    const toolbar = document.querySelector('.toolbar');
+    let toolbarHideTimeout;
+    let settingsPopup = null;
+    let settingsSyncTimer = null;
+
+    function refreshFromSettings(){
+      applyAllDisplaySettings();
+    }
+
+    // Popup / other tab changed localStorage
+    window.addEventListener('storage', (e)=>{
+      if(!e.key) return;
+      refreshFromSettings();
+    });
+
+    // Popup posts settings updates directly (includes values — does not rely on shared localStorage)
+    window.addEventListener('message', (e)=>{
+      const data = e && e.data;
+      if(!data || data.type !== 'eejo-liveboard-settings') return;
+      try{
+        if(data.key !== undefined){
+          localStorage.setItem(data.key, JSON.stringify(data.value));
+        }
+        if(data.settings && typeof data.settings === 'object'){
+          Object.keys(data.settings).forEach((k)=>{
+            localStorage.setItem(k, JSON.stringify(data.settings[k]));
+          });
+        }
+      }catch(err){}
+      refreshFromSettings();
+      if(data.action === 'updateLeaderboard') updateLeaderboard();
+    });
+
+    function showToolbar() {
+      if (!toolbar) return;
+      toolbar.classList.add('visible');
+      clearTimeout(toolbarHideTimeout);
+      toolbarHideTimeout = setTimeout(() => {
+        toolbar.classList.remove('visible');
+      }, 5000);
+    }
+
+    function openSettingsPopup() {
+      const popupFeatures = 'width=980,height=820,resizable=yes,scrollbars=yes,status=yes';
+      // Always open/reuse and rewrite so new settings controls appear
+      settingsPopup = window.open('', 'EejoLeaderboardSettings', popupFeatures);
+
+      if (!settingsPopup) {
+        alert('Please allow pop-ups for this page to open the settings window.');
+        return;
+      }
+
+      // Keep board in sync while settings popup is open
+      if(settingsSyncTimer) clearInterval(settingsSyncTimer);
+      settingsSyncTimer = setInterval(()=>{
+        if(!settingsPopup || settingsPopup.closed){
+          clearInterval(settingsSyncTimer);
+          settingsSyncTimer = null;
+          return;
+        }
+        refreshFromSettings();
+      }, 300);
+
+      const popupHtml = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="UTF-8" />
+          <title>Leaderboard Settings</title>
+          <style>
+            body { font-family: Arial, sans-serif; background: #111; color: #eaeaea; margin: 16px; }
+            .row { display: flex; gap: 16px; flex-wrap: wrap; }
+            .col { flex: 1 1 260px; border: 1px solid #2a2a2a; border-radius: 8px; padding: 12px; background: #1a1a1a; }
+            h3, h4 { margin-top: 0; }
+            label { display: block; margin: 8px 0; }
+            input[type="color"] { background:#222; border:1px solid #333; height:32px; width:48px; padding:0 }
+            select, input[type="number"], input[type="range"], input[type="text"] { background:#222; color:#fff; border:1px solid #333; padding:6px; border-radius:6px; width:100% }
+            button { background:#222; color:#fff; border:1px solid #333; border-radius:6px; padding:8px 12px; cursor:pointer; }
+            button:hover { background:#2a2a2a; }
+            .actions { display:flex; justify-content:flex-end; margin-top:16px; }
+            small { color: #bdbdbd; }
+            .highlight-col { border-color: #26a69a; box-shadow: 0 0 0 1px #26a69a inset; }
+          </style>
+        </head>
+        <body>
+          <h3>Display & Controls</h3>
+          <div class="row">
+            <div class="col highlight-col">
+              <h4>Time display</h4>
+              <label>Swim time fraction digits
+                <select id="time-fraction-digits">
+                  <option value="0">0 (mm:ss)</option>
+                  <option value="1">1 (mm:ss.t)</option>
+                  <option value="2">2 (mm:ss.tt)</option>
+                  <option value="3" selected>3 (mm:ss.ttt)</option>
+                  <option value="4">4 (mm:ss.tttt)</option>
+                  <option value="5">5 (mm:ss.ttttt)</option>
+                  <option value="6">6 (mm:ss.tttttt)</option>
+                </select>
+              </label>
+              <small>How many digits after the decimal are shown for lane times.</small>
+            </div>
+
+            <div class="col">
+              <h4>Rotate / Orientation</h4>
+              <label>Rotation
+                <select id="rotate-select">
+                  <option value="0">0° (default)</option>
+                  <option value="90">90°</option>
+                  <option value="180">180°</option>
+                  <option value="270">270°</option>
+                </select>
+              </label>
+              <label><input type="checkbox" id="auto-print-on-heat-complete"> Auto print when Heat Status = 4</label>
+              <label><input type="checkbox" id="auto-hide-club-portrait"> Auto-hide Club column in Portrait</label>
+              <label><input type="checkbox" id="freeze-on-heat-change"> Freeze table on heat change</label>
+              <label>Freeze duration (ms)
+                <input type="number" id="freeze-duration-ms" min="100" max="10000" step="100" value="2000"/>
+              </label>
+              <label><input type="checkbox" id="auto-snapshot-on-freeze"> Auto-capture snapshot on freeze</label>
+            </div>
+
+            <div class="col">
+              <h4>Columns visibility</h4>
+              <label><input type="checkbox" data-col="lane" checked> Lane</label>
+              <label><input type="checkbox" data-col="rank" checked> Rank</label>
+              <label><input type="checkbox" data-col="team" checked> Club / School</label>
+              <label><input type="checkbox" data-col="name" checked> Name</label>
+              <label><input type="checkbox" data-col="time" checked> Time (Status overlays here)</label>
+            </div>
+
+            <div class="col">
+              <h4>Column widths</h4>
+              <label>Lane <input type="text" data-width="lane" value="8%" placeholder="8%" /></label>
+              <label>Rank <input type="text" data-width="rank" value="8%" placeholder="8%" /></label>
+              <label>Team <input type="text" data-width="team" value="28%" placeholder="28%" /></label>
+              <label>Name <input type="text" data-width="name" value="34%" placeholder="34%" /></label>
+              <label>Time <input type="text" data-width="time" value="22%" placeholder="22%" /></label>
+              <small>Use values like 10% or 120px. Changes apply live on the board.</small>
+            </div>
+
+            <div class="col">
+              <h4>Club name format</h4>
+              <label>
+                <select id="club-name-mode">
+                  <option value="full">Full name</option>
+                  <option value="short">Short name (acronym)</option>
+                  <option value="firstword">Short name (first word)</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="col">
+              <h4>Typography</h4>
+              <label>Font family
+                <select id="font-family">
+                  <option value="'Arial Black', Impact, sans-serif">Arial Black / Impact</option>
+                  <option value="Arial, Helvetica, sans-serif">Arial</option>
+                  <option value="Verdana, Geneva, sans-serif">Verdana</option>
+                  <option value="'Segoe UI', Tahoma, Geneva, Verdana, sans-serif">Segoe UI</option>
+                </select>
+              </label>
+              <label>Base font size (px)
+                <input id="font-size" type="range" min="10" max="48" step="1" value="16"/>
+                <small id="font-size-val">16px</small>
+              </label>
+              <label>Page header size (px)
+                <input id="font-size-header" type="range" min="12" max="64" step="1" value="24"/>
+                <small id="font-size-header-val">24px</small>
+              </label>
+              <label>Event line size (px)
+                <input id="font-size-event" type="range" min="10" max="48" step="1" value="16"/>
+                <small id="font-size-event-val">16px</small>
+              </label>
+              <label>Date / time size (px)
+                <input id="font-size-timer" type="range" min="10" max="48" step="1" value="14"/>
+                <small id="font-size-timer-val">14px</small>
+              </label>
+              <label>Table header size (px)
+                <input id="font-size-th" type="range" min="10" max="48" step="1" value="16"/>
+                <small id="font-size-th-val">16px</small>
+              </label>
+              <label>Table data size (px)
+                <input id="font-size-td" type="range" min="10" max="48" step="1" value="16"/>
+                <small id="font-size-td-val">16px</small>
+              </label>
+              <label>Text color
+                <input id="font-color" type="color" value="#B2F801"/>
+              </label>
+            </div>
+
+            <div class="col" style="flex:1 1 100%;">
+              <h4>Background</h4>
+              <label>Background mode
+                <select id="bg-mode">
+                  <option value="solid">Solid color</option>
+                  <option value="gradient">Gradient</option>
+                  <option value="image">Image (URL)</option>
+                </select>
+              </label>
+              <div class="row">
+                <div class="col">
+                  <label>Solid / Gradient color A <input type="color" id="bg-color-a" value="#0c0c0c"></label>
+                  <label>Gradient color B <input type="color" id="bg-color-b" value="#101024"></label>
+                  <label>Gradient angle (deg) <input type="range" id="bg-angle" min="0" max="360" value="135"></label>
+                </div>
+                <div class="col">
+                  <label>Image URL <input type="text" id="bg-image-url" placeholder="https://.../background.jpg"></label>
+                  <label>Image fit
+                    <select id="bg-image-fit">
+                      <option value="cover">Cover</option>
+                      <option value="contain">Contain</option>
+                      <option value="fill">Fill</option>
+                    </select>
+                  </label>
+                  <label>Image repeat
+                    <select id="bg-image-repeat">
+                      <option value="no-repeat">No repeat</option>
+                      <option value="repeat">Tile</option>
+                      <option value="repeat-x">Repeat X</option>
+                      <option value="repeat-y">Repeat Y</option>
+                    </select>
+                  </label>
+                  <label>Blur (px) <input type="range" id="bg-blur" min="0" max="12" value="0"></label>
+                  <label>Dim overlay (0–100%) <input type="range" id="bg-dim" min="0" max="100" value="35"></label>
+                </div>
+              </div>
+              <small>Tip: Use a subtle blur/dim so text remains readable.</small>
+            </div>
+          </div>
+          <div class="actions">
+            <button id="close-btn">Close</button>
+          </div>
+
+          <\script>
+            const openerWin = window.opener;
+            function getStorage(){
+              try {
+                if (openerWin && openerWin.localStorage) return openerWin.localStorage;
+              } catch (e) {}
+              return localStorage;
+            }
+            const storage = getStorage();
+            const restore = (key, fallback) => {
+              try {
+                const v = storage.getItem(key);
+                return v ? JSON.parse(v) : fallback;
+              } catch (e) { return fallback; }
+            };
+            const notifyBoard = (action, key, value) => {
+              try {
+                if (openerWin && !openerWin.closed) {
+                  // Send value in message so board does not depend on shared localStorage
+                  openerWin.postMessage({
+                    type: 'eejo-liveboard-settings',
+                    action: action || 'apply',
+                    key: key,
+                    value: value
+                  }, '*');
+                  if (typeof openerWin.applyAllDisplaySettings === 'function') openerWin.applyAllDisplaySettings();
+                  else if (typeof openerWin.applyTypography === 'function') openerWin.applyTypography();
+                  if (action === 'updateLeaderboard' && typeof openerWin.updateLeaderboard === 'function') openerWin.updateLeaderboard();
+                }
+              } catch (e) {}
+            };
+            const persist = (key, value) => {
+              try { storage.setItem(key, JSON.stringify(value)); } catch (e) {}
+              try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+              notifyBoard('apply', key, value);
+            };
+            const defaultWidths = {lane: '8%', rank: '8%', team: '28%', name: '34%', time: '22%'};
+
+            function syncPopupUI(){
+              const rotateSel = document.getElementById('rotate-select');
+              rotateSel.value = String(restore('rotation', 0));
+              rotateSel.onchange = (e)=>{ persist('rotation', parseInt(e.target.value, 10)); };
+
+              const autoPrint = document.getElementById('auto-print-on-heat-complete');
+              autoPrint.checked = !!restore('autoPrintOnHeatComplete', false);
+              autoPrint.onchange = (e)=>{ persist('autoPrintOnHeatComplete', e.target.checked); };
+
+              const autoHideClub = document.getElementById('auto-hide-club-portrait');
+              autoHideClub.checked = !!restore('autoHideClubPortrait', false);
+              autoHideClub.onchange = (e)=>{ persist('autoHideClubPortrait', e.target.checked); };
+
+              const freezeOnChange = document.getElementById('freeze-on-heat-change');
+              freezeOnChange.checked = !!restore('freezeOnHeatChange', true);
+              freezeOnChange.onchange = (e)=>{ persist('freezeOnHeatChange', e.target.checked); };
+
+              const freezeDurationMs = document.getElementById('freeze-duration-ms');
+              freezeDurationMs.value = restore('freezeFreezeMs', 2000);
+              freezeDurationMs.oninput = (e)=>{ persist('freezeFreezeMs', parseInt(e.target.value, 10)); };
+
+              const autoSnapshot = document.getElementById('auto-snapshot-on-freeze');
+              autoSnapshot.checked = !!restore('autoSnapshotOnFreeze', false);
+              autoSnapshot.onchange = (e)=>{ persist('autoSnapshotOnFreeze', e.target.checked); };
+
+              const vis = restore('visibleCols', {lane:true, rank:true, team:true, name:true, time:true});
+              document.querySelectorAll('[data-col]').forEach(chk=>{
+                const key = chk.getAttribute('data-col');
+                chk.checked = !!vis[key];
+                chk.onchange = (e)=>{
+                  const cur = restore('visibleCols', {lane:true, rank:true, team:true, name:true, time:true});
+                  cur[key] = e.target.checked; persist('visibleCols', cur);
+                };
+              });
+
+              const widths = restore('columnWidths', Object.assign({}, defaultWidths));
+              document.querySelectorAll('[data-width]').forEach(input=>{
+                const key = input.getAttribute('data-width');
+                input.value = widths[key] || defaultWidths[key] || 'auto';
+                const saveWidth = (e)=>{
+                  const cur = restore('columnWidths', Object.assign({}, defaultWidths));
+                  cur[key] = e.target.value; persist('columnWidths', cur);
+                };
+                input.oninput = saveWidth;
+                input.onchange = saveWidth;
+              });
+
+              const clubMode = document.getElementById('club-name-mode');
+              clubMode.value = restore('clubNameMode', 'full');
+              clubMode.onchange = (e)=>{ persist('clubNameMode', e.target.value); notifyBoard('updateLeaderboard'); };
+
+              const fam = document.getElementById('font-family');
+              fam.value = restore('fontFamily', "'Arial Black', Impact, sans-serif");
+              fam.onchange = (e)=>{ persist('fontFamily', e.target.value); };
+
+              const bindFontSize = (id, key, fallback, labelId) => {
+                const el = document.getElementById(id);
+                const label = document.getElementById(labelId);
+                if(!el) return;
+                const val = restore(key, fallback);
+                el.value = val;
+                if(label) label.textContent = val + 'px';
+                el.oninput = (e)=>{
+                  const n = parseInt(e.target.value, 10);
+                  persist(key, n);
+                  if(label) label.textContent = n + 'px';
+                };
+              };
+              bindFontSize('font-size', 'fontSize', 16, 'font-size-val');
+              bindFontSize('font-size-header', 'fontSizeHeader', 24, 'font-size-header-val');
+              bindFontSize('font-size-event', 'fontSizeEvent', restore('fontSize', 16), 'font-size-event-val');
+              bindFontSize('font-size-timer', 'fontSizeTimer', 14, 'font-size-timer-val');
+              bindFontSize('font-size-th', 'fontSizeTh', restore('fontSize', 16), 'font-size-th-val');
+              bindFontSize('font-size-td', 'fontSizeTd', restore('fontSize', 16), 'font-size-td-val');
+
+              const fc = document.getElementById('font-color');
+              fc.value = restore('fontColor', '#B2F801');
+              fc.oninput = (e)=>{ persist('fontColor', e.target.value); };
+
+              const fracSel = document.getElementById('time-fraction-digits');
+              if(fracSel){
+                fracSel.value = String(restore('timeFractionDigits', 3));
+                fracSel.onchange = (e)=>{
+                  const n = parseInt(e.target.value, 10);
+                  persist('timeFractionDigits', Number.isFinite(n) ? n : 3);
+                  notifyBoard('updateLeaderboard', 'timeFractionDigits', Number.isFinite(n) ? n : 3);
+                };
+              }
+
+              const bgMode = document.getElementById('bg-mode');
+              bgMode.value = restore('bgMode', 'solid');
+              bgMode.onchange = (e)=>{ persist('bgMode', e.target.value); };
+              document.getElementById('bg-color-a').value = restore('bgColorA', '#0c0c0c');
+              document.getElementById('bg-color-b').value = restore('bgColorB', '#101024');
+              document.getElementById('bg-angle').value = restore('bgAngle', 135);
+              document.getElementById('bg-image-url').value = restore('bgImageUrl', '');
+              document.getElementById('bg-image-fit').value = restore('bgImageFit', 'cover');
+              document.getElementById('bg-image-repeat').value = restore('bgImageRepeat', 'no-repeat');
+              document.getElementById('bg-blur').value = restore('bgBlur', 0);
+              document.getElementById('bg-dim').value = restore('bgDim', 35);
+
+              document.getElementById('bg-color-a').oninput = (e)=>{ persist('bgColorA', e.target.value); };
+              document.getElementById('bg-color-b').oninput = (e)=>{ persist('bgColorB', e.target.value); };
+              document.getElementById('bg-angle').oninput = (e)=>{ persist('bgAngle', parseInt(e.target.value, 10)); };
+              document.getElementById('bg-image-url').onchange = (e)=>{ persist('bgImageUrl', e.target.value.trim()); };
+              document.getElementById('bg-image-fit').onchange = (e)=>{ persist('bgImageFit', e.target.value); };
+              document.getElementById('bg-image-repeat').onchange = (e)=>{ persist('bgImageRepeat', e.target.value); };
+              document.getElementById('bg-blur').oninput = (e)=>{ persist('bgBlur', parseInt(e.target.value, 10)); };
+              document.getElementById('bg-dim').oninput = (e)=>{ persist('bgDim', parseInt(e.target.value, 10)); };
+            }
+
+            syncPopupUI();
+            document.getElementById('close-btn').addEventListener('click', ()=> window.close());
+          <\/script>
+        </body>
+        </html>
+      `;
+
+      settingsPopup.document.open();
+      settingsPopup.document.write(popupHtml);
+      settingsPopup.document.close();
+      settingsPopup.focus();
+    }
+
+    document.addEventListener('mousemove', showToolbar);
+    document.addEventListener('keydown', showToolbar);
+    document.addEventListener('touchstart', showToolbar);
+
+    if (toolbar) {
+      toolbar.addEventListener('mouseenter', () => clearTimeout(toolbarHideTimeout));
+      toolbar.addEventListener('mouseleave', showToolbar);
+    }
+
+    document.getElementById('btn-settings').addEventListener('click', openSettingsPopup);
+    document.getElementById('btn-print').addEventListener('click',()=>window.print());
+
+    function captureSnapshot() {
+      // Capture full board viewport including header and all content
+      const captureContainer = document.querySelector('.board-viewport, body');
+      
+      // Get event number and heat name from the header
+      const eventLineText = document.getElementById('event-line')?.textContent || 'Unknown';
+      const eventMatch = eventLineText.match(/Event\s+(\d+)/);
+      const eventNum = eventMatch ? eventMatch[1] : 'Unknown';
+      
+      const heatNameMatch = eventLineText.match(/:\s*(.+)$/);
+      const heatName = heatNameMatch ? heatNameMatch[1].trim().replace(/[\/\\:*?"<>|]/g, '_') : 'Unknown';
+      
+      // Format current datetime as YYYY-MM-DD_HH-MM-SS
+      const now = new Date();
+      const dateTime = now.getFullYear() + '-' +
+                       String(now.getMonth() + 1).padStart(2, '0') + '-' +
+                       String(now.getDate()).padStart(2, '0') + '_' +
+                       String(now.getHours()).padStart(2, '0') + '-' +
+                       String(now.getMinutes()).padStart(2, '0') + '-' +
+                       String(now.getSeconds()).padStart(2, '0');
+      
+      const filename = `LiveBoard_E${eventNum}_${heatName}_${dateTime}.png`;
+      
+      html2canvas(captureContainer, {
+        allowTaint: true,
+        useCORS: true,
+        scale: 2, // Higher quality
+        backgroundColor: '#0c0c0c'
+      }).then(canvas => {
+        const link = document.createElement('a');
+        link.href = canvas.toDataURL('image/png');
+        link.download = filename;
+        link.click();
+        console.log(`[LiveBoard] Snapshot captured and downloaded: ${filename}`);
+      }).catch(err => console.error('[LiveBoard] Snapshot capture error:', err));
+    }
+
+    // Controls state sync
+    function syncSettingsUI(){
+      // Rotation
+      const rotateSel = document.getElementById('rotate-select');
+      rotateSel.value = String(restore('rotation', 0));
+      rotateSel.onchange = (e)=>{ persist('rotation', parseInt(e.target.value,10)); applyRotation(); };
+
+      // Auto print & auto-hide club
+      const autoPrint = document.getElementById('auto-print-on-heat-complete');
+      autoPrint.checked = !!restore('autoPrintOnHeatComplete', false);
+      autoPrint.onchange = (e)=>{ persist('autoPrintOnHeatComplete', e.target.checked); };
+
+      const autoHideClub = document.getElementById('auto-hide-club-portrait');
+      autoHideClub.checked = !!restore('autoHideClubPortrait', false);
+      autoHideClub.onchange = (e)=>{ persist('autoHideClubPortrait', e.target.checked); applyRotation(); };
+
+      // Freeze on heat change
+      const freezeOnChange = document.getElementById('freeze-on-heat-change');
+      freezeOnChange.checked = !!restore('freezeOnHeatChange', true);
+      freezeOnChange.onchange = (e)=>{ persist('freezeOnHeatChange', e.target.checked); };
+
+      const freezeDurationMs = document.getElementById('freeze-duration-ms');
+      freezeDurationMs.value = restore('freezeFreezeMs', 2000);
+      freezeDurationMs.oninput = (e)=>{ persist('freezeFreezeMs', parseInt(e.target.value, 10)); };
+
+      const autoSnapshot = document.getElementById('auto-snapshot-on-freeze');
+      autoSnapshot.checked = !!restore('autoSnapshotOnFreeze', false);
+      autoSnapshot.onchange = (e)=>{ persist('autoSnapshotOnFreeze', e.target.checked); };
+
+      // Columns
+      const vis = restore('visibleCols', {lane:true, rank:true, team:true, name:true, time:true});
+      document.querySelectorAll('[data-col]').forEach(chk=>{
+        const key = chk.getAttribute('data-col');
+        chk.checked = !!vis[key];
+        chk.onchange = (e)=>{
+          const cur = restore('visibleCols', {lane:true, rank:true, team:true, name:true, time:true});
+          cur[key] = e.target.checked; persist('visibleCols', cur); applyColumnVisibility();
+        };
+      });
+
+      const widths = restore('columnWidths', {lane: '8%', rank: '8%', team: '28%', name: '34%', time: '22%'});
+      document.querySelectorAll('[data-width]').forEach(input => {
+        const key = input.getAttribute('data-width');
+        input.value = widths[key] || 'auto';
+        input.onchange = (e) => {
+          const cur = restore('columnWidths', {lane: '8%', rank: '8%', team: '28%', name: '34%', time: '22%'});
+          cur[key] = e.target.value; persist('columnWidths', cur);
+          if (window.opener && window.opener.applyColumnVisibility) {
+            window.opener.applyColumnVisibility();
+          }
+          applyColumnVisibility();
+        };
+      });
+
+      // Club name mode
+      const clubMode = document.getElementById('club-name-mode');
+      clubMode.value = restore('clubNameMode','full');
+      clubMode.onchange = (e)=>{ persist('clubNameMode', e.target.value); updateLeaderboard(); };
+
+      // Typography (legacy in-page settings hooks; popup is primary UI)
+      const fam = document.getElementById('font-family');
+      if(fam){
+        fam.value = restore('fontFamily', "'Arial Black', Impact, sans-serif");
+        fam.onchange = (e)=>{ persist('fontFamily', e.target.value); applyTypography(); };
+      }
+
+      const bindLocalFontSize = (id, key, fallback) => {
+        const el = document.getElementById(id);
+        if(!el) return;
+        el.value = restore(key, fallback);
+        el.oninput = (e)=>{ persist(key, parseInt(e.target.value,10)); applyTypography(); };
+      };
+      bindLocalFontSize('font-size', 'fontSize', 16);
+      bindLocalFontSize('font-size-header', 'fontSizeHeader', 24);
+      bindLocalFontSize('font-size-event', 'fontSizeEvent', restore('fontSize', 16));
+      bindLocalFontSize('font-size-timer', 'fontSizeTimer', 14);
+      bindLocalFontSize('font-size-th', 'fontSizeTh', restore('fontSize', 16));
+      bindLocalFontSize('font-size-td', 'fontSizeTd', restore('fontSize', 16));
+
+      const fc = document.getElementById('font-color');
+      if(fc){
+        fc.value = restore('fontColor', '#B2F801');
+        fc.oninput = (e)=>{ persist('fontColor', e.target.value); applyTypography(); };
+      }
+
+      // Background settings
+      const bgMode = document.getElementById('bg-mode');
+      const bgA = document.getElementById('bg-color-a');
+      const bgB = document.getElementById('bg-color-b');
+      const bgAng = document.getElementById('bg-angle');
+      const bgUrl = document.getElementById('bg-image-url');
+      const bgFit = document.getElementById('bg-image-fit');
+      const bgRep = document.getElementById('bg-image-repeat');
+      const bgBlur = document.getElementById('bg-blur');
+      const bgDim = document.getElementById('bg-dim');
+
+      bgMode.value = restore('bgMode','solid');
+      bgA.value = restore('bgColorA','#0c0c0c');
+      bgB.value = restore('bgColorB','#101024');
+      bgAng.value = restore('bgAngle',135);
+      bgUrl.value = restore('bgImageUrl','');
+      bgFit.value = restore('bgImageFit','cover');
+      bgRep.value = restore('bgImageRepeat','no-repeat');
+      bgBlur.value = restore('bgBlur',0);
+      bgDim.value = restore('bgDim',35);
+
+      const applyAndPersist = (key, getVal)=> (e)=>{ persist(key, getVal(e)); applyBackground(); };
+
+      bgMode.onchange = applyAndPersist('bgMode', e=>e.target.value);
+      bgA.oninput = applyAndPersist('bgColorA', e=>e.target.value);
+      bgB.oninput = applyAndPersist('bgColorB', e=>e.target.value);
+      bgAng.oninput = applyAndPersist('bgAngle', e=>parseInt(e.target.value,10));
+      bgUrl.onchange = applyAndPersist('bgImageUrl', e=>e.target.value.trim());
+      bgFit.onchange = applyAndPersist('bgImageFit', e=>e.target.value);
+      bgRep.onchange = applyAndPersist('bgImageRepeat', e=>e.target.value);
+      bgBlur.oninput = applyAndPersist('bgBlur', e=>parseInt(e.target.value,10));
+      bgDim.oninput = applyAndPersist('bgDim', e=>parseInt(e.target.value,10));
+
+      applyBackground();
+    }
+
+    // Keyboard shortcut to open settings: 's'
+    window.addEventListener('keydown', (e)=>{ if(e.key.toLowerCase()==='s'){ openSettingsPopup(); }});
+  </script>
+</body>
+</html>
