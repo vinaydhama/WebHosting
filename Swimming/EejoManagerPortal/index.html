@@ -24,6 +24,11 @@
     .tile p { margin:0 0 18px; color:var(--muted); font-size:13px; }
     .tile a { margin-top:auto; padding:11px 14px; border-radius:9px; background:var(--accent); color:#06201e; text-align:center; text-decoration:none; font-weight:800; }
     .tile a:focus-visible { outline:3px solid white; outline-offset:3px; }
+    .tile form { display:grid; gap:8px; margin-top:auto; }
+    .tile label { color:var(--muted); font-size:12px; font-weight:700; }
+    .tile input { width:100%; min-width:0; padding:10px 12px; border:1px solid #40536a; border-radius:9px; color:var(--text); background:#091321; font:inherit; }
+    .tile button { padding:11px 14px; border:0; border-radius:9px; background:var(--accent); color:#06201e; font:inherit; font-weight:800; cursor:pointer; }
+    .tile button:focus-visible, .tile input:focus-visible { outline:3px solid white; outline-offset:3px; }
     footer { margin-top:30px; color:#74859b; font-size:12px; }
   </style>
 </head>
@@ -36,6 +41,15 @@
       <article class="tile"><div class="icon" aria-hidden="true">▤</div><h2>Live Display</h2><p>Open the live meet board in a separate tab.</p><a href="EejoPages/LiveBoard_New.html" target="_blank" rel="noopener noreferrer">Launch Live Display →</a></article>
       <article class="tile"><div class="icon" aria-hidden="true">✎</div><h2>Meet Editor</h2><p>Prepare and update meet, event, and heat information.</p><a href="EejoPages/MeetEditor.html">Open Meet Editor →</a></article>
       <article class="tile"><div class="icon" aria-hidden="true">▥</div><h2>Meet Results</h2><p>View heat and event results and reports.</p><a href="EejoPages/MeetResults.html">Open Meet Results →</a></article>
+      <article class="tile">
+        <div class="icon" aria-hidden="true">★</div><h2>Public Results</h2>
+        <p>View published event results for a Firebase meet.</p>
+        <form action="EejoPages/PublicResults.html" method="get">
+          <label for="publicMeetName">Firebase meet key</label>
+          <input id="publicMeetName" name="MeetName" type="text" placeholder="e.g. Hassan_Swimmers_Club_Event_2026" required pattern=".*\S.*" title="Enter the Firebase meet key">
+          <button type="submit">Open Public Results →</button>
+        </form>
+      </article>
     </section>
     <footer>Eejo Manager · Local network access</footer>
   </main>
