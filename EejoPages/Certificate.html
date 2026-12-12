@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08111f">
+  <title>Eejo · Certificate</title>
+  <style>
+    :root { color-scheme:dark; --navy:#0b2749; --ink:#15304b; --gold:#c89b3c; --pale:#f9f6ec; --muted:#60748a; }
+    * { box-sizing:border-box; }
+    body { min-height:100vh; margin:0; color:#edf4ff; background:#08111f; font:15px/1.5 Inter,"Segoe UI",Arial,sans-serif; }
+    .toolbar { position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:12px clamp(12px,3vw,30px); border-bottom:1px solid #2b405b; background:#101c2df5; box-shadow:0 8px 26px #0005; }
+    .brand { display:flex; align-items:center; gap:10px; margin-right:auto; font-weight:800; }
+    .brand img { width:100px; height:50px; padding:4px; border-radius:7px; background:var(--navy); object-fit:contain; }
+    button,.button { min-height:40px; padding:9px 14px; border:1px solid #40536a; border-radius:8px; color:#edf4ff; background:#142943; font:700 13px/1.2 inherit; cursor:pointer; text-decoration:none; }
+    #downloadButton { border-color:#c89b3c; color:#1e2b38; background:#edc96d; }
+    #printButton { border-color:#7188a2; background:#203b58; }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    main { width:min(1120px,calc(100% - 24px)); margin:22px auto 42px; }
+    .finder { display:flex; flex-wrap:wrap; align-items:end; gap:10px; margin-bottom:16px; padding:14px; border:1px solid #2b405b; border-radius:12px; background:#101c2d; }
+    .finder label { display:grid; gap:5px; color:#aabbd0; font-size:12px; font-weight:750; }
+    .finder input,.finder select { min-width:min(270px,75vw); min-height:40px; padding:8px 10px; border:1px solid #40536a; border-radius:8px; color:#edf4ff; background:#091321; font:inherit; }
+    #message { min-height:26px; margin:10px 2px; color:#b8c8d9; }
+    #message.error { color:#ff9b9b; }
+    .certificate { position:relative; isolation:isolate; display:flex; min-height:720px; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; padding:62px 80px 75px; border:14px solid var(--gold); outline:5px solid #f1dfab; outline-offset:-26px; color:var(--ink); text-align:center; background:var(--pale); box-shadow:0 20px 60px #0007; }
+    .certificate::before,.certificate::after { position:absolute; z-index:-1; width:270px; height:270px; border:1px solid #c89b3c77; border-radius:50%; content:""; }
+    .certificate::before { top:-160px; left:-120px; box-shadow:0 0 0 18px #c89b3c12,0 0 0 38px #c89b3c0d; }
+    .certificate::after { right:-120px; bottom:-160px; box-shadow:0 0 0 18px #c89b3c12,0 0 0 38px #c89b3c0d; }
+    .certificate.has-template { border:0; outline:0; background-position:center; background-size:100% 100%; background-repeat:no-repeat; }
+    .certificate.has-template::before,.certificate.has-template::after { display:none; }
+    .certificate > * { position:relative; z-index:1; }
+    .cert-logos { display:flex; width:100%; align-items:center; justify-content:space-between; gap:20px; margin-bottom:24px; }
+    .cert-logos img { max-width:160px; max-height:72px; object-fit:contain; }
+    .cert-logos .eejo-logo { padding:5px 8px; border-radius:7px; background:var(--navy); }
+    .eyebrow { color:#9b762b; font-size:13px; font-weight:850; letter-spacing:.28em; text-transform:uppercase; }
+    h1 { margin:5px 0 8px; color:var(--navy); font-family:Georgia,"Times New Roman",serif; font-size:clamp(38px,6vw,64px); font-weight:500; letter-spacing:.08em; text-transform:uppercase; }
+    .presented { margin:8px 0; color:var(--muted); font:italic 19px Georgia,"Times New Roman",serif; }
+    #swimmerName { max-width:100%; margin:8px 0; color:#102e4c; font:700 clamp(30px,5vw,52px) Georgia,"Times New Roman",serif; overflow-wrap:anywhere; }
+    .award-copy { max-width:780px; margin:8px 0 16px; color:#334c62; font:18px/1.6 Georgia,"Times New Roman",serif; }
+    .event-breakdown { display:flex; flex-wrap:wrap; justify-content:center; gap:9px 16px; margin:4px 0; color:#173b5b; font-size:clamp(17px,2.2vw,23px); font-weight:800; }
+    .event-breakdown span { white-space:nowrap; }
+    .result-line { display:flex; flex-wrap:wrap; justify-content:center; gap:10px 24px; margin:18px 0 8px; color:#354e64; font-size:15px; font-weight:700; }
+    .result-line span { white-space:nowrap; }
+    .cert-bottom { display:flex; width:100%; align-items:end; justify-content:space-between; gap:24px; margin-top:auto; padding-top:34px; }
+    .signature { min-width:190px; padding-top:8px; border-top:1px solid #63778a; color:#53687d; font:italic 14px Georgia,"Times New Roman",serif; }
+    .qr-wrap { display:grid; justify-items:center; gap:5px; color:#53687d; font-size:10px; font-weight:700; letter-spacing:.08em; }
+    .qr-box { position:relative; display:grid; width:126px; height:126px; place-items:center; padding:5px; border:1px solid #d5d9de; background:#fff; }
+    #verifyQr { display:block; width:114px; height:114px; image-rendering:pixelated; }
+    .qr-center-logo { position:absolute; width:28px; height:28px; padding:3px; border:3px solid #fff; border-radius:5px; background:var(--navy); object-fit:contain; }
+    .cert-footer { margin-top:12px; color:#8291a0; font-size:10px; }
+    .hidden { display:none!important; }
+    @media(max-width:650px) {
+      .toolbar { align-items:flex-start; } .brand { width:100%; }
+      .toolbar button,.toolbar .button { flex:1 1 42%; }
+      main { width:calc(100% - 14px); margin-top:12px; }
+      .finder input,.finder select { min-width:100%; width:100%; }
+      .finder label { width:100%; }
+      .certificate { min-height:680px; padding:42px 25px 38px; border-width:9px; outline-offset:-19px; }
+      .cert-logos img { max-width:108px; max-height:52px; }
+      .cert-bottom { align-items:center; flex-direction:column-reverse; gap:20px; }
+      .signature { min-width:170px; }
+    }
+    @page { size:A4 landscape; margin:8mm; }
+    @media print {
+      :root { color-scheme:light; }
+      body { min-height:0; color:#102e4c; background:#fff; }
+      .toolbar,.finder,#message { display:none!important; }
+      main { width:100%; margin:0; }
+      .certificate { width:100%; height:190mm; min-height:0; padding:12mm 18mm; border-width:3mm; outline-width:1mm; box-shadow:none; print-color-adjust:exact; -webkit-print-color-adjust:exact; break-inside:avoid; }
+      .certificate.has-template { border:0; }
+      .cert-footer { margin-top:4mm; }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="brand"><img src="../Img/eejo_logo.png" alt="Eejo logo">Certificate Center</div>
+    <button id="downloadButton" type="button" disabled>Download Certificate (PNG)</button>
+    <button id="printButton" type="button" disabled>Print Certificate</button>
+    <button id="emailButton" type="button" disabled>Share Download Link by Email</button>
+    <a class="button" href="PublicResults.html">Public Results</a>
+  </header>
+  <main>
+    <section id="finder" class="finder" aria-label="Find a certificate">
+      <label>Firebase meet key<input id="meetKey" autocomplete="off" placeholder="Firebase meet key"></label>
+      <button id="loadMeet" type="button">Load meet</button>
+      <label id="certificateSelectorLabel" class="hidden">Certificate recipient<select id="certificateSelector"></select></label>
+      <label>Email recipient (optional)<input id="emailRecipient" type="email" autocomplete="email" placeholder="recipient@example.com"></label>
+      <button id="generateButton" type="button" disabled>Generate Certificate</button>
+    </section>
+    <div id="message" role="status" aria-live="polite">Enter a Firebase meet key to find published certificates.</div>
+    <article id="certificate" class="certificate hidden" aria-label="Certificate preview">
+      <div class="cert-logos"><img class="eejo-logo" src="../Img/eejo_logo.png" alt="Eejo logo"><img id="organiserLogo" class="hidden" alt="Organiser logo"></div>
+      <div class="eyebrow" id="meetName">Eejo Meet</div>
+      <h1>Certificate</h1>
+      <div class="presented">This certificate is proudly presented to</div>
+      <div id="swimmerName">Swimmer Name</div>
+      <div class="award-copy" id="awardCopy">In recognition of an outstanding performance in</div>
+      <div class="event-breakdown"><span id="strokeType"></span><span id="ageGroup"></span><span id="eventGender"></span></div>
+      <div class="result-line"><span id="rank"></span><span id="timing"></span></div>
+      <div class="cert-bottom">
+        <div class="signature">Eejo Meet Organizer</div>
+        <div class="qr-wrap"><div class="qr-box"><img id="verifyQr" alt="QR code to verify and download this certificate"><img class="qr-center-logo" src="../Img/eejo_logo.png" alt=""></div><span>SCAN TO VERIFY / DOWNLOAD</span></div>
+        <div class="signature" id="dateLine">Official Result</div>
+      </div>
+      <div class="cert-footer" id="certificateKey"></div>
+    </article>
+  </main>
+  <script src="../bootstrap/js/ResultCertificateMetadata.js"></script>
+  <script>
+    (() => {
+      'use strict';
+      const FIREBASE_EVENTS_URL = 'https://riviera-certificates-test-default-rtdb.firebaseio.com/Eejo/Events';
+      const params = new URLSearchParams(location.search);
+      const keyInput = document.getElementById('meetKey');
+      const selector = document.getElementById('certificateSelector');
+      const selectorLabel = document.getElementById('certificateSelectorLabel');
+      const certificate = document.getElementById('certificate');
+      const message = document.getElementById('message');
+      let meetKey = '';
+      let meet = null;
+      let certificates = [];
+      let current = null;
+      let busy = false;
+
+      const text = value => value == null ? '' : String(value).trim();
+      function setMessage(value, error = false) { message.textContent = value; message.classList.toggle('error', error); }
+      function safeMeetKey(value) { return /^[A-Za-z0-9_-]+$/.test(value) ? value : ''; }
+      function normalizeResults(results) {
+        if (Array.isArray(results)) return results.map((row, index) => [row?.ResultKey || String(index), row]);
+        return results && typeof results === 'object' ? Object.entries(results) : [];
+      }
+      function fullEventName(event, key) { return text(event?.eventName || event?.EventName || event?.FullEventName || key); }
+      function eventBreakdown(item, row) {
+        const event = item.event || {};
+        const eventCode = text(event.eventID || event.EventID || item.eventKey || '');
+        const codeParts = eventCode.split('_').filter(Boolean);
+        const genderCode = text(row.Gender || event.Gender || codeParts.find(part => /^(B|G)$/i.test(part)) || '');
+        const groupCode = text(row.Group || event.Group || codeParts.find(part => /^G\d+$/i.test(part)) || '');
+        const strokeCode = text(row.Stroke || event.Stroke || codeParts.find(part => /^(FS|BK|BRS|FLY|IM|FSRelay|IMRelay|KB)$/i.test(part)) || '');
+        const strokeNames = { FS:'Freestyle', BK:'Backstroke', BRS:'Breaststroke', FLY:'Butterfly', IM:'Individual Medley', FSRelay:'Freestyle Relay', IMRelay:'Individual Medley Relay', KB:'Kickboard' };
+        const compactName = text(row.FullEventName || event.eventName || event.EventName || item.eventName);
+        const cleanName = compactName
+          .replace(/\b(?:Boys|Boy|Girls|Girl)\b/gi, '')
+          .replace(/\bG\d+\b/gi, '')
+          .replace(/\b(?:Free\s*Style|Freestyle|Back\s*stroke|Backstroke|Breaststroke|Butterfly|Individual\s*Medley|Individual\s*Medley\s*Relay|Freestyle\s*Relay|Kick\s*Board|Kickboard)\b/gi, '')
+          .replace(/\s+/g, ' ').trim();
+        const stroke = strokeNames[strokeCode] || (cleanName || 'Swimming Event');
+        const groupYear = text(row.GroupYear || row.Group || '');
+        const ageGroup = groupYear ? `Age Group (${groupYear})` : groupCode ? `Age Group (${groupCode})` : '';
+        const gender = /^(B|Boy|Boys)$/i.test(genderCode) ? 'Boys' : /^(G|Girl|Girls)$/i.test(genderCode) ? 'Girls' : genderCode;
+        return { stroke, ageGroup, gender };
+      }
+      function safeTemplateUrl(value) {
+        const path = text(value);
+        if (!path) return '';
+        if (/^https?:\/\//i.test(path)) return path;
+        if (/^[a-z][a-z0-9+.-]*:/i.test(path) || path.startsWith('/') || path.includes('\\')) return '';
+        try {
+          const parts = path.split('/').filter(part => part && part !== '.').map(decodeURIComponent);
+          if (!parts.length || parts.some(part => part === '..' || part === '.' || /[\/\\]/.test(part))) return '';
+          return '../' + parts.map(encodeURIComponent).join('/');
+        } catch (_) { return ''; }
+      }
+      function isCertificateResult(row) {
+        const rank = Number(row?.CertificateRank ?? row?.Rank);
+        return !row?.SwimStatus && Number.isInteger(rank) && rank >= 1 && rank <= 3;
+      }
+      function rowResultKey(row, rowKey, event, eventKey) {
+        if (text(row?.ResultKey)) {
+          const storedKey = text(row.ResultKey);
+          if (row.ResultKeyEncoding === 'base64url') {
+            try { return window.EejoResultCertificateMetadata.decodeResultKey(storedKey); }
+            catch (_) { return ''; }
+          }
+          return storedKey;
+        }
+        const meta = window.EejoResultCertificateMetadata?.buildResultCertificateMetadata({
+          meet, event, result: row, eventName: row?.FullEventName || fullEventName(event, eventKey), eventGender: row?.Gender || event?.Gender || '', rank: row?.Rank
+        });
+        return text(meta?.ResultKey || rowKey);
+      }
+      function certificateUrl(key) {
+        const url = new URL('Certificate.html', location.href);
+        url.searchParams.set('MeetName', meetKey);
+        const metadata = window.EejoResultCertificateMetadata;
+        url.searchParams.set('ResultKey', metadata?.encodeResultKey ? metadata.encodeResultKey(key) : key);
+        if (metadata?.encodeResultKey) url.searchParams.set('KeyEncoding', 'base64url');
+        return url.href;
+      }
+      function requestedResultKey() {
+        const encodedKey = params.get('ResultKey') || params.get('Key') || '';
+        if (!encodedKey || params.get('KeyEncoding') !== 'base64url') return encodedKey;
+        try { return window.EejoResultCertificateMetadata.decodeResultKey(encodedKey); }
+        catch (_) { return ''; }
+      }
+      function collectCertificates(data) {
+        const list = [];
+        Object.entries(data.EventDetails || {}).forEach(([eventKey, event]) => {
+          const resultSet = event?.EventResults;
+          if (!resultSet || resultSet.Published !== true) return;
+          normalizeResults(resultSet.Results).forEach(([rowKey, row]) => {
+            if (!row || typeof row !== 'object' || !isCertificateResult(row)) return;
+            const key = rowResultKey(row, rowKey, event, eventKey);
+            list.push({ key, row, event, eventKey, eventName: fullEventName(event, eventKey) });
+          });
+        });
+        return list;
+      }
+      function selectCertificate(key) {
+        const selected = certificates.find(item => item.key === key);
+        current = selected || null;
+        document.getElementById('generateButton').disabled = !current || busy;
+        if (current) renderCertificate(current);
+        else { certificate.classList.add('hidden'); document.getElementById('downloadButton').disabled = true; document.getElementById('printButton').disabled = true; document.getElementById('emailButton').disabled = true; }
+      }
+      function renderCertificate(item) {
+        const row = item.row;
+        document.getElementById('meetName').textContent = text(meet.MeetName) || meetKey;
+        document.getElementById('swimmerName').textContent = text(row.SwimmerName || row.SwName || row.Name) || 'Swimmer';
+        const breakdown = eventBreakdown(item, row);
+        document.getElementById('strokeType').textContent = breakdown.stroke;
+        document.getElementById('ageGroup').textContent = breakdown.ageGroup;
+        document.getElementById('eventGender').textContent = breakdown.gender;
+        document.getElementById('rank').textContent = `Place ${row.CertificateRank ?? row.Rank}`;
+        document.getElementById('timing').textContent = `Time: ${text(row.SwimTimings || row.Timing) || '—'}`;
+        const encodedCertificateId = window.EejoResultCertificateMetadata?.encodeResultKey
+          ? window.EejoResultCertificateMetadata.encodeResultKey(item.key)
+          : item.key;
+        document.getElementById('certificateKey').textContent = `Certificate ID: ${encodedCertificateId}`;
+        document.getElementById('dateLine').textContent = text(meet.MeetDate) ? `Meet date · ${meet.MeetDate}` : 'Official Result';
+        const metadata = window.EejoResultCertificateMetadata?.buildResultCertificateMetadata({
+          meet, event: item.event, result: row, eventName: row.FullEventName || item.eventName,
+          eventGender: row.Gender || item.event.Gender || '', rank: row.CertificateRank ?? row.Rank
+        });
+        const template = safeTemplateUrl(row.CertificateTemplatePath || metadata?.CertificateTemplatePath || item.event.CertificateTemplatePath || meet.CertificateTemplatePath);
+        certificate.classList.toggle('has-template', Boolean(template));
+        certificate.style.backgroundImage = template ? `url("${template.replace(/["\\]/g, '')}")` : '';
+        const organiser = document.getElementById('organiserLogo');
+        const banner = safeTemplateUrl(meet.bannerImagePath || meet.BannerImagePath || meet.BannerImagepath || meet.bannerImage || '');
+        organiser.onerror = () => organiser.classList.add('hidden');
+        if (banner) { organiser.src = banner; organiser.classList.remove('hidden'); }
+        else { organiser.removeAttribute('src'); organiser.classList.add('hidden'); }
+        const publicUrl = certificateUrl(item.key);
+        const qr = document.getElementById('verifyQr');
+        const primaryQr = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&format=png&ecc=H&margin=2&data=${encodeURIComponent(publicUrl)}`;
+        const fallbackQr = `https://quickchart.io/qr?text=${encodeURIComponent(publicUrl)}&size=360&ecLevel=H&margin=2`;
+        qr.dataset.certificateKey = item.key;
+        qr.dataset.fallbackAttempted = 'false';
+        document.getElementById('downloadButton').disabled = true;
+        document.getElementById('printButton').disabled = true;
+        qr.onload = () => {
+          if (current?.key === item.key && qr.naturalWidth) {
+            document.getElementById('downloadButton').disabled = false;
+            document.getElementById('printButton').disabled = false;
+            setMessage('Certificate is ready. Download it or share the download link by email.');
+          }
+        };
+        qr.onerror = () => {
+          if (qr.dataset.fallbackAttempted !== 'true') {
+            qr.dataset.fallbackAttempted = 'true'; qr.src = fallbackQr; return;
+          }
+          if (current?.key === item.key) setMessage('Could not load a verification QR code. Reopen this page while online to download the certificate.', true);
+        };
+        qr.src = primaryQr;
+        certificate.classList.remove('hidden');
+        document.getElementById('emailButton').disabled = false;
+      }
+      async function loadMeet(value = keyInput.value.trim()) {
+        const key = safeMeetKey(value.trim());
+        if (!key) { setMessage('Enter a valid Firebase meet key.', true); return; }
+        busy = true;
+        current = null;
+        document.getElementById('loadMeet').disabled = true;
+        document.getElementById('generateButton').disabled = true;
+        document.getElementById('downloadButton').disabled = true;
+        document.getElementById('printButton').disabled = true;
+        document.getElementById('emailButton').disabled = true;
+        setMessage('Loading published results…');
+        certificate.classList.add('hidden');
+        try {
+          const response = await fetch(`${FIREBASE_EVENTS_URL}/${encodeURIComponent(key)}.json`, { cache: 'no-store' });
+          if (!response.ok) throw new Error(`Firebase returned HTTP ${response.status}.`);
+          const data = await response.json();
+          if (!data || !data.EventDetails || typeof data.EventDetails !== 'object') throw new Error('The meet is missing or does not have events.');
+          meetKey = key; meet = data; keyInput.value = key; certificates = collectCertificates(data);
+          selector.replaceChildren();
+          certificates.forEach(item => {
+            const option = document.createElement('option'); option.value = item.key;
+            option.textContent = `${item.row.SwimmerName || item.row.SwName || 'Swimmer'} · ${item.eventName} · Place ${item.row.CertificateRank ?? item.row.Rank}`;
+            selector.appendChild(option);
+          });
+          selectorLabel.classList.toggle('hidden', certificates.length <= 1);
+          if (!certificates.length) { current = null; selectorLabel.classList.add('hidden'); setMessage('No published top-three results are available for certificates yet.'); return; }
+          const requestedKey = requestedResultKey();
+          const selected = requestedKey ? certificates.find(item => item.key === requestedKey) : certificates[0];
+          if (requestedKey && !selected) {
+            current = null;
+            certificate.classList.add('hidden');
+            document.getElementById('downloadButton').disabled = true;
+            document.getElementById('printButton').disabled = true;
+            document.getElementById('emailButton').disabled = true;
+            document.getElementById('generateButton').disabled = true;
+            setMessage('The requested certificate key was not found in this meet. No other certificate was opened.', true);
+            return;
+          }
+          selector.value = selected.key;
+          selectCertificate(selected.key);
+          setMessage(requestedKey
+            ? 'The requested certificate is open. Download or print this certificate only.'
+            : `${certificates.length} published certificate(s) are available. Select a certificate to preview and download.`);
+        } catch (error) { setMessage(error.message || 'Could not load certificates.', true); }
+        finally { busy = false; document.getElementById('loadMeet').disabled = false; document.getElementById('generateButton').disabled = !current; }
+      }
+      function shareByEmail() {
+        if (!current) return;
+        const url = certificateUrl(current.key);
+        const name = text(current.row.SwimmerName || current.row.SwName || current.row.Name);
+        const subject = `Eejo certificate - ${name}`;
+        const body = `Hello,\n\nYour Eejo swimming certificate is ready. Open this link to view and download it:\n${url}\n\nRegards,\nEejo`;
+        const recipient = text(document.getElementById('emailRecipient').value);
+        location.href = `mailto:${encodeURIComponent(recipient)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      }
+      function fitCanvasText(ctx, value, x, y, maxWidth, font) {
+        ctx.font = font;
+        let output = text(value);
+        while (output.length > 1 && ctx.measureText(output).width > maxWidth) output = output.slice(0, -1);
+        if (output !== text(value)) output = output.slice(0, -1) + '…';
+        ctx.fillText(output, x, y, maxWidth);
+      }
+      function drawCanvasImage(ctx, image, x, y, maxWidth, maxHeight) {
+        if (!image?.complete || !image.naturalWidth || !image.naturalHeight) return false;
+        const ratio = Math.min(maxWidth / image.naturalWidth, maxHeight / image.naturalHeight);
+        const width = image.naturalWidth * ratio, height = image.naturalHeight * ratio;
+        ctx.drawImage(image, x, y, width, height);
+        return true;
+      }
+      async function downloadCertificatePng() {
+        if (!current) return;
+        const button = document.getElementById('downloadButton');
+        button.disabled = true;
+        setMessage('Preparing the downloadable certificate image…');
+        let qrObjectUrl = '';
+        try {
+          const width = 1600, height = 1130;
+          const canvas = document.createElement('canvas');
+          canvas.width = width; canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) throw new Error('Canvas image export is unavailable in this browser.');
+          ctx.fillStyle = '#f9f6ec'; ctx.fillRect(0, 0, width, height);
+          ctx.strokeStyle = '#c89b3c'; ctx.lineWidth = 18; ctx.strokeRect(20, 20, width - 40, height - 40);
+          ctx.strokeStyle = '#e6d49c'; ctx.lineWidth = 3; ctx.strokeRect(43, 43, width - 86, height - 86);
+
+          const eejoLogo = document.querySelector('.cert-logos .eejo-logo');
+          const organiserLogo = document.getElementById('organiserLogo');
+          ctx.fillStyle = '#0b2749'; ctx.fillRect(105, 92, 250, 116);
+          drawCanvasImage(ctx, eejoLogo, 113, 100, 234, 100);
+          if (!organiserLogo.classList.contains('hidden')) drawCanvasImage(ctx, organiserLogo, width - 355, 100, 250, 110);
+
+          ctx.textAlign = 'center'; ctx.fillStyle = '#9b762b';
+          fitCanvasText(ctx, document.getElementById('meetName').textContent.toUpperCase(), width / 2, 158, 850, '800 22px Arial, sans-serif');
+          ctx.fillStyle = '#0b2749';
+          fitCanvasText(ctx, 'CERTIFICATE', width / 2, 300, 1200, '500 74px Georgia, serif');
+          ctx.fillStyle = '#60748a';
+          fitCanvasText(ctx, 'This certificate is proudly presented to', width / 2, 375, 1200, 'italic 28px Georgia, serif');
+          ctx.fillStyle = '#102e4c';
+          fitCanvasText(ctx, document.getElementById('swimmerName').textContent, width / 2, 470, 1320, '700 64px Georgia, serif');
+          ctx.fillStyle = '#334c62';
+          fitCanvasText(ctx, 'In recognition of an outstanding performance in', width / 2, 545, 1200, '24px Georgia, serif');
+
+          const breakdown = ['strokeType', 'ageGroup', 'eventGender'].map(id => text(document.getElementById(id).textContent)).filter(Boolean);
+          ctx.fillStyle = '#173b5b';
+          fitCanvasText(ctx, breakdown.join('     '), width / 2, 625, 1350, '800 32px Arial, sans-serif');
+          ctx.fillStyle = '#354e64';
+          fitCanvasText(ctx, `${document.getElementById('rank').textContent}     ${document.getElementById('timing').textContent}`, width / 2, 692, 1250, '700 25px Arial, sans-serif');
+
+          const qrElement = document.getElementById('verifyQr');
+          if (!qrElement.currentSrc) throw new Error('The certificate verification QR has not loaded yet.');
+          const qrResponse = await fetch(qrElement.currentSrc, { mode: 'cors' });
+          if (!qrResponse.ok) throw new Error('Could not download the verification QR image.');
+          qrObjectUrl = URL.createObjectURL(await qrResponse.blob());
+          const qrImage = new Image();
+          await new Promise((resolve, reject) => { qrImage.onload = resolve; qrImage.onerror = reject; qrImage.src = qrObjectUrl; });
+          const qrSize = 190, qrX = (width - qrSize) / 2, qrY = 790;
+          ctx.fillStyle = '#fff'; ctx.fillRect(qrX - 10, qrY - 10, qrSize + 20, qrSize + 20);
+          ctx.drawImage(qrImage, qrX, qrY, qrSize, qrSize);
+          ctx.fillStyle = '#0b2749'; ctx.fillRect(width / 2 - 27, qrY + qrSize / 2 - 27, 54, 54);
+          drawCanvasImage(ctx, eejoLogo, width / 2 - 22, qrY + qrSize / 2 - 22, 44, 44);
+          ctx.fillStyle = '#53687d';
+          fitCanvasText(ctx, 'SCAN TO VERIFY / DOWNLOAD', width / 2, qrY + qrSize + 32, 500, '800 14px Arial, sans-serif');
+          ctx.textAlign = 'left';
+          fitCanvasText(ctx, document.getElementById('certificateKey').textContent, 100, height - 70, width - 200, '12px Arial, sans-serif');
+
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+          if (!blob) throw new Error('Could not encode the certificate PNG.');
+          const downloadUrl = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          const safe = value => text(value).replace(/[^a-z0-9_-]+/gi, '_').replace(/^_+|_+$/g, '') || 'certificate';
+          link.href = downloadUrl;
+          link.download = `${safe(current.row.SwimmerName || current.row.SwName)}_${safe(current.eventName)}_certificate.png`;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+          setMessage('Certificate PNG downloaded.');
+        } catch (error) {
+          setMessage(error.message || 'Could not download this certificate.', true);
+        } finally {
+          if (qrObjectUrl) URL.revokeObjectURL(qrObjectUrl);
+          button.disabled = !current;
+        }
+      }
+      document.getElementById('loadMeet').addEventListener('click', () => loadMeet());
+      keyInput.addEventListener('keydown', event => { if (event.key === 'Enter') loadMeet(); });
+      selector.addEventListener('change', () => selectCertificate(selector.value));
+      document.getElementById('generateButton').addEventListener('click', () => current && renderCertificate(current));
+      document.getElementById('downloadButton').addEventListener('click', downloadCertificatePng);
+      document.getElementById('printButton').addEventListener('click', () => { if (current) window.print(); });
+      document.getElementById('emailButton').addEventListener('click', shareByEmail);
+      const initialMeet = params.get('MeetName') || params.get('Meetname') || '';
+      if (initialMeet) { keyInput.value = initialMeet; loadMeet(initialMeet); }
+    })();
+  </script>
+</body>
+</html>
