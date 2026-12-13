@@ -4,12 +4,12 @@
 <head>
   <meta charset="UTF-8">
   <title>EEJO Manager | Meet Results Eejo Manager v2.0 &copy; 2025-26 &phone; +91 9620538528</title>
-  <meta content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no' name='viewport'>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
 
   <header>
     <div class="appbar-inner">
       <div class="brand" aria-label="App">
-        <img class="app-brand-logo" src="../Img/eejo_logo.png" alt="Eejo logo">
+        <a class="brand-home" href="../index.html" aria-label="Eejo Manager home"><img class="app-brand-logo" src="../Img/eejo_logo.png" alt="Eejo logo"></a>
         <img class="organiser-app-logo" id="organiserAppLogo" alt="Organiser logo" hidden>
         <span>Eejo Reports</span>
       </div>
@@ -22,7 +22,7 @@
       <!-- Main menu -->
 
 
-      <nav class="menubar" aria-label="Main menu">
+      <nav id="main-menu" class="menubar" aria-label="Main menu">
         <button type="button" class="menu-btn hide-on-print" onclick="refreshMeet()" title="Reload the selected source">↻ Refresh</button>
         <button type="button" class="menu-btn hide-on-print" onclick="openResultsValidation()" title="Review publication status and legacy pending results">✓ Result Status</button>
         <div class="hide-on-print report-toolbar">
@@ -204,6 +204,10 @@
     justify-content: center;
     gap: 8mm;
     border-bottom: 2px solid var(--border-color);
+  }
+  @media screen {
+    .header { position:static; height:auto; min-height:var(--header-height); }
+    .footer { position:static; height:auto; min-height:32px; }
   }
 
   .header .logo {
@@ -458,7 +462,7 @@
 
                   <td
                     style="text-align:left !important; vertical-align:middle !important; padding:0 !important; margin:0 !important; border:0 !important; white-space:nowrap !important;">
-                    <img class="logo eejo-report-logo" src="../Img/eejo_logo.png" alt="Eejo logo" />
+                    <a class="eejo-report-logo-home" href="../index.html" aria-label="Eejo Manager home"><img class="logo eejo-report-logo" src="../Img/eejo_logo.png" alt="Eejo logo" /></a>
                     <!-- <img class="logo" src="../Img/EejoPortalQR.png" alt="EEJO Manager Logo" /> -->
                   </td>
                   <td
@@ -519,12 +523,14 @@
 
 <script charset="utf-8" type="text/javascript" src="../bootstrap/js/MultiSelectScript.js"></script>
 <script charset="utf-8" type="text/javascript" src="../bootstrap/js/FireBaseDataRetrive.js"></script>
+<script charset="utf-8" type="text/javascript" src="../bootstrap/js/HeatReportOrder.js"></script>
 <script charset="utf-8" type="text/javascript" src="../bootstrap/js/LiveTimeDisplayHelper.js"></script>
 <script charset="utf-8" type="text/javascript" src="../bootstrap/js/FireBaseEventEditorHelper.js"></script>
 <script charset="utf-8" type="text/javascript" src="../bootstrap/js/FileMenu.js"></script>
 
 
 
+<script charset="utf-8" type="text/javascript" src="../bootstrap/js/RelayHeatTools.js"></script>
 <script charset="utf-8" type="text/javascript" src="../bootstrap/js/Utility.js"></script>
 <script charset="utf-8" type="text/javascript" src="../bootstrap/js/CloudUploadMirror.js"></script>
 <script charset="utf-8" type="text/javascript" src="../bootstrap/js/MeetResultsPublish.js"></script>
@@ -586,6 +592,9 @@
       font-weight: 700;
       letter-spacing: .02em;
     }
+    .brand-home { display:inline-flex; flex:0 0 auto; border-radius:8px; }
+    .brand-home:focus-visible,.eejo-report-logo-home:focus-visible { outline:3px solid var(--editor-accent); outline-offset:3px; }
+    .eejo-report-logo-home { display:inline-flex; align-items:center; }
 
     .app-brand-logo { width: clamp(96px, 9vw, 124px); height: auto; aspect-ratio: 2 / 1; flex: 0 0 auto; object-fit: contain; }
     .organiser-app-logo { width: 48px; height: 48px; flex: 0 0 auto; object-fit: contain; }
@@ -702,31 +711,74 @@
   }
 
   @media screen and (max-width: 600px) {
-    .brand { gap: 9px; }
-    .app-brand-logo { width: 92px; }
+    html, body { width:100%; min-width:0; overflow-x:hidden; }
+    header { padding:8px 10px; }
+    .appbar-inner { display:grid; grid-template-columns:minmax(0,1fr) 42px; align-items:center; gap:8px; }
+    .brand { gap:8px; }
+    .app-brand-logo { width:78px; padding:3px; }
     .organiser-app-logo { width: 42px; height: 42px; }
-    .brand > span { font-size: 15px; }
-    .appbar-inner {
-      align-items: flex-start;
-      flex-direction: column;
-    }
+    .brand > span { white-space:normal; font-size:14px; }
+    .nav-toggle { display:grid; width:42px; height:42px; place-items:center; padding:0; border:1px solid var(--editor-line); border-radius:9px; color:var(--editor-accent); background:#142943; }
+    .nav-toggle .bars, .nav-toggle .bars::before, .nav-toggle .bars::after { display:block; width:18px; height:2px; border-radius:2px; background:currentColor; content:""; }
+    .nav-toggle .bars { position:relative; }
+    .nav-toggle .bars::before { position:absolute; top:-6px; }
+    .nav-toggle .bars::after { position:absolute; top:6px; }
+    .menubar { display:none; grid-column:1 / -1; width:100%; flex-direction:column; align-items:stretch; gap:8px; padding-top:6px; }
+    .menubar.open { display:flex; }
+    .menubar.open { max-height:calc(100vh - 78px); overflow-y:auto; overscroll-behavior:contain; }
+    .menubar > .menu-btn, .menubar > .menu-item, .menubar > .report-toolbar { width:100%; min-width:0; margin:0; }
+    .menubar > .menu-btn { text-align:left; }
+    .report-toolbar fieldset { display:grid; grid-template-columns:minmax(0,1fr); width:100%; max-width:100%; gap:7px; padding:10px; }
+    .report-toolbar fieldset legend { float:none; width:auto; }
+    .report-toolbar fieldset label { margin:2px 0 0; }
+    .report-toolbar fieldset select, .report-toolbar fieldset button { width:100%; min-width:0; }
+    .report-toolbar fieldset select { max-width:100%; }
+    .menubar > .menu-item > .menu-btn { width:100%; text-align:left; }
+    .menubar .dropdown { max-width:calc(100vw - 28px); }
+    .content { width:100%; min-width:0; margin:0; padding:8px !important; }
+    .page { width:100%; max-width:100%; min-width:0; margin:8px auto 14px; padding:8px; overflow:hidden; border-radius:10px; }
+    .header { position:static !important; width:100%; height:auto; min-height:58px; padding:4px; }
+    .header .title-wrap { width:100%; min-width:0; }
+    .header .title-wrap > table { display:block; width:100% !important; }
+    .header .title-wrap > table > tbody, .header .title-wrap > table > tbody > tr { display:block; width:100%; }
+    .header .title-wrap > table > tbody > tr > td { display:block; width:100%; padding:0 !important; }
+    .header .title-wrap > table > tbody > tr > td > table { display:block; width:100% !important; height:auto !important; }
+    .header .title-wrap > table > tbody > tr > td > table > tbody > tr { display:grid; grid-template-columns:50px minmax(0,1fr) 50px; align-items:center; width:100%; height:auto !important; }
+    .header .title-wrap > table > tbody > tr > td > table > tbody > tr > td { display:block; min-width:0; padding:2px !important; white-space:normal !important; text-align:center !important; }
+    .header .title-wrap > table > tbody > tr > td > table > tbody > tr > td:first-child { display:none; }
+    .header .title-wrap > table > tbody > tr > td > table > tbody > tr > td:nth-child(2) { grid-column:1; }
+    .header .title-wrap > table > tbody > tr > td > table > tbody > tr > td:nth-child(3) { grid-column:2; grid-row:1; overflow-wrap:anywhere; }
+    .header .title-wrap > table > tbody > tr > td > table > tbody > tr > td:nth-child(4) { grid-column:3; grid-row:1; }
+    .header .logo { width:44px !important; height:38px !important; max-width:100%; }
+    .header .organiser-logo { width:46px !important; }
+    .header h5 { font-size:12px !important; }
+    .header h6 { font-size:10px !important; }
+    .footer { position:static; display:flex; min-height:32px; flex-wrap:wrap; gap:4px 10px; padding:6px 2px; border-top:1px solid #222; font-size:10px; }
+    #resultsContainer { display:block; width:100%; max-width:100%; overflow-x:auto; overscroll-behavior-inline:contain; -webkit-overflow-scrolling:touch; }
+    #resultsContainer > table { min-width:680px; }
+    #execution-progress-options { padding:0 8px; }
+    #execution-progress-options fieldset { display:grid; grid-template-columns:minmax(0,1fr); width:100%; max-width:100%; gap:8px; margin:8px 0; }
+    #execution-progress-options label, #execution-progress-options input, #execution-progress-options button { width:100%; min-width:0; }
 
-    .menubar {
-      width: 100%;
-    }
+  }
 
-    .page {
-      width: calc(100% - 16px);
-      margin-top: 12px;
-      border-radius: 12px;
-    }
+  @media screen and (min-width:380px) and (max-width:600px) {
+    .report-toolbar fieldset { grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); align-items:center; }
+    .report-toolbar fieldset > legend { grid-column:1 / -1; }
+    .report-toolbar fieldset > :nth-child(2) { grid-column:1; }
+    .report-toolbar fieldset > :nth-child(3) { grid-column:2; }
+    .report-toolbar fieldset > :nth-child(4) { grid-column:1; }
+    .report-toolbar fieldset > #AvblTbls { grid-column:2; }
+    .report-toolbar fieldset > #open { grid-column:1; }
+    .report-toolbar fieldset > button[onclick*="chooseCloudMirrorDirectory"] { grid-column:2; }
+    .report-toolbar fieldset > :nth-child(8) { grid-column:1; }
+    .report-toolbar fieldset > :nth-child(9) { grid-column:2; }
   }
 
   @media screen and (max-width: 360px) {
-    .brand { gap: 7px; }
-    .app-brand-logo { width: 78px; }
-    .organiser-app-logo { width: 36px; height: 36px; }
-    .brand > span { font-size: 14px; }
+    .app-brand-logo { width:70px; }
+    .organiser-app-logo { width:36px; height:36px; }
+    .brand > span { font-size:13px; }
   }
 
   @media print {
@@ -1208,6 +1260,7 @@
     toValues(MeetData?.EventDetails).forEach(event => {
       toValues(event?.HeatList).forEach(heat => {
         toValues(heat?.BoardList).forEach(board => {
+          if (EejoRelayHeatTools.isDummyRelayBoard(board)) return;
           if (board?.SwimerName) names.swimmer.add(String(board.SwimerName).trim());
           if (board?.ClubName) names.school.add(String(board.ClubName).trim());
         });
@@ -1272,12 +1325,13 @@
 
     toValues(MeetData?.EventDetails).forEach(event => {
       const eventId = String(event?.eventID ?? "");
-      const inferred = eventId.match(/(?:^|_)G(\d+)_([BG])(?:_|$)/i);
-      const inferredGroup = inferred ? `G${inferred[1]}` : "";
-      const inferredGender = inferred ? inferred[2].toUpperCase() : "";
+      const parsed = EejoRelayHeatTools.parseEventId(eventId);
+      const inferredGroup = /^G\d+$/i.test(parsed.group) ? parsed.group : "";
+      const inferredGender = /^[BG]$/i.test(parsed.gender) ? parsed.gender.toUpperCase() : "";
 
       toValues(event?.HeatList).forEach(heat => {
         toValues(heat?.BoardList).forEach(board => {
+          if (EejoRelayHeatTools.isDummyRelayBoard(board)) return;
           const name = String(board?.SwimerName ?? board?.SwimerID ?? "").trim();
           if (!name) return;
           const matchingRosterName = Object.keys(roster).find(key => normalizedNameKey(key) === normalizedNameKey(name));
@@ -1895,7 +1949,7 @@
 
         // BoardList may be dict or array; normalize to values
         toValues(heatObj.BoardList).forEach(Board => {
-          if (!Board) return;
+          if (!Board || EejoRelayHeatTools.isDummyRelayBoard(Board)) return;
 
           // Default club/group
           let SwClubAndGrp = { SwClub: "", SwGroup: "" };
@@ -1910,7 +1964,7 @@
             SwName: resolveReviewedName(Board.SwimerName, "swimmer"),
             //SwimerClub: SwClubAndGrp.SwClub,
             SwimerClub: resolveReviewedName(Board.ClubName || SwClubAndGrp.SwClub || '', "school"),
-            Group: HeatDetails.Group,
+            Group: HeatDetails.EventDetailsDict?.Group || '',
             SwimStatus: Number(Board.SwimStatus ?? 0),
             SwimTimings: SwimTimings,
             HeatNumber: heatNumber,
@@ -2005,12 +2059,11 @@
 
       Meetdteails = ExtractMeetInfo(MeetUpdatedData, "");
       Heats = Meetdteails.HeatList;
-      const entries = Object.entries(Heats ?? {}); // [[key, heat], ...]
+      const entries = EejoHeatReportOrder.orderedHeats(Heats, MeetUpdatedData);
 
 
       for (let i = 0; i < entries.length; i++) {
-        const [, heat] = entries[i]; // keep original signature: AddHeatRow(i, heat)
-        AddHeatRow(i, heat, ReportType);
+        AddHeatRow(i, entries[i].heat, ReportType, entries[i]);
       }
 
       InitTblSelection(AvblReports);
@@ -2048,7 +2101,7 @@
      AddHeatRow
      - UPDATED: EventList can be Dict
      =========================== */
-  function AddHeatRow(index, Heat, ReportType) {
+  function AddHeatRow(index, Heat, ReportType, reportOrder) {
     try {
 
       const tblHeatDetails = getEl('tblHeatDetails', { required: true, desc: 'Heat details table' });
@@ -2147,14 +2200,9 @@
 
       const FinishOrder = sortBoardsBySwimTimings(boards);
 
-      if (isSameEvent && EventID >= 0) {
-        headerText = `<br><h4> <b> Event ${formatted.EventDetailsDict.EventID} : Heat : ${formatted.EventDetailsDict.heatId}</b><h4> `;
-      } else {
-        lastEvent = EventID;
-
-        headerText = `<br> <h4> <b>Event ${formatted.EventDetailsDict.EventID} : ${formatted.fullname}</b> <h4> `;
-        highlightNewEvent = true;
-      }
+      const reportEventNumber = Number.isFinite(reportOrder?.position) ? reportOrder.position + 1 : '—';
+      headerText = `<br><h4><b>Event ${reportEventNumber} : ${formatted.fullname}</b></h4>`;
+      highlightNewEvent = true;
 
       cell.innerHTML = headerText;
       cell.style.border = "none"; // Removes the border
@@ -2727,28 +2775,51 @@
     InitTblSelection(AvblReports);
   }
 
+  function orderedEventResultEntries(results, meet, eventKeys) {
+    const list = meet?.EventList;
+    const order = new Map();
+    if (list && typeof list === 'object') {
+      Object.entries(list).forEach(([key, value], index) => {
+        const id = typeof value === 'string' ? value :
+          value && typeof value === 'object' ? (value.eventID ?? value.EventID ?? value.ID ?? value.id ?? key) :
+          !Array.isArray(list) && !/^\d+$/.test(key) ? key : '';
+        const name = String(id ?? '').trim();
+        if (name && !order.has(name)) order.set(name, index);
+      });
+    }
+    return Object.entries(results || {}).map(([id, rows], index) => ({
+      id, rows, index, position: order.get(id) ?? order.get(eventKeys?.[id]) ?? Infinity
+    })).sort((a, b) => a.position - b.position || a.index - b.index);
+  }
+
   function plotEventTblNew() {
 
     let headers = ["Sl.NO", "Rank", "Name", "Club/School", "Heat", "Lane", "Status", "Timings", "Points"];
     AvblReports = [];
-    if (resultsCloudKey && Object.keys(EventResultsDict).length) {
+    const clearAll = document.createElement('button');
+    clearAll.type = 'button'; clearAll.className = 'hide-on-print';
+    clearAll.textContent = 'Clear all results';
+    clearAll.setAttribute('aria-label', 'Clear all event results');
+    clearAll.addEventListener('click', () => resetEventResults(null, clearAll));
+    document.getElementById('resultsContainer').appendChild(clearAll);
+    if (Object.keys(EventResultsDict).length) {
       const uploadAll = document.createElement('button');
       uploadAll.type = 'button'; uploadAll.className = 'hide-on-print';
       uploadAll.textContent = 'Publish all event results';
+      uploadAll.disabled = !resultsCloudKey;
       uploadAll.addEventListener('click', () => publishEventResults(null, uploadAll));
       document.getElementById('resultsContainer').appendChild(uploadAll);
     }
 
-    for (const [key, value] of Object.entries(EventResultsDict)) {
-
-      // const displayNumber = Array.isArray(MeetUpdatedData.EventList)
-      //   ? (MeetUpdatedData.EventList.indexOf(key) + 1)
-      //   : EventCounter; // fallback to running counter if EventList not an array
-      const Eventdisplay = formatSwimmingEvent(key, MeetUpdatedData.EventList);
+    const orderedEvents = orderedEventResultEntries(EventResultsDict, MeetUpdatedData, resultsEventKeys);
+    for (const { id: key, rows: value, position } of orderedEvents) {
+      const eventList = Array.isArray(MeetUpdatedData.EventList) ? MeetUpdatedData.EventList : Object.values(MeetUpdatedData.EventList || {});
+      const Eventdisplay = formatSwimmingEvent(key, eventList);
+      const eventNumber = Number.isFinite(position) ? position + 1 : '—';
 
       let TableID = "tblMeetResult_" + key;
-      AvblReports.push({ value: TableID, text: "Event" + Eventdisplay.EventDetailsDict.EventID + " " + Eventdisplay.EventDetailsDict.EventID })
-      let TableTitleToShow = "Event " + Eventdisplay.EventDetailsDict.EventID + " : " + " " + Eventdisplay.fullname;
+      AvblReports.push({ value: TableID, text: `Event ${eventNumber} : ${Eventdisplay.fullname}` });
+      let TableTitleToShow = `Event ${eventNumber} : ${Eventdisplay.fullname}`;
 
       const rows = value.map(d => [d.SlNO, d.Rank, d.SwimmerName, d.SwimmerClubSchool, d.HeatNumber ?? '—', d.LaneNumber ?? '—', d.SwimStatus, d.SwimTimings, d.Points]);
       buildTable({ containerId: 'resultsContainer', columns: headers, rows, TableID, TableTitle: TableTitleToShow });
@@ -2760,6 +2831,14 @@
         upload.addEventListener('click', () => publishEventResults(key, upload));
         table.tHead.rows[0].cells[0].appendChild(upload);
       }
+      const eventKey = resultsEventKeys[key];
+      const reset = document.createElement('button');
+      reset.type = 'button'; reset.className = 'hide-on-print'; reset.textContent = 'Reset Result';
+      reset.setAttribute('aria-label', `Reset results for ${key}`);
+      reset.disabled = false;
+      reset.title = 'Clear this event result. Public results will be removed after confirmation.';
+      reset.addEventListener('click', () => resetEventResults(key, reset));
+      document.getElementById(TableID).tHead.rows[0].cells[0].appendChild(reset);
 
       // console.log(`Key: ${key}, Value:`, value);
     }
@@ -2769,10 +2848,11 @@
   }
 
   function exportEventResultsJson() {
-    const events = Object.entries(EventResultsDict).map(([key, rows]) => {
-      const ev = formatSwimmingEvent(key, MeetUpdatedData.EventList);
+    const events = orderedEventResultEntries(EventResultsDict, MeetUpdatedData, resultsEventKeys).map(({ id: key, rows, position }) => {
+      const eventList = Array.isArray(MeetUpdatedData.EventList) ? MeetUpdatedData.EventList : Object.values(MeetUpdatedData.EventList || {});
+      const ev = formatSwimmingEvent(key, eventList);
       return {
-        "Event No": ev.EventDetailsDict.EventID,
+        "Event No": Number.isFinite(position) ? position + 1 : '',
         "Event Name": ev.fullname,
         "Status": rows.length ? "Completed" : "No Results",
         "Results": rows
@@ -2830,7 +2910,7 @@
       const certificateMetadata = EejoResultCertificateMetadata.buildResultCertificateMetadata({
         meet: MeetUpdatedData,
         event: MeetUpdatedData.EventDetails?.[resultsEventKeys[eventNameID]] || MeetUpdatedData.EventDetails?.[eventNameID],
-        result: { ...swimmer, SwimmerName: swimmer.SwName, SwimTimings: formatResultTime(resultTime) },
+        result: { ...swimmer, Group: swimmer.Group || FormatedEvent.EventDetailsDict.Group, SwimmerName: swimmer.SwName, SwimTimings: formatResultTime(resultTime) },
         eventName: FormatedEvent.fullname,
         eventGender: FormatedEvent.EventDetailsDict.Gender,
         rank: sortedBoards[eventIndex].value
@@ -2868,4 +2948,18 @@
     }
     return score
   }
+  const resultsMenuToggle = document.querySelector('.nav-toggle');
+  const resultsMenu = document.getElementById('main-menu');
+  resultsMenuToggle?.addEventListener('click', () => {
+    const expanded = resultsMenuToggle.getAttribute('aria-expanded') === 'true';
+    resultsMenuToggle.setAttribute('aria-expanded', String(!expanded));
+    resultsMenu.classList.toggle('open', !expanded);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && resultsMenu?.classList.contains('open')) {
+      resultsMenu.classList.remove('open');
+      resultsMenuToggle?.setAttribute('aria-expanded', 'false');
+      resultsMenuToggle?.focus();
+    }
+  });
 </script>

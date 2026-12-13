@@ -46,7 +46,7 @@ function editorCloudBuildScope(scope, index) {
   if (scope === 'meet') {
     CaptureMeetTable(snapshot, true);
     if (!snapshot.MeetName) throw new Error('Enter a meet name before uploading.');
-    return { path: [], meetFields: ['MeetName', 'MeetAddress', 'MeetDate', 'Boards'], payload: snapshot, label: 'meet details' };
+    return { path: [], meetFields: ['MeetName', 'MeetAddress', 'MeetDate', 'Boards', 'NoOFEvents'], payload: snapshot, label: 'meet details' };
   }
   if (scope === 'swimmer' || scope === 'swimmers') {
     const row = scope === 'swimmer' ? document.getElementById('tblSwimmersRow' + index) : null;
@@ -87,10 +87,13 @@ function editorCloudBuildScope(scope, index) {
     return { path: ['EventList'], payload: list, label: 'one event list entry (not event details or heats)' };
   }
   if (scope === 'heats') {
+    const heatIds = new Set();
     rows('#tblHeatDetails tr[id^="tblHeatDetailsRow"]').forEach(row => {
       const index = row.id.replace('tblHeatDetailsRow', '');
       const id = document.getElementById('HeatNamecell' + index)?.value?.trim();
-      if (!id || id !== row.dataset.sourceHeatId || id !== row.dataset.sourceHeatKey) throw new Error('New, renamed or nonstandard heat keys require a full meet upload.');
+      if (!id || (row.dataset.sourceHeatId != null && id !== row.dataset.sourceHeatId) || (row.dataset.sourceHeatKey != null && id !== row.dataset.sourceHeatKey)) throw new Error('Renamed or nonstandard heat keys require a full meet upload.');
+      if (heatIds.has(id)) throw new Error(`Duplicate heat ID: ${id}`);
+      heatIds.add(id);
     });
     CaptureHeatDetailsTable(snapshot, true);
     return { path: ['EventDetails'], payload: snapshot.EventDetails, label: 'all event details and heats', bulk: true };
@@ -108,24 +111,36 @@ async function uploadEditorScopeOnline(scope, index, button) {
   try {
     const meetKey = selectedCloudMeetKey;
     if (!meetKey || !cloudMeetBaseline || !MeetUpdatedData) throw new Error('Load a meet from the cloud first.');
+    const loadedBaseline = cloudMeetBaseline;
     const operation = editorCloudBuildScope(scope, index);
     const keys = [meetKey, ...operation.path];
     if (keys.some(key => !key || /[.#$\[\]\/\u0000-\u001f\u007f]/.test(key))) throw new Error('The Firebase path contains an invalid key.');
     validateFirebaseKeys(operation.payload);
-    const url = FirebaseURLToWrite + keys.map(encodeURIComponent).join('/') + '.json';
+    let url = FirebaseURLToWrite + keys.map(encodeURIComponent).join('/') + '.json';
+    const mirrorUrl = url;
     if (operation.bulk && !await confirmCloudOverwrite(url, `Replace ${operation.label} in Firebase with all rows in the editor, including rows hidden by search? Removed rows will be deleted.`, 'Confirm scoped upload')) return;
-    if (selectedCloudMeetKey !== meetKey || !button.isConnected) throw new Error('The selected meet changed; upload cancelled.');
+    if (selectedCloudMeetKey !== meetKey || cloudMeetBaseline !== loadedBaseline || !button.isConnected) throw new Error('The selected meet changed; upload cancelled.');
     timeout = setTimeout(() => controller.abort(), 30000);
     showhide('BusyIndicatorpop', 'Uploading ' + operation.label);
     showToast('Checking Firebase…', { type: 'loading', persistent: true });
     const response = await fetch(url, { signal: controller.signal, headers: { 'X-Firebase-ETag': 'true' } });
     if (!response.ok) throw new Error(`Could not check Firebase (HTTP ${response.status}).`);
     const remote = await response.json();
-    const etag = response.headers.get('ETag');
+    let etag = response.headers.get('ETag');
     if (!etag) throw new Error('Firebase did not provide a version for the selected data.');
     let baseline = cloudMeetBaseline;
     for (const key of operation.path) baseline = baseline?.[key];
-    if (!operation.meetFields && (baseline == null || remote == null)) throw new Error('The cloud data is missing. Reload the meet or use a full meet upload.');
+    let uploadPayload = operation.payload;
+    if (scope === 'heats' && baseline == null && remote == null) {
+      const meetUrl = FirebaseURLToWrite + encodeURIComponent(meetKey) + '.json';
+      const meetResponse = await fetch(meetUrl, { signal: controller.signal, headers: { 'X-Firebase-ETag': 'true' } });
+      if (!meetResponse.ok) throw new Error(`Could not check the cloud meet (HTTP ${meetResponse.status}).`);
+      const remoteMeet = await meetResponse.json();
+      etag = meetResponse.headers.get('ETag');
+      if (!etag || !remoteMeet || typeof remoteMeet !== 'object' || Array.isArray(remoteMeet) || remoteMeet.EventDetails != null || !editorCloudEqual(remoteMeet.EventList, cloudMeetBaseline.EventList)) throw new Error('The cloud meet changed or is missing. Reload before uploading.');
+      uploadPayload = { ...remoteMeet, EventDetails: operation.payload };
+      url = meetUrl;
+    } else if (!operation.meetFields && (baseline == null || remote == null)) throw new Error('The cloud data is missing. Reload the meet or use a full meet upload.');
     if (operation.meetFields) {
       if (!remote) throw new Error('The cloud meet no longer exists.');
       if (operation.meetFields.some(key => !editorCloudEqual(remote[key], baseline?.[key]))) throw new Error('Cloud meet details changed since loading. Reload before uploading.');
@@ -134,12 +149,12 @@ async function uploadEditorScopeOnline(scope, index, button) {
     } else if (!editorCloudEqual(remote, baseline)) {
       throw new Error('The cloud data changed since loading. Reload before uploading.');
     }
-    if (selectedCloudMeetKey !== meetKey || !button.isConnected) throw new Error('The selected meet changed; upload cancelled.');
+    if (selectedCloudMeetKey !== meetKey || cloudMeetBaseline !== loadedBaseline || !button.isConnected) throw new Error('The selected meet changed; upload cancelled.');
     writing = true;
-    const body = JSON.stringify(operation.payload);
+    const body = JSON.stringify(operation.meetFields ? operation.payload : uploadPayload);
     const put = await fetch(url, { method: 'PUT', signal: controller.signal, headers: { 'Content-Type': 'application/json', 'If-Match': etag }, body });
     if (!put.ok) throw new Error(put.status === 412 ? 'Cloud data changed during upload. Reload and retry.' : `Firebase rejected the upload (HTTP ${put.status}).`);
-    if (selectedCloudMeetKey === meetKey && cloudMeetBaseline) {
+    if (selectedCloudMeetKey === meetKey && cloudMeetBaseline === loadedBaseline) {
       if (operation.meetFields) {
         operation.meetFields.forEach(key => { cloudMeetBaseline[key] = operation.payload[key]; MeetUpdatedData[key] = operation.payload[key]; });
       } else {
@@ -152,7 +167,7 @@ async function uploadEditorScopeOnline(scope, index, button) {
         if (operation.row && operation.sourceProperty) operation.row.dataset[operation.sourceProperty] = operation.sourceKey;
       }
     }
-    const localCopy = await mirrorFirebaseUpload(url);
+    const localCopy = await mirrorFirebaseUpload(mirrorUrl);
     showToast(localCopy.ok ? 'Uploaded ' + operation.label + ' and saved the local copy.' : 'Cloud saved, but local copy failed: ' + localCopy.error, { type: localCopy.ok ? 'success' : 'error', persistent: !localCopy.ok, duration: 8000 });
     showCloudSavePath(url, 'Cloud data saved', localCopy);
   } catch (error) {

@@ -116,6 +116,8 @@
     .event-picker-list button:hover, .event-picker-list button:focus-visible { outline:2px solid #b5fff0; }
     .event-picker-list button:disabled { border-color:#4a5863; background:#18222c; color:#86949f; cursor:not-allowed; }
     .download-result { min-height:40px; padding:9px 13px; border:1px solid #f8cc39; border-radius:9px; color:#071a32; background:#f8cc39; font:750 13px/1.2 Inter,"Segoe UI",Arial,sans-serif; cursor:pointer; }
+    .browser-alert-button { min-height:40px; padding:9px 12px; border:1px solid #63d3c4; border-radius:9px; color:#e8fff9; background:#10463f; font:750 13px/1.2 Inter,"Segoe UI",Arial,sans-serif; cursor:pointer; }
+    .browser-alert-button[aria-pressed="true"] { border-color:#4fe19f; background:#0b594e; }
     .download-result:hover { background:#ffdf70; }
     .download-result:disabled { opacity:.55; cursor:not-allowed; }
     .event-picker-list .event-new { animation:flash-new 1.1s ease-in-out infinite alternate; }
@@ -502,7 +504,7 @@
     .report-table .rank-gold { background:#ffce30; }.report-table .rank-silver { background:#d2dbe5; }.report-table .rank-bronze { background:#d8944d; }
     .scoreboard-empty { padding:28px; color:#b9c9db; text-align:center; }
     @media (max-width:600px) {
-      .brand { flex-basis:100%; } .brand-logo { width:46px; height:46px; flex-basis:46px; } .selector, .event-picker { width:100%; } .download-result { width:100%; } .page { width:calc(100% - 12px); margin:8px auto; padding:0; } .scoreboard-event { padding:12px; }
+      .brand { flex-basis:100%; } .brand-logo { width:46px; height:46px; flex-basis:46px; } .selector, .event-picker { width:100%; } .browser-alert-button, .download-result { width:100%; } .page { width:calc(100% - 12px); margin:8px auto; padding:0; } .scoreboard-event { padding:12px; }
       .report-table { min-width:0; }
       .report-table thead th, .report-table tbody tr td { padding:8px 4px; }
       .report-table thead th { font-size:10px; }
@@ -549,7 +551,7 @@
   <header>
     <div class="appbar-inner">
       <div class="brand">
-        <img class="brand-logo" src="../Img/eejo_logo.png" alt="Eejo logo">
+        <a class="brand-home" href="../index.html" aria-label="Eejo Manager home"><img class="brand-logo" src="../Img/eejo_logo.png" alt="Eejo logo"></a>
         <img class="brand-logo" id="organiserLogo" alt="Organiser logo" hidden>
         <div class="brand-copy"><strong id="title">Eejo Results</strong><small id="meetSubtitle">Published event results</small></div>
       </div>
@@ -560,6 +562,7 @@
           <div id="eventPickerList" class="event-picker-list" aria-label="Available event results"></div>
         </details>
       </div>
+      <button id="enableResultAlerts" class="browser-alert-button" type="button" aria-pressed="false">Enable browser alerts</button>
       <button id="downloadResultImage" class="download-result" type="button" disabled>⬇ Download result image</button>
     </div>
   </header>
@@ -594,6 +597,9 @@
     let Swimmers = {};
     let CurrentMeetData = null;
     let latestEventUpdates = new Map();
+    const publicAlertsStorageKey = 'eejoPublicResultsBrowserAlerts';
+    let publicAlertsEnabled = false;
+    try { publicAlertsEnabled = localStorage.getItem(publicAlertsStorageKey) === 'enabled'; } catch (_) {}
 
     const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -617,7 +623,10 @@
         const eventId = String(published.EventID || event.eventID || key);
         const listIndex = eventList.indexOf(eventId);
         const results = published.Results && typeof published.Results === 'object' ? Object.values(published.Results).filter(row => row && typeof row === 'object') : [];
-        return [{ 'Event No': listIndex >= 0 ? listIndex + 1 : '', 'Event Name': event.eventName || eventId,
+        const eventName = String(event.eventName || eventId);
+        const displayName = String(eventName === eventId && results[0]?.FullEventName ? results[0].FullEventName : eventName)
+          .replace(/G\d+(?:_G\d+)+/gi, group => group.split('_').map((part, i) => i ? String(Number(part.slice(1))) : part.toUpperCase()).join(''));
+        return [{ 'Event No': listIndex >= 0 ? listIndex + 1 : '', 'Event Name': displayName,
           Status: 'Completed', Results: results, sourceKey: key, sourceEvent: event, publishedAt: published.PublishedAt ?? '', order: listIndex >= 0 ? listIndex : eventList.length + index }];
       }).sort((a, b) => a.order - b.order);
     }
@@ -669,6 +678,27 @@
     function eventIdentity(ev) { return String(ev.sourceKey ?? (String(ev['Event No'] ?? '') + ':' + String(ev['Event Name'] ?? ''))); }
 
     function eventLabel(ev) { return 'Event ' + (ev['Event No'] ?? '') + ' : ' + String(ev['Event Name'] ?? '').replace(/\s+/g, ' ').trim(); }
+
+    function syncPublicAlertButton() {
+      const button = document.getElementById('enableResultAlerts');
+      if (!button) return;
+      button.setAttribute('aria-pressed', String(publicAlertsEnabled));
+      button.textContent = publicAlertsEnabled ? 'Browser alerts enabled' : 'Enable browser alerts';
+      button.title = publicAlertsEnabled ? 'Alerts for new or changed published results are enabled.' : 'Enable browser notifications for new or changed results.';
+    }
+
+    async function enablePublicResultAlerts() {
+      if (typeof Notification === 'undefined') { document.getElementById('msg').textContent = 'Browser notifications are not supported here; the on-page update banner will still appear.'; return; }
+      try {
+        const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+        publicAlertsEnabled = permission === 'granted';
+        try { localStorage.setItem(publicAlertsStorageKey, publicAlertsEnabled ? 'enabled' : 'disabled'); } catch (_) {}
+        syncPublicAlertButton();
+        if (!publicAlertsEnabled) { document.getElementById('msg').textContent = 'Browser alerts were not enabled. The on-page update banner will still appear.'; return; }
+        new Notification('Eejo result alerts enabled', { body:'You will be notified when published event results change.', tag:'eejo-public-results-enabled' });
+        document.getElementById('msg').textContent = 'Browser alerts enabled for new or changed published event results.';
+      } catch (_) { document.getElementById('msg').textContent = 'Could not enable browser alerts. The on-page update banner will still appear.'; }
+    }
 
     function certificateResultUrl(event, row) {
       const rank = Number(row?.CertificateRank ?? row?.Rank);
@@ -930,6 +960,10 @@
               updatesBox.appendChild(link);
             });
             document.getElementById('resultsUpdateBanner').hidden = false;
+            if (publicAlertsEnabled && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+              try { new Notification('New EEJO results available', { body:`${updates.size} published event result(s) are new or updated for ${CurrentMeetData?.MeetName || MeetName}.`, tag:'eejo-public-results-update', renotify:true }); }
+              catch (_) {}
+            }
           }
         }
         Events = nextEvents;
@@ -960,6 +994,8 @@
       if (event) { latestEventUpdates.delete(eventIdentity(event)); setupSelector(eventIdentity(event)); }
     });
     document.getElementById('downloadResultImage').addEventListener('click', downloadCurrentResultImage);
+    document.getElementById('enableResultAlerts').addEventListener('click', enablePublicResultAlerts);
+    syncPublicAlertButton();
     document.getElementById('dismissResultsUpdate').addEventListener('click', () => { document.getElementById('resultsUpdateBanner').hidden = true; });
     document.getElementById('organiserLogo').addEventListener('error', event => { event.currentTarget.hidden = true; });
     init();

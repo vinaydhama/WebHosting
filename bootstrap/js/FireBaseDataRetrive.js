@@ -237,7 +237,8 @@ function ExtractMeetInfo(meet) {
                     SwimTimings_FCCAM: board.SwimTimings_FCCAM,
           SwimerID,
           SwimerName,
-          ClubName
+          ClubName,
+          DummyRelayPlaceholder: board.DummyRelayPlaceholder
         });
       }
 

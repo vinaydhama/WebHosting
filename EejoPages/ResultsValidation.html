@@ -9,18 +9,22 @@
     :root { color-scheme:dark; --bg:#08111f; --panel:#101c2d; --panel2:#0b2749; --line:#2b405b; --text:#edf4ff; --muted:#9aabc0; --accent:#63d3c4; --gold:#f8cc39; --green:#087c54; --red:#b64040; }
     * { box-sizing:border-box; }
     body { min-height:100vh; margin:0; color:var(--text); background:radial-gradient(ellipse at 12% 0%,#153342 0,transparent 38%),var(--bg); font:15px/1.5 Inter,"Segoe UI",Arial,sans-serif; }
-    button,input,textarea { font:inherit; }
+    button,input,textarea,select { font:inherit; }
     .topbar { position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; align-items:center; gap:14px; padding:12px clamp(12px,3vw,32px); border-bottom:2px solid var(--gold); background:#071a32f5; box-shadow:0 10px 28px #0005; }
     .brand { display:flex; align-items:center; gap:12px; margin-right:auto; }
+    .brand-home { display:inline-flex; flex:0 0 auto; border-radius:8px; }
+    .brand-home:focus-visible { outline:3px solid white; outline-offset:3px; }
     .brand img { width:clamp(92px,9vw,120px); aspect-ratio:2/1; padding:4px; border-radius:8px; background:var(--panel2); object-fit:contain; }
     .brand strong { display:block; font-size:clamp(17px,2vw,24px); line-height:1.15; }
     .brand small { color:var(--accent); font-weight:700; }
     .actionbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+    .actionbar .button { display:inline-flex; align-items:center; justify-content:center; }
     button,.button { min-height:40px; padding:9px 14px; border:1px solid var(--line); border-radius:9px; color:var(--text); background:#142943; font-weight:750; cursor:pointer; text-decoration:none; }
     button:hover,.button:hover { border-color:var(--accent); }
     button:disabled { opacity:.48; cursor:not-allowed; }
     #approveButton { border-color:#15946a; background:#087c54; }
     #rejectButton { border-color:#a44949; background:#762e38; }
+    #enableDesktopAlerts { border-color:#b58d37; color:#ffe7a0; }
     main { width:min(1250px,calc(100% - 24px)); margin:22px auto 40px; }
     .load-panel,.review-panel { border:1px solid var(--line); border-radius:14px; background:linear-gradient(145deg,#ffffff06,transparent 55%),var(--panel); box-shadow:0 16px 40px #0003; }
     .load-panel { display:flex; flex-wrap:wrap; align-items:end; gap:10px; padding:16px; }
@@ -29,16 +33,29 @@
     #loadButton { color:#06201e; border-color:var(--accent); background:var(--accent); }
     #message { min-height:28px; margin:12px 4px; color:var(--muted); }
     #message.error { color:#ff9f9f; }
+    #approvalNotice { margin:0 0 14px; padding:12px 16px; border:1px solid #d78020; border-left:5px solid #f59d36; border-radius:9px; color:#ffe0b6; background:#392815; font-weight:750; }
+    #approvalNotice[hidden] { display:none; }
+    #approvalNotice button { float:right; min-height:32px; padding:4px 10px; }
+    #enableDesktopAlerts { margin-left:8px; }
     .meet-title { margin:20px 2px 12px; font-size:clamp(20px,3vw,30px); }
     .event-tabs { display:flex; gap:8px; margin:0 0 14px; padding:2px 2px 8px; overflow:auto; }
     .event-tabs button { flex:0 0 auto; }
     .event-tabs button[aria-current="true"] { border-color:var(--gold); background:var(--panel2); }
     .event-tabs .tab-status { display:inline-block; margin-left:7px; color:var(--accent); font-size:11px; }
+    .event-picker { display:flex; flex-wrap:wrap; align-items:end; gap:10px; margin:0 0 14px; }
+    .event-picker[hidden] { display:none; }
+    .event-picker label { display:grid; gap:5px; flex:1 1 330px; color:var(--muted); font-size:12px; font-weight:750; }
+    .event-picker select { width:100%; min-height:44px; padding:9px 12px; border:2px solid #e78b24; border-radius:9px; color:#fff; background:#392815; }
+    .event-picker select.waiting-results { border-color:#64748b; background:#263344; }
+    .event-picker select.published { border-color:#24b879; background:#0b4536; }
+    .event-picker select.rejected { border-color:#df6969; background:#542930; }
+    .event-picker option { color:#edf4ff; background:#152943; }
+    .event-picker option.ready { color:#ffc377; }.event-picker option.waiting-results { color:#cbd5e1; }.event-picker option.published { color:#8ee9b7; }.event-picker option.rejected { color:#ffb5b5; }
     .review-panel { overflow:hidden; }
     .event-heading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding:14px 18px; border-bottom:2px solid var(--gold); background:var(--panel2); }
     .event-heading h2 { margin:0; font-size:clamp(18px,2.4vw,25px); }
     .status { padding:5px 10px; border-radius:999px; background:#34445a; color:#fff; font-size:12px; font-weight:800; text-transform:uppercase; }
-    .status.ready { background:#79530a; }.status.published { background:var(--green); }.status.rejected { background:var(--red); }
+    .status.ready { background:#a95008; }.status.waiting-results { background:#536273; color:#f0f4f8; }.status.published { background:var(--green); }.status.rejected { background:var(--red); }
     .reviewer { display:flex; flex-wrap:wrap; align-items:end; gap:10px; padding:12px 16px; border-bottom:1px solid var(--line); }
     .reviewer input { min-width:min(270px,75vw); }
     .instructions { margin:0; padding:12px 16px; color:var(--muted); font-size:13px; }
@@ -54,17 +71,39 @@
     .swimmer { font-weight:800; }.club { display:block; color:#b4c9de; font-size:12px; }
     .event-empty { padding:28px; text-align:center; color:var(--muted); }
     .footer-note { margin:14px 4px; color:#74859b; font-size:12px; }
-    @media(max-width:680px) { .topbar { align-items:flex-start; } .brand { width:100%; } .actionbar { width:100%; } .actionbar button,.actionbar .button { flex:1 1 auto; } main { width:calc(100% - 14px); margin-top:12px; } .event-heading { padding:12px; } th,td { padding:9px 8px; } }
-    @media print { .topbar,.load-panel,.event-tabs,.reviewer,.instructions,.check-cell,.footer-note { display:none!important; } body { background:#fff; color:#111; } main { width:100%; margin:0; } .review-panel { border:0; box-shadow:none; } .event-heading { background:#eef4fa; color:#111; } table { min-width:0; } th,td { color:#111; background:#fff!important; } }
+    @media(max-width:760px) {
+      .topbar { position:static; align-items:flex-start; gap:10px; padding:10px; }
+      .brand { width:100%; margin:0; }
+      .actionbar { display:grid; width:100%; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+      .actionbar button,.actionbar .button { width:100%; min-width:0; padding:8px 7px; font-size:13px; }
+      #approveButton,#rejectButton,#enableDesktopAlerts { grid-column:span 2; }
+      main { width:calc(100% - 14px); margin:12px auto 24px; }
+      .load-panel { align-items:stretch; padding:12px; }
+      .load-panel label { width:100%; }
+      .load-panel input { width:100%; min-width:0; }
+      #loadButton { width:100%; }
+      #approvalNotice { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+      #approvalNotice[hidden] { display:none; }
+      #approvalNoticeText { grid-column:span 2; }
+      #approvalNotice button { float:none; width:100%; margin:0; }
+      .event-picker { display:grid; grid-template-columns:1fr; width:100%; }
+      .event-picker label { min-width:0; }
+      .event-heading { padding:12px; }
+      .reviewer { align-items:stretch; }
+      .reviewer label,.reviewer input { width:100%; min-width:0; }
+      .table-scroll { overscroll-behavior-x:contain; }
+      th,td { padding:8px 6px; }
+    }
+    @media print { .topbar,.load-panel,.event-picker,.reviewer,.instructions,.check-cell,.footer-note { display:none!important; } body { background:#fff; color:#111; } main { width:100%; margin:0; } .review-panel { border:0; box-shadow:none; } .event-heading { background:#eef4fa; color:#111; } table { min-width:0; } th,td { color:#111; background:#fff!important; } }
   </style>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><img src="../Img/eejo_logo.png" alt="Eejo logo"><div><strong>Results Validation</strong><small>Review before public release</small></div></div>
+    <div class="brand"><img class="brand-logo" src="../Img/eejo_logo.png" alt="Eejo logo"><div><strong>Results Validation</strong><small>Review before public release</small></div></div>
     <div class="actionbar">
+      <button id="enableDesktopAlerts" type="button" aria-pressed="false">Enable browser alerts</button>
       <button id="approveButton" type="button" disabled>Publish Approved Event</button>
       <button id="rejectButton" type="button" disabled>Reject Event</button>
-      <a class="button" href="MeetResults.html">Back to Meet Results</a>
     </div>
   </header>
   <main>
@@ -73,8 +112,9 @@
       <button id="loadButton" type="button">Load Results</button>
     </section>
     <div id="message" role="status" aria-live="polite"></div>
+    <div id="approvalNotice" role="status" aria-live="polite" hidden><span id="approvalNoticeText"></span><button id="checkApprovalsButton" type="button">Check now</button></div>
     <h1 class="meet-title" id="meetTitle" hidden></h1>
-    <nav id="eventTabs" class="event-tabs" aria-label="Events awaiting review" hidden></nav>
+    <div id="eventPicker" class="event-picker" hidden><label for="eventSelect">Select event and result status<select id="eventSelect"></select></label><span id="eventPickerStatus" class="status ready"></span></div>
     <section id="reviewPanel" class="review-panel" hidden>
       <div class="event-heading"><h2 id="eventTitle"></h2><span id="eventStatus" class="status"></span></div>
       <div class="reviewer"><label>Reviewer name (optional)<input id="reviewerName" maxlength="100" placeholder="Enter reviewer name"></label><span id="checkProgress"></span></div>
@@ -88,9 +128,12 @@
     const params = new URLSearchParams(location.search);
     const keyInput = document.getElementById('meetKey');
     const message = document.getElementById('message');
-    const tabs = document.getElementById('eventTabs');
+    const picker = document.getElementById('eventPicker');
+    const eventSelect = document.getElementById('eventSelect');
     const panel = document.getElementById('reviewPanel');
     const rowsBody = document.getElementById('resultRows');
+    const approvalNotice = document.getElementById('approvalNotice');
+    const approvalNoticeText = document.getElementById('approvalNoticeText');
     let meetKey = '';
     let meetData = null;
     let activeEventKey = '';
@@ -98,14 +141,54 @@
     let activeEvent = null;
     let checkedRows = new Set();
     let busy = false;
+    let approvalPollTimer = null;
+    let approvalPollInProgress = false;
+    let desktopAlertsEnabled = false;
+    let knownPendingApprovalKeys = null;
+    try { desktopAlertsEnabled = localStorage.getItem('eejoResultsValidationAlerts') === 'enabled'; } catch (_) {}
 
     function setMessage(text, isError = false) { message.textContent = text; message.classList.toggle('error', isError); }
+    function updateMeetUrl(key) {
+      const next = new URL(window.location.href);
+      next.searchParams.set('MeetName', key);
+      next.searchParams.delete('Meetname');
+      window.history.replaceState(null, '', next.pathname + next.search + next.hash);
+    }
     function normalizeRows(results) { return Array.isArray(results) ? results : results && typeof results === 'object' ? Object.values(results) : []; }
-    function stateOf(event) { return String(event?.EventStatus || event?.EventResults?.Status || event?.ResultStatus || (event?.EventResults?.Published ? 'Published' : 'Not Submitted')); }
+    function stateOf(event) {
+      const results = event?.EventResults;
+      if (results?.Published === true) return 'Published';
+      const states = [event?.EventStatus, results?.Status, event?.ResultStatus].map(value => String(value ?? '').trim().toLowerCase());
+      if (states.includes('rejected')) return 'Rejected';
+      const rows = normalizeRows(results?.Results);
+      if (!rows.length) return 'Waiting for results';
+      if (states.includes('ready to publish')) return 'Waiting for approval';
+      if (states.includes('published')) return 'Waiting — not published';
+      return 'Waiting for results';
+    }
     function displayValue(value, fallback = '—') { return value === 0 ? '0' : value == null || value === '' ? fallback : String(value); }
     function safeMeetKey(value) { return /^[A-Za-z0-9_-]+$/.test(value) ? value : ''; }
-    function statusClass(status) { const state = status.toLowerCase(); return state.includes('publish') ? state === 'published' ? 'published' : 'ready' : state === 'rejected' ? 'rejected' : ''; }
-    function eventLabel(event, key) { return `Event ${displayValue(event.eventID || event.EventID || key)} : ${event.eventName || event.EventName || key}`; }
+    function statusClass(status) { return status === 'Published' ? 'published' : status === 'Rejected' ? 'rejected' : status === 'Waiting for results' ? 'waiting-results' : 'ready'; }
+    function eventNumber(event, key) {
+      const ids = meetData?.EventList;
+      const entries = ids && typeof ids === 'object' ? Object.entries(ids) : [];
+      const id = String(event?.eventID ?? event?.EventID ?? key);
+      const found = entries.findIndex(([entryKey, value]) => String(typeof value === 'string' ? value : value && typeof value === 'object' ? (value.eventID ?? value.EventID ?? value.ID ?? value.id ?? entryKey) : (!Array.isArray(ids) ? entryKey : '')) === id);
+      return found >= 0 ? found + 1 : displayValue(event?.EventNo ?? event?.EventNumber ?? event?.EventID ?? key);
+    }
+    function eventLabel(event, key) { return `Event ${eventNumber(event, key)} : ${event.eventName || event.EventName || key}`; }
+    function orderedEvents(data) {
+      const events = data?.EventDetails && typeof data.EventDetails === 'object' ? Object.entries(data.EventDetails) : [];
+      const eventOrder = new Map();
+      Object.entries(data?.EventList || {}).forEach(([key, item], index) => {
+        const id = typeof item === 'string' ? item : item && typeof item === 'object' ? (item.eventID ?? item.EventID ?? item.ID ?? item.id ?? key) : (!Array.isArray(data.EventList) && !/^\d+$/.test(key) ? key : '');
+        if (id && !eventOrder.has(String(id))) eventOrder.set(String(id), index);
+      });
+      return events.filter(([, event]) => event && typeof event === 'object')
+        .map(([key, event], index) => ({ key, event, index, position:eventOrder.get(String(event.eventID ?? event.EventID ?? key)) ?? eventOrder.get(key) ?? Infinity }))
+        .sort((a, b) => a.position - b.position || a.index - b.index)
+        .map(({key, event}) => [key, event]);
+    }
     function swimmerKey(value) { return String(value ?? '').trim().replace(/\s+/g, ' ').toLocaleLowerCase(); }
     function heatLaneIndex(event) {
       const bySwimmer = new Map();
@@ -130,7 +213,15 @@
       if (value && typeof value === 'object') return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + stableStringify(value[key])).join(',') + '}';
       return JSON.stringify(value);
     }
-    function setBusy(value) { busy = value; document.getElementById('loadButton').disabled = value; updateActions(); }
+    function setBusy(value) {
+      busy = value;
+      document.getElementById('loadButton').disabled = value;
+      keyInput.disabled = value;
+      eventSelect.disabled = value;
+      document.getElementById('reviewerName').disabled = value;
+      rowsBody.querySelectorAll('input[type="checkbox"]').forEach(checkbox => { checkbox.disabled = value || stateOf(activeEvent) !== 'Waiting for approval'; });
+      updateActions();
+    }
     function sortedRows(event) {
       return normalizeRows(event?.EventResults?.Results).map((row, index) => ({ row: row || {}, index })).sort((a, b) => {
         const rankA = Number(a.row.Rank), rankB = Number(b.row.Rank);
@@ -139,22 +230,29 @@
         return aRanked && bRanked ? rankA - rankB || a.index - b.index : aRanked ? -1 : bRanked ? 1 : a.index - b.index;
       }).map(item => item.row);
     }
-    function renderTabs() {
-      tabs.replaceChildren();
+    function renderEventPicker() {
+      eventSelect.replaceChildren();
       eventEntries.forEach(([key, event]) => {
-        const button = document.createElement('button');
-        button.type = 'button'; button.setAttribute('aria-current', key === activeEventKey ? 'true' : 'false');
-        button.append(document.createTextNode(eventLabel(event, key)));
-        const badge = document.createElement('span'); badge.className = 'tab-status'; badge.textContent = stateOf(event); button.appendChild(badge);
-        button.addEventListener('click', () => selectEvent(key)); tabs.appendChild(button);
+        const option = document.createElement('option');
+        const state = stateOf(event);
+        const count = normalizeRows(event?.EventResults?.Results).length;
+        option.value = key; option.className = statusClass(state);
+        option.textContent = `${eventLabel(event, key)} — ${state}${state === 'Published' && !count ? ' (no result rows)' : ''}`;
+        eventSelect.appendChild(option);
       });
-      tabs.hidden = eventEntries.length < 2;
+      eventSelect.value = activeEventKey;
+      const state = stateOf(activeEvent);
+      eventSelect.className = statusClass(state);
+      const badge = document.getElementById('eventPickerStatus');
+      badge.className = 'status ' + statusClass(state); badge.textContent = state;
+      picker.hidden = !eventEntries.length;
     }
     function selectEvent(key) {
+      if (busy || !eventEntries.some(([eventKey]) => eventKey === key)) return;
       activeEventKey = key;
       activeEvent = meetData?.EventDetails?.[key] || null;
       checkedRows = new Set();
-      if (!activeEvent?.EventResults) { panel.hidden = true; return; }
+      if (!activeEvent) { panel.hidden = true; return; }
       document.getElementById('eventTitle').textContent = eventLabel(activeEvent, key);
       const status = stateOf(activeEvent);
       const statusBadge = document.getElementById('eventStatus');
@@ -168,7 +266,9 @@
         const checkCell = document.createElement('td'); checkCell.className = 'check-cell';
         if (index < sampleSize) {
           const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.setAttribute('aria-label', `Check result row ${index + 1}`);
-          checkbox.addEventListener('change', () => { checkbox.checked ? checkedRows.add(index) : checkedRows.delete(index); updateActions(); });
+          checkbox.dataset.reviewRowIndex = String(index);
+          checkbox.disabled = busy || status !== 'Waiting for approval';
+          checkbox.addEventListener('change', updateActions);
           checkCell.appendChild(checkbox);
           if (index === 0) { const hint = document.createElement('span'); hint.className = 'review-sample'; hint.textContent = 'Check first 3'; checkCell.append(document.createElement('br'), hint); }
         } else checkCell.textContent = '—';
@@ -187,76 +287,177 @@
         const points = document.createElement('td'); points.textContent = displayValue(row.Points); tr.appendChild(points);
         rowsBody.appendChild(tr);
       });
-      if (!rows.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 8; td.className = 'event-empty'; td.textContent = 'No result rows were submitted for review.'; tr.appendChild(td); rowsBody.appendChild(tr); }
-      document.getElementById('checkProgress').textContent = sampleSize < 3
-        ? `${checkedRows.size} of ${sampleSize} swimmer(s) checked`
-        : `${checkedRows.size} of 3 first result rows checked`;
+      if (!rows.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 8; td.className = 'event-empty'; td.textContent = status === 'Published' ? 'Published status is set, but no result rows were found.' : 'No result rows were submitted for review.'; tr.appendChild(td); rowsBody.appendChild(tr); }
       panel.hidden = false;
-      renderTabs(); updateActions();
+      renderEventPicker(); updateActions();
     }
     function updateActions() {
-      const pending = activeEvent && stateOf(activeEvent).toLowerCase() === 'ready to publish';
+      const pending = activeEvent && stateOf(activeEvent) === 'Waiting for approval';
       const totalRows = sortedRows(activeEvent).length;
       const requiredChecks = totalRows < 3 ? totalRows : 3;
+      checkedRows = new Set(Array.from(rowsBody.querySelectorAll('input[type="checkbox"]'))
+        .filter(checkbox => checkbox.checked)
+        .map(checkbox => Number(checkbox.dataset.reviewRowIndex))
+        .filter(Number.isInteger));
+      document.getElementById('checkProgress').textContent = `${checkedRows.size} of ${requiredChecks} result row(s) checked`;
       const ready = pending && totalRows > 0 && checkedRows.size === requiredChecks && !busy;
       document.getElementById('approveButton').disabled = !ready;
       document.getElementById('rejectButton').disabled = !ready;
     }
+    function updateApprovalNotice(count) {
+      approvalNotice.hidden = count < 1;
+      if (count > 0) {
+        const checkedAt = new Date().toLocaleTimeString();
+        approvalNoticeText.textContent = `${count} event(s) are waiting for approval. Last checked ${checkedAt}; checks repeat every 2 minutes.`;
+      } else approvalNoticeText.textContent = '';
+    }
+    function notifyApproval(count, checkedAt = new Date().toLocaleTimeString()) {
+      try { new Notification('Eejo results awaiting approval', { body:`${count} event(s) need review for ${meetData?.MeetName || meetKey}. Checked ${checkedAt}.`, tag:'eejo-results-validation', renotify:true }); }
+      catch (error) { console.warn('Desktop approval notification failed:', error); }
+    }
+    async function checkWaitingApprovals() {
+      if (!meetKey || approvalPollInProgress || busy) return;
+      const checkedMeetKey = meetKey;
+      approvalPollInProgress = true;
+      try {
+        const response = await fetch(`${MeetDataFirebaseURL}/${encodeURIComponent(checkedMeetKey)}.json`, { cache:'no-store' });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const remote = await response.json();
+        if (!remote || typeof remote !== 'object' || Array.isArray(remote)) throw new Error('Invalid meet data');
+        if (checkedMeetKey !== meetKey) return;
+        const oldEvent = activeEvent;
+        const oldEventKey = activeEventKey;
+        const oldCheckedRows = new Set(checkedRows);
+        const oldResults = stableStringify(oldEvent?.EventResults ?? null);
+        const refreshedEntries = orderedEvents(remote);
+        const pendingKeys = refreshedEntries.filter(([, event]) => stateOf(event) === 'Waiting for approval').map(([key]) => key);
+        const pending = pendingKeys.length;
+        meetData = remote;
+        eventEntries = refreshedEntries;
+        if (eventEntries.length) {
+          const preserveSelection = eventEntries.some(([key]) => key === oldEventKey);
+          const nextKey = preserveSelection ? oldEventKey : (pendingKeys[0] || eventEntries[0][0]);
+          selectEvent(nextKey);
+          if (nextKey === oldEventKey && stateOf(activeEvent) === 'Waiting for approval' && stableStringify(activeEvent?.EventResults ?? null) === oldResults) {
+            rowsBody.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+              checkbox.checked = oldCheckedRows.has(Number(checkbox.dataset.reviewRowIndex));
+            });
+            updateActions();
+          }
+        } else {
+          activeEvent = null; activeEventKey = ''; panel.hidden = true; picker.hidden = true;
+        }
+        updateApprovalNotice(pending);
+        const newlyPending = knownPendingApprovalKeys === null ? pending : pendingKeys.filter(key => !knownPendingApprovalKeys.has(key)).length;
+        if (newlyPending && desktopAlertsEnabled && typeof Notification !== 'undefined' && Notification.permission === 'granted') notifyApproval(newlyPending);
+        knownPendingApprovalKeys = new Set(pendingKeys);
+        setMessage(`${pending} event(s) waiting for approval. Last refreshed ${new Date().toLocaleTimeString()}.`);
+      } catch (error) {
+        if (checkedMeetKey === meetKey && !document.hidden) console.warn('Approval notification check failed:', error);
+      } finally { approvalPollInProgress = false; }
+    }
+    function startApprovalPolling() {
+      if (approvalPollTimer) clearInterval(approvalPollTimer);
+      approvalPollTimer = setInterval(checkWaitingApprovals, 120000);
+      checkWaitingApprovals();
+    }
     async function loadMeet(value = keyInput.value.trim()) {
+      if (busy) return;
       const validKey = safeMeetKey(value.trim());
       if (!validKey) { setMessage('Enter a valid Firebase meet key (letters, digits, underscore or hyphen).', true); return; }
-      setBusy(true); panel.hidden = true; tabs.hidden = true; setMessage('Loading meet results…');
+      const previousKey = meetKey === validKey ? activeEventKey : '';
+      if (approvalPollTimer) { clearInterval(approvalPollTimer); approvalPollTimer = null; }
+      knownPendingApprovalKeys = null;
+      meetKey = ''; meetData = null; activeEventKey = ''; activeEvent = null; eventEntries = []; checkedRows = new Set();
+      updateApprovalNotice(0);
+      setBusy(true); panel.hidden = true; picker.hidden = true; setMessage('Loading meet results…');
       try {
         const response = await fetch(`${MeetDataFirebaseURL}/${encodeURIComponent(validKey)}.json`, { cache: 'no-store' });
         if (!response.ok) throw new Error(`Firebase returned HTTP ${response.status}.`);
         const data = await response.json();
         if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('The Firebase meet is missing or invalid.');
         meetKey = validKey; meetData = data; keyInput.value = validKey;
-        const events = data.EventDetails && typeof data.EventDetails === 'object' ? Object.entries(data.EventDetails) : [];
-        eventEntries = events.filter(([, event]) => event?.EventResults && ['ready to publish', 'published', 'rejected'].includes(stateOf(event).toLowerCase()));
-        const pending = eventEntries.filter(([, event]) => stateOf(event).toLowerCase() === 'ready to publish');
-        eventEntries = [...pending, ...eventEntries.filter(([, event]) => stateOf(event).toLowerCase() !== 'ready to publish')];
+        updateMeetUrl(validKey);
+        eventEntries = orderedEvents(data);
+        const pending = eventEntries.filter(([, event]) => stateOf(event) === 'Waiting for approval');
         document.getElementById('meetTitle').textContent = data.MeetName || validKey;
         document.getElementById('meetTitle').hidden = false;
-        if (!eventEntries.length) { setMessage('No event results are waiting for validation yet. Use “Update Event Result” in Meet Results to stage results.'); tabs.hidden = true; return; }
-        setMessage(`${pending.length} event(s) ready for review. Select an event, check the first three rows, then publish or reject.`);
-        selectEvent(eventEntries[0][0]);
-      } catch (error) { setMessage(error.message || 'Could not load the meet.', true); }
+        if (!eventEntries.length) { activeEvent = null; activeEventKey = ''; setMessage('No events found in this meet.'); return true; }
+        setMessage(`${pending.length} event(s) waiting for approval. Orange indicates waiting; green indicates published.`);
+        setBusy(false);
+        selectEvent(eventEntries.some(([key]) => key === previousKey) ? previousKey : (pending[0]?.[0] || eventEntries[0][0]));
+        startApprovalPolling();
+        return true;
+      } catch (error) { activeEvent = null; activeEventKey = ''; meetData = null; eventEntries = []; updateApprovalNotice(0); setMessage(error.message || 'Could not load the meet.', true); return false; }
       finally { setBusy(false); updateActions(); }
     }
     function sourceEvent(event) { const copy = { ...event }; delete copy.EventResults; delete copy.eventStatus; delete copy.EventStatus; delete copy.ResultStatus; return copy; }
     async function updateReview(decision) {
       const totalRows = sortedRows(activeEvent).length;
       const requiredChecks = totalRows < 3 ? totalRows : 3;
-      if (busy || !activeEvent || !totalRows || checkedRows.size !== requiredChecks) return;
+      if (busy || !activeEvent || stateOf(activeEvent) !== 'Waiting for approval' || !totalRows || checkedRows.size !== requiredChecks) return;
+      const selectedKey = activeEventKey;
+      const selectedMeet = meetKey;
+      const reviewedEvent = JSON.parse(JSON.stringify(activeEvent));
+      const checked = [...checkedRows].sort((a, b) => a - b);
+      const reviewer = document.getElementById('reviewerName').value.trim();
+      let writing = false;
       const button = document.getElementById(decision === 'Published' ? 'approveButton' : 'rejectButton');
       setBusy(true); button.disabled = true; setMessage(`Saving ${decision === 'Published' ? 'approval' : 'rejection'}…`);
       try {
-        const url = `${MeetDataFirebaseURL}/${encodeURIComponent(meetKey)}.json`;
+        const url = `${MeetDataFirebaseURL}/${encodeURIComponent(selectedMeet)}.json`;
         const response = await fetch(url, { cache: 'no-store', headers: { 'X-Firebase-ETag': 'true' } });
         if (!response.ok) throw new Error(`Could not check the latest meet (HTTP ${response.status}).`);
         const remote = await response.json(); const etag = response.headers.get('ETag');
-        if (!remote || !etag || stableStringify(sourceEvent(remote.EventDetails?.[activeEventKey] || {})) !== stableStringify(sourceEvent(activeEvent))) throw new Error('Event source data changed. Reload and review it again.');
-        if (stableStringify(remote.EventDetails?.[activeEventKey]?.EventResults) !== stableStringify(activeEvent.EventResults)) throw new Error('These results changed after they were loaded. Reload and review the latest version.');
-        const event = remote.EventDetails[activeEventKey];
-        if (stateOf(event).toLowerCase() !== 'ready to publish') throw new Error(`This event is no longer awaiting review (${stateOf(event)}).`);
+        if (selectedMeet !== meetKey || selectedKey !== activeEventKey || checked.length !== checkedRows.size || checked.some(index => !checkedRows.has(index))) throw new Error('The review selection changed. Reload and review again.');
+        if (!remote || !etag || stableStringify(sourceEvent(remote.EventDetails?.[selectedKey] || {})) !== stableStringify(sourceEvent(reviewedEvent))) throw new Error('Event source data changed. Reload and review it again.');
+        if (stableStringify(remote.EventDetails?.[selectedKey]?.EventResults) !== stableStringify(reviewedEvent.EventResults)) throw new Error('These results changed after they were loaded. Reload and review the latest version.');
+        const event = remote.EventDetails[selectedKey];
+        if (stateOf(event) !== 'Waiting for approval') throw new Error(`This event is no longer awaiting review (${stateOf(event)}).`);
         const now = new Date().toISOString();
-        const resultData = { ...event.EventResults, Published: decision === 'Published', Status: decision, Review: { Status: decision === 'Published' ? 'Approved' : 'Rejected', Reviewer: document.getElementById('reviewerName').value.trim(), ReviewedAt: now, CheckedRows: [...checkedRows].map(index => index + 1) } };
+        const resultData = { ...event.EventResults, Published: decision === 'Published', Status: decision, Review: { Status: decision === 'Published' ? 'Approved' : 'Rejected', Reviewer: reviewer, ReviewedAt: now, CheckedRows: checked.map(index => index + 1) } };
         if (decision === 'Published') resultData.PublishedAt = now; else delete resultData.PublishedAt;
         event.EventResults = resultData; event.EventStatus = decision; delete event.ResultStatus;
+        writing = true;
         const put = await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'If-Match': etag }, body: JSON.stringify(remote) });
         if (put.status === 412) throw new Error('The meet changed during review. Reload and verify again.');
         if (!put.ok) throw new Error(`Firebase rejected the decision (HTTP ${put.status}).`);
         meetData = remote; activeEvent = event;
-        setMessage(decision === 'Published' ? 'Approved and published. This event is now available on Public Results.' : 'Event rejected. Its results remain private.');
-        await loadMeet(meetKey);
-      } catch (error) { setMessage(error.message || 'Could not save the review decision.', true); }
+        setBusy(false);
+        const reloaded = await loadMeet(selectedMeet);
+        setMessage(reloaded ? (decision === 'Published' ? 'Approved and published. This event is now available on Public Results.' : 'Event rejected. Its results remain private.') : 'Review saved, but the meet could not be reloaded. Load it again to see the latest status.', !reloaded);
+      } catch (error) { setMessage(writing && (error instanceof TypeError || error.name === 'AbortError') ? 'The save outcome is unknown. Reload the meet before retrying.' : error.message || 'Could not save the review decision.', true); }
       finally { setBusy(false); updateActions(); }
     }
     document.getElementById('loadButton').addEventListener('click', () => loadMeet());
+    eventSelect.addEventListener('change', () => selectEvent(eventSelect.value));
     keyInput.addEventListener('keydown', event => { if (event.key === 'Enter') loadMeet(); });
     document.getElementById('approveButton').addEventListener('click', () => updateReview('Published'));
     document.getElementById('rejectButton').addEventListener('click', () => updateReview('Rejected'));
+    document.getElementById('checkApprovalsButton').addEventListener('click', checkWaitingApprovals);
+    document.getElementById('enableDesktopAlerts').addEventListener('click', async () => {
+      if (typeof Notification === 'undefined') { setMessage('Desktop notifications are not supported in this browser. The on-page reminder will continue.', true); return; }
+      try {
+        const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+        desktopAlertsEnabled = permission === 'granted';
+        try { localStorage.setItem('eejoResultsValidationAlerts', desktopAlertsEnabled ? 'enabled' : 'disabled'); } catch (_) {}
+        document.getElementById('enableDesktopAlerts').setAttribute('aria-pressed', String(desktopAlertsEnabled));
+        document.getElementById('enableDesktopAlerts').textContent = desktopAlertsEnabled ? 'Browser alerts enabled' : 'Enable browser alerts';
+        setMessage(desktopAlertsEnabled ? 'Desktop approval alerts enabled. They repeat every 2 minutes while approvals are waiting.' : 'Desktop alerts were not enabled. The on-page reminder will continue.');
+        if (desktopAlertsEnabled) {
+          if (meetKey) {
+            knownPendingApprovalKeys = null;
+            await checkWaitingApprovals();
+          }
+          else new Notification('Eejo browser alerts enabled', { body:'Load a meet to watch for results awaiting approval.', tag:'eejo-results-validation-enabled' });
+        }
+      } catch (error) { setMessage('Could not enable desktop alerts. The on-page reminder will continue.', true); }
+    });
+    if (desktopAlertsEnabled) {
+      document.getElementById('enableDesktopAlerts').setAttribute('aria-pressed', 'true');
+      document.getElementById('enableDesktopAlerts').textContent = 'Browser alerts enabled';
+    }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkWaitingApprovals(); });
     const initialKey = params.get('MeetName') || params.get('Meetname') || '';
     if (initialKey) { keyInput.value = initialKey; loadMeet(initialKey); }
   </script>
