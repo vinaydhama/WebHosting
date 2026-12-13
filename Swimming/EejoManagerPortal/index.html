@@ -12,7 +12,9 @@
     .shell { width:min(1120px,100%); margin:0 auto; }
     header { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:38px; }
     .brand { display:flex; align-items:center; gap:13px; }
-    .mark { display:grid; width:48px; height:48px; place-items:center; border:1px solid #55d4bf66; border-radius:14px; color:var(--accent); background:#55d4bf14; font-size:12px; font-weight:900; }
+    .brand-home { display:inline-flex; flex:0 0 auto; border-radius:9px; }
+    .brand-home:focus-visible { outline:3px solid white; outline-offset:3px; }
+    .brand-logo { display:block; width:116px; height:58px; padding:5px 8px; border-radius:9px; background:#0b2749; object-fit:contain; }
     .eyebrow { margin:0; color:var(--accent); font-size:11px; font-weight:850; letter-spacing:.16em; text-transform:uppercase; }
     h1 { margin:3px 0; font-size:clamp(28px,5vw,42px); letter-spacing:-.045em; }
     .intro { max-width:700px; margin-bottom:25px; }
@@ -27,6 +29,7 @@
     .tile form { display:grid; gap:8px; margin-top:auto; }
     .tile label { color:var(--muted); font-size:12px; font-weight:700; }
     .tile input { width:100%; min-width:0; padding:10px 12px; border:1px solid #40536a; border-radius:9px; color:var(--text); background:#091321; font:inherit; }
+    .tile select { width:100%; min-width:0; padding:10px 12px; border:1px solid #40536a; border-radius:9px; color:var(--text); background:#091321; font:inherit; }
     .tile button { padding:11px 14px; border:0; border-radius:9px; background:var(--accent); color:#06201e; font:inherit; font-weight:800; cursor:pointer; }
     .tile button:focus-visible, .tile input:focus-visible { outline:3px solid white; outline-offset:3px; }
     footer { margin-top:30px; color:#74859b; font-size:12px; }
@@ -34,7 +37,7 @@
 </head>
 <body>
   <main class="shell">
-    <header><div class="brand"><div class="mark">EEJO</div><div><p class="eyebrow">Meet operations</p><h1>Eejo Manager</h1></div></div></header>
+    <header><div class="brand"><a class="brand-home" href="index.html" aria-label="Eejo Manager home"><img class="brand-logo" src="Img/eejo_logo.png" alt="Eejo logo"></a><div><p class="eyebrow">Meet operations</p><h1>Eejo Manager</h1></div></div></header>
     <section class="intro"><p>Choose a workspace to manage the meet, operate the timer, or display live lane information.</p></section>
     <section class="grid" aria-label="Eejo applications">
       <article class="tile"><div class="icon" aria-hidden="true">◉</div><h2>Host Control</h2><p>Select a heat, operate the timer, and manage lanes.</p><a href="EejoPages/HostControl.html">Open Host Control →</a></article>
@@ -43,7 +46,7 @@
       <article class="tile"><div class="icon" aria-hidden="true">▥</div><h2>Meet Results</h2><p>View heat and event results and reports.</p><a href="EejoPages/MeetResults.html">Open Meet Results →</a></article>
       <article class="tile">
         <div class="icon" aria-hidden="true">✓</div><h2>Results Validation</h2>
-        <p>Review the first three result rows and approve or reject events before public release.</p>
+        <p>Review publication status and resolve results staged by the earlier approval workflow.</p>
         <form action="EejoPages/ResultsValidation.html" method="get">
           <label for="validationMeetName">Firebase meet key</label>
           <input id="validationMeetName" name="MeetName" type="text" placeholder="e.g. Hassan_Swimmers_Club_Event_2026" required pattern=".*\S.*" title="Enter the Firebase meet key">
@@ -59,8 +62,42 @@
           <button type="submit">Open Public Results →</button>
         </form>
       </article>
+      <article class="tile">
+        <div class="icon" aria-hidden="true">▧</div><h2>Certificates</h2>
+        <p>Open a published certificate by meet, heat/event name, and optional result key.</p>
+        <form id="certificateNavigationForm" action="EejoPages/Certificate.html" method="get">
+          <label for="certificateMeetName">Firebase meet key</label>
+          <input id="certificateMeetName" name="MeetName" type="text" placeholder="e.g. Hassan_Swimmers_Club_Event_2026" required pattern="[A-Za-z0-9_-]+" title="Enter the Firebase meet key">
+          <label for="certificateHeatName">Heat / event name (optional)</label>
+          <input id="certificateHeatName" name="HeatName" type="text" placeholder="e.g. 100_IM_G02_G">
+          <label for="certificateResultKey">Result key (optional)</label>
+          <input id="certificateResultKey" type="text" placeholder="Paste certificate result key">
+          <label for="certificateKeyParameter">Key URL parameter</label>
+          <select id="certificateKeyParameter"><option value="ResultKey">ResultKey</option><option value="Key">Key</option></select>
+          <label for="certificateKeyEncoding">Key format</label>
+          <select id="certificateKeyEncoding"><option value="raw">Raw key</option><option value="base64url">Base64URL encoded</option></select>
+          <button type="submit">Open Certificate Center →</button>
+        </form>
+      </article>
     </section>
-    <footer>Eejo Manager · Local network access</footer>
+    <footer>Eejo Manager v2.0 · © 2025–26 · Local network access</footer>
   </main>
+  <script>
+    document.getElementById('certificateNavigationForm').addEventListener('submit', event => {
+      const form = event.currentTarget;
+      const value = document.getElementById('certificateResultKey').value.trim();
+      if (!value) return;
+      const keyField = document.createElement('input');
+      keyField.type = 'hidden';
+      keyField.name = document.getElementById('certificateKeyParameter').value;
+      keyField.value = value;
+      form.appendChild(keyField);
+      if (document.getElementById('certificateKeyEncoding').value === 'base64url') {
+        const encoding = document.createElement('input');
+        encoding.type = 'hidden'; encoding.name = 'KeyEncoding'; encoding.value = 'base64url';
+        form.appendChild(encoding);
+      }
+    });
+  </script>
 </body>
 </html>
