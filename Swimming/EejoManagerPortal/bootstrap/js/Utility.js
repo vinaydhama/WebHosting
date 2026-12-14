@@ -204,6 +204,21 @@ function getTextBeforeLastUnderscore(input) {
 
 
 function formatSwimmingEvent(HeatID, EventList) {
+  if (typeof EejoRelayHeatTools !== 'undefined') {
+    const parsed = EejoRelayHeatTools.parseEventId(HeatID);
+    if (parsed.group.includes('_') && parsed.group.split('_').every(group => /^G\d+$/i.test(group))) {
+      const eventId = parsed.heat ? String(HeatID).slice(0, -(parsed.heat.length + 1)) : String(HeatID);
+      const events = Array.isArray(EventList) ? EventList : Object.values(EventList || {});
+      const eventNumber = events.findIndex(item => (typeof item === 'string' ? item : item?.eventID ?? item?.EventID ?? item?.ID) === eventId) + 1;
+      const strokes = { FS:'Free Style', BK:'Back stroke', BRS:'Breaststroke', FLY:'Butterfly', IM:'Individual Medley', IMRelay:'Individual Medley Relay', MedleyRelay:'Medley Relay', FSRelay:'Free Style Relay', KBRelay:'Kick Board Relay', KB:'Kick Board' };
+      const gender = { B:'Boys', G:'Girls', M:'Mixed' }[parsed.gender.toUpperCase()] || parsed.gender;
+      const group = EejoRelayHeatTools.displayGroup(parsed.group);
+      return {
+        fullname: [parsed.distance, strokes[parsed.stroke] || parsed.stroke, group, gender, parsed.heat ? `Heat-${parsed.heat}` : ''].filter(Boolean).join(' '),
+        EventDetailsDict: { EventID:eventNumber, Distence:parsed.distance, Stroke:parsed.stroke, Group:group, Gender:parsed.gender, HeatID:parsed.heat, GroupIds:parsed.group.split('_') }
+      };
+    }
+  }
   const strokeMap = {
     FS: "Free Style",
     BK: "Back stroke",

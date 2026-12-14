@@ -4,6 +4,7 @@ function CaptureMeetTable(MeetUpdatedData, strict = false) {
     const meetAddrEl    = getEl("tblMeet_MeetAddress", { required: true, desc: "Meet Address" });
     const meetDateEl    = getEl("tblMeetDate",         { required: true, desc: "Meet Date" });
     const boardsEl      = getEl("tblMeet_txtBoards",   { required: true, desc: "Boards count" });
+    const eventCountEl  = getEl("txt_NoOF_Events");
 
     // If any required element is missing, bail out with a warning but return the input unchanged.
     if (!meetNameEl || !meetAddrEl || !meetDateEl || !boardsEl) {
@@ -20,10 +21,15 @@ function CaptureMeetTable(MeetUpdatedData, strict = false) {
     const boardsValue = toInt(boardsEl.value, 1);
     const boards = boardsValue > 0 ? boardsValue : 1;
 
+    const countText = String(eventCountEl?.value ?? '').trim();
+    const eventCount = /^\d+$/.test(countText) ? Number(countText) : NaN;
+    if (eventCountEl && (!Number.isInteger(eventCount) || eventCount < 1 || eventCount > 100)) throw new Error('Enter a number of events between 1 and 100.');
+
     MeetUpdatedData.MeetName   = meetName;
     MeetUpdatedData.MeetAddress= meetAddr;
     MeetUpdatedData.MeetDate   = meetDate;
     MeetUpdatedData.Boards     = boards;
+    if (eventCountEl) MeetUpdatedData.NoOFEvents = eventCount;
 
     log.info("CaptureMeetTable: captured.", { meetName, meetAddr, meetDate, boards });
     return MeetUpdatedData;
@@ -296,7 +302,10 @@ function captureSingleHeat(index, target, originalEvents) {
   const derivedEventID = lastUnderscore > 0 ? heatID.slice(0, lastUnderscore) : heatID;
 
   // Prefer the actual parent in the source over guessing from the heat ID.
-  let sourceEventKey = derivedEventID;
+  const heatRow = getEl('tblHeatDetailsRow' + index);
+  const recordedParent = heatRow?.dataset?.sourceEventKey;
+  const parentMatches = Object.entries(sourceEvents).filter(([key, event]) => key === derivedEventID || event?.eventID === derivedEventID);
+  let sourceEventKey = recordedParent && sourceEvents[recordedParent] ? recordedParent : parentMatches.length === 1 ? parentMatches[0][0] : derivedEventID;
   let sourceHeat;
   for (const [key, event] of Object.entries(sourceEvents)) {
     const entry = Object.entries(event?.HeatList || {}).find(([heatKey, heat]) =>
@@ -313,7 +322,6 @@ function captureSingleHeat(index, target, originalEvents) {
   }
   const event = target.EventDetails[sourceEventKey];
   if (!event.HeatList || typeof event.HeatList !== 'object') event.HeatList = {};
-  const heatRow = getEl('tblHeatDetailsRow' + index);
   const titleRow = Array.from(getEl('tblHeatDetails')?.rows || []).find(row => row.dataset?.searchFor === heatRow?.id);
   const eventStatus = Array.from(titleRow?.querySelectorAll('select') || []).find(select => select.id === heatID + 'SelectEventStatus');
   const selectDisplay = (element, value) => {
@@ -386,6 +394,7 @@ function captureSingleHeat(index, target, originalEvents) {
         SwimerID: oldEntry && swimmerID === String(oldBoard.SwimerID ?? '').trim() ? oldBoard.SwimerID : swimmerID,
         SwimerName: swimmerName
       };
+      if (board.DummyRelayPlaceholder && swimmerName !== String(oldBoard.SwimerName ?? '').trim()) delete board.DummyRelayPlaceholder;
       const backupValue = oldBoard.SwimTimings_Backup ?? oldBoard.SwimTimings_Bak;
       const fields = [
         ['SwimTimings', input(6), oldBoard.SwimTimings, true],

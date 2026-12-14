@@ -63,6 +63,7 @@ function syncScopedUploadVisibility() {
   document.querySelectorAll('.scoped-upload-online').forEach(button => {
     button.hidden = !selected;
   });
+  document.querySelectorAll('.heat-upload-online').forEach(button => { button.hidden = !selected; });
 }
 
 function makeScopedUploadButton(scope, index, label) {
@@ -87,21 +88,56 @@ let NumberofEventsperSw = 3;
 // let Meetdteails;
 let lastEvent = -1;
 
+function parseSwimmerEventCount(value) {
+  const text = String(value ?? '').trim();
+  const count = /^\d+$/.test(text) ? Number(text) : NaN;
+  return Number.isInteger(count) && count >= 1 && count <= 100 ? count : null;
+}
+
+function syncSwimmerEventSlots() {
+  const input = document.getElementById('txt_NoOF_Events');
+  const count = parseSwimmerEventCount(input?.value);
+  if (count === null) {
+    if (input) input.value = String(NumberofEventsperSw);
+    showToast('Enter a number of events between 1 and 100.', { type:'error' });
+    return false;
+  }
+  const tables = Array.from(document.querySelectorAll('#tblSwDetails table[id^="tblSwSelectedEvents"]'));
+  const changes = tables.map(table => {
+    const rows = Array.from(table.querySelectorAll('tbody tr')).filter(row => row.querySelector('select[id^="SwimmersEventSelector"]'));
+    const removable = rows.filter(row => {
+      const selector = row.querySelector('select[id^="SwimmersEventSelector"]');
+      const suffix = selector.id.slice('SwimmersEventSelector'.length);
+      const time = String(document.getElementById('SwimmersEventBestTime' + suffix)?.value ?? '').trim();
+      const available = !!document.getElementById('SwimmersAvailablecell' + suffix)?.checked;
+      const baseline = row._swimmerEventDisplay;
+      return !row._swimmerStoredEvent && !selector.value && !time && (!baseline || available === baseline.available);
+    }).reverse();
+    const excess = Math.max(0, rows.length - count);
+    const remove = removable.slice(0, excess);
+    const needed = excess - remove.length;
+    if (needed) remove.push(...rows.filter(row => !remove.includes(row)).slice(-needed).reverse());
+    return { table, rows, remove, dataRows: needed };
+  });
+  const dataRows = changes.reduce((sum, item) => sum + item.dataRows, 0);
+  if (dataRows && !confirm(`Setting ${count} events per swimmer will remove ${dataRows} existing or edited event row(s), including their event details and best times. Continue?`)) {
+    input.value = String(NumberofEventsperSw);
+    return false;
+  }
+  NumberofEventsperSw = count;
+  input.value = String(count);
+  changes.forEach(({ table, rows, remove }) => {
+    remove.forEach(row => row.remove());
+    for (let i = rows.length - remove.length; i < count; i++) AddSwEventRow(table.id);
+  });
+  if (tables.length) document.getElementById('tblSwDetails')?.dispatchEvent(new Event('input', { bubbles:true }));
+  return true;
+}
+
 // ---------- Original functionality with defensive updates ----------
 
 function ReloadData(datatoRefresh) {
   try {
-    const NumberofEventsper = getEl("txt_NoOF_Events");
-    if (NumberofEventsper) {
-      const val = toInt(NumberofEventsper.value, NumberofEventsperSw);
-      if (val > 0) {
-        NumberofEventsperSw = val;
-        log.debug("NumberofEventsperSw set to", NumberofEventsperSw);
-      } else {
-        log.warn("Invalid NumberofEventsperSw input; keeping previous.", { input: NumberofEventsper.value });
-      }
-    }
-
     switch (datatoRefresh) {
       case "SwDetails":
         try {
@@ -137,6 +173,11 @@ function ReloadData(datatoRefresh) {
               opt.value = Group; opt.text = Group;
               sel.add(opt);
             });
+            if (selectedGroup && !Array.from(sel.options).some(option => option.value === selectedGroup)) {
+              const opt = document.createElement('option'); opt.value = selectedGroup;
+              opt.textContent = typeof EejoRelayHeatTools !== 'undefined' ? EejoRelayHeatTools.displayGroup(selectedGroup) : selectedGroup;
+              sel.add(opt);
+            }
             sel.value = selectedGroup;
           }
           log.info("ReloadData: Groups refreshed.", { groups: Availablegroups.length });
@@ -155,6 +196,15 @@ function ReloadData(datatoRefresh) {
 
       case "Heats":
         try {
+          const currentRows = Array.from(document.querySelectorAll('#tblHeatDetails tr.heat-data-row'));
+          const occupiedEvents = new Set(currentRows.map(row => {
+            const index = row.id.replace('tblHeatDetailsRow', '');
+            return String(getEl('HeatNamecell' + index)?.value || '').trim().replace(/_\d+$/, '');
+          }).filter(Boolean));
+          // A loaded heat removed from the table must not be silently recreated.
+          Object.entries(MeetUpdatedData?.EventDetails || {}).forEach(([key, event]) => {
+            if (Object.keys(event?.HeatList || {}).length) occupiedEvents.add(String(event.eventID || key));
+          });
           // GenerateHeatList
           let Heatcounter = 0;
           const HeatList = [];
@@ -195,8 +245,10 @@ function ReloadData(datatoRefresh) {
             }
           }
 
+          const boardStart = toInt(getEl('BoardStartingNumber')?.value, 0);
           for (let EventCounter = 0; EventCounter < AvailableEvents.length; EventCounter++) {
             const eventname = AvailableEvents[EventCounter];
+            if (occupiedEvents.has(eventname)) continue;
             const SwimmersList = [];
 
             SwimmerDetailsArray.forEach(SwimerDetail => {
@@ -219,8 +271,6 @@ function ReloadData(datatoRefresh) {
             const boardsInputEl = getEl("tblMeet_txtBoards");
             const boardCount = toInt(boardsInputEl?.value, 1);
             const BoardCount = boardCount > 0 ? boardCount : 1;
-            const BoardStartingNumber = getEl("BoardStartingNumber");
-
             const NoofHeats = Math.ceil(SwimmersList.length / BoardCount);
 
             for (let i = 0; i < NoofHeats; i++) {
@@ -233,7 +283,7 @@ function ReloadData(datatoRefresh) {
             for (let i = 0; i < SwimmersList.length; i++) {
               if (j === NoofHeats) j = 0;
               // const boardinfo = HeatList[Heatcounter + j].Boardinfo;
-              let  LineID=   HeatList[Heatcounter + j].Boardinfo.length + Number(BoardStartingNumber.value)              
+              let  LineID=   HeatList[Heatcounter + j].Boardinfo.length + boardStart;
                HeatList[Heatcounter + j].Boardinfo.push({
                 'BoardID': LineID,
                 'BoardStatus': 0,
@@ -266,14 +316,24 @@ function ReloadData(datatoRefresh) {
 
             const sortedArray = [...firstPartIndices, ...secondPartIndices].map(i => arr[i]).filter(Boolean);
             for (let i = 0; i < sortedArray.length; i++) {
-              sortedArray[i].BoardID =Number(BoardStartingNumber.value)+  i;
+              sortedArray[i].BoardID = boardStart + i;
             }
             heatlst.Boardinfo = sortedArray;
             log.debug("Heat lane arrangement computed.", heatlst);
           });
 
-          GenerateHeatDetailsTable(HeatList);
-          log.info("ReloadData: Heats recalculated.");
+          if (HeatList.length) {
+            ComputeEventList();
+            let nextIndex = currentRows.reduce((max, row) => Math.max(max, Number(row.id.replace('tblHeatDetailsRow', '')) || 0), -1) + 1;
+            HeatList.forEach(heat => AddHeatRow(nextIndex++, heat));
+            const table = getEl('tblHeatDetails');
+            if (table) {
+              try { SetTableNavigation(table); } catch (navErr) { log.warn('Heat table navigation failed.', navErr); }
+              table.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+          }
+          showToast(HeatList.length ? `Added ${HeatList.length} heat(s). Existing heats and edits were preserved.` : 'No new swimmer heats to add. Existing heats and edits were preserved.', { type: 'info' });
+          log.info("ReloadData: new heats added without replacing existing heats.");
         } catch (err) {
           log.error("ReloadData Heats branch failed.", err);
         }
@@ -1829,7 +1889,7 @@ heatActions.className = 'heat-row-actions';
   if (button.title === 'Upload this heat online') {
     button.classList.add('heat-upload-online');
     button.setAttribute('aria-label', 'Upload this heat online');
-    button.hidden = !window.selectedCloudMeetKey || Heat?.SourceEventKey == null || Heat?.SourceHeatKey == null;
+    button.hidden = !window.selectedCloudMeetKey;
   }
   heatActions.appendChild(button);
 });
@@ -2413,10 +2473,11 @@ function AddEventRow(index, Event) {
     if (!tblEvents) return;
 
     const eventID = (Event || "").split("_");
-    const StrokeTyp = eventID[1] || "";
-    const Distence = eventID[0] || "";
-    const Group = eventID[2] || "";
-    const Gender = eventID[3] || "";
+    const parsedEvent = typeof EejoRelayHeatTools !== 'undefined' ? EejoRelayHeatTools.parseEventId(Event) : null;
+    const StrokeTyp = parsedEvent?.stroke ?? eventID[1] ?? "";
+    const Distence = parsedEvent?.distance ?? eventID[0] ?? "";
+    const Group = parsedEvent?.group ?? eventID[2] ?? "";
+    const Gender = parsedEvent?.gender ?? eventID[3] ?? "";
     const selectExistingValue = (select, value) => {
       if (value && !Array.from(select.options).some(option => option.value === value)) {
         const option = document.createElement('option');
@@ -2466,6 +2527,8 @@ function AddEventRow(index, Event) {
         EventGroupcellSelector.add(newGroup);
       });
       selectExistingValue(EventGroupcellSelector, Group);
+      const selectedOption = Array.from(EventGroupcellSelector.options).find(option => option.value === Group);
+      if (selectedOption && typeof EejoRelayHeatTools !== 'undefined') selectedOption.textContent = EejoRelayHeatTools.displayGroup(Group);
     }
 
     let EventGendercell = tblEventsRow.insertCell();
@@ -2586,7 +2649,11 @@ function GenerateMeetTable(MeetName, MeetAddress, MeetDate, Boards) {
 
     row = tblMeet.insertRow();
     cell = row.insertCell(); cell.innerHTML = " <b>No OF Events:</b> ";
-    cell = row.insertCell(); cell.innerHTML = "<input class='form-control' id ='txt_NoOF_Events'>";
+    cell = row.insertCell(); cell.innerHTML = "<input class='form-control' type='number' min='1' max='100' step='1' id='txt_NoOF_Events'>";
+    NumberofEventsperSw = parseSwimmerEventCount(MeetUpdatedData?.NoOFEvents) ?? 3;
+    const countEl = getEl('txt_NoOF_Events');
+    countEl.value = String(NumberofEventsperSw);
+    countEl.addEventListener('change', syncSwimmerEventSlots);
 
     row = tblMeet.insertRow();
     cell = row.insertCell(); cell.innerHTML = " <b>Board Starts from 0:</b> ";
@@ -2679,6 +2746,9 @@ function GenerateSwimmersTable(SwimmerDetails) {
       if (swimmer?.Name && !AvailableSwimmerNames.includes(swimmer.Name)) AvailableSwimmerNames.push(swimmer.Name);
       if (swimmer?.Club && !AvailableSwimmerClubs.includes(swimmer.Club)) AvailableSwimmerClubs.push(swimmer.Club);
     });
+    if (Object.values(SwimmerDetails || {}).some(swimmer => Object.keys(swimmer?.Events || {}).length > NumberofEventsperSw)) {
+      showToast('Some swimmers have more saved events than the configured count. They were kept; change the count to adjust them.', { type:'info', duration:8000 });
+    }
     log.info('GenerateSwimmersTable completed.', { count: Object.keys(SwimmerDetails || {}).length });
   } catch (err) {
     log.error("GenerateSwimmersTable failed.", err);
