@@ -328,7 +328,7 @@ function captureSingleHeat(index, target, originalEvents) {
     const parsed = parseInt(value, 10);
     return Number.isInteger(parsed) && parsed >= 0 && parsed < element.options.length ? String(parsed) : '0';
   };
-  if (eventStatus && eventStatus.value !== selectDisplay(eventStatus, sourceEvent.eventStatus)) {
+  if (eventStatus && !eventStatus.disabled && eventStatus.value !== selectDisplay(eventStatus, sourceEvent.eventStatus)) {
     event.eventStatus = safeInt(eventStatus.value, 0);
   }
   sourceHeat = sourceHeat || event.HeatList[heatID] || {};

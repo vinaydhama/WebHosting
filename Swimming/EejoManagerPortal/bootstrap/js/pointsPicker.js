@@ -87,8 +87,12 @@ export function openPointsPicker(options = {}) {
   btnFill.addEventListener('click', fillBySelected);
   btnClear.addEventListener('click', clearAll);
 
-  // Autofill once on open
-  fillBySelected();
+  // Restore the meet's current values instead of overwriting them with a preset.
+  if (Array.isArray(options.initialValues) && options.initialValues.length === inputs.length) {
+    inputs.forEach((input, index) => { input.value = String(options.initialValues[index]); });
+  } else {
+    fillBySelected();
+  }
 
   // Return a Promise that resolves with the 10-element array (or null if cancelled)
   return new Promise((resolve) => {

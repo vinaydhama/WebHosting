@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Registration</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #f4f6f8;
+      color: #1f2937;
+    }
+
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 28px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      font-weight: 600;
+    }
+
+    .subtitle {
+      margin: 0 0 24px;
+      font-size: 14px;
+      color: #6b7280;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="tel"],
+    input[type="file"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 14px;
+      background-color: #ffffff;
+    }
+
+    input[type="file"] {
+      padding: 8px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 8px;
+      border: none;
+      border-radius: 6px;
+      background-color: #1a73e8;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      background-color: #93c5fd;
+      cursor: not-allowed;
+    }
+
+    .status {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      display: none;
+      word-break: break-word;
+    }
+
+    .status.success {
+      display: block;
+      background-color: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    .status.error {
+      display: block;
+      background-color: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>User Registration</h1>
+    <p class="subtitle">Complete your details and upload the required verification documents.</p>
+
+    <form id="registrationForm">
+      <div class="field">
+        <label for="fullName">Full Name</label>
+        <input type="text" id="fullName" name="fullName" required>
+      </div>
+
+      <div class="field">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email" required>
+      </div>
+
+      <div class="field">
+        <label for="phone">Phone Number</label>
+        <input type="tel" id="phone" name="phone" required>
+      </div>
+
+      <div class="field">
+        <label for="profilePhoto">Profile Photo</label>
+        <input type="file" id="profilePhoto" name="profilePhoto" accept="image/*" required>
+      </div>
+
+      <div class="field">
+        <label for="idProof">ID Proof</label>
+        <input type="file" id="idProof" name="idProof" accept="image/*,.pdf" required>
+      </div>
+
+      <div class="field">
+        <label for="paymentScreenshot">Payment Screenshot</label>
+        <input type="file" id="paymentScreenshot" name="paymentScreenshot" accept="image/*" required>
+      </div>
+
+      <button type="submit" id="submitBtn">Submit Registration</button>
+    </form>
+
+    <div id="statusMessage" class="status"></div>
+  </div>
+
+  <script>
+    // [ACTION_REQUIRED]: Update with your deployed Apps Script Web App URL
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxqu6Vr6yQn1M2aeXauvqWaWtHuF9Yhtk5ksNqqJwwGrPDLMLd5U21UuzfSTpu6bPJL/exec';
+
+    const form = document.getElementById('registrationForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const statusMessage = document.getElementById('statusMessage');
+
+    function setStatus(type, message) {
+      statusMessage.className = 'status ' + type;
+      statusMessage.textContent = message;
+    }
+
+    function clearStatus() {
+      statusMessage.className = 'status';
+      statusMessage.textContent = '';
+    }
+
+    function readFileAsPayload(fileInput) {
+      return new Promise(function (resolve, reject) {
+        const file = fileInput.files[0];
+        if (!file) {
+          reject(new Error('Missing file for ' + fileInput.name));
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function () {
+          resolve({
+            base64Data: reader.result,
+            mimeType: file.type || 'application/octet-stream',
+            fileName: file.name
+          });
+        };
+        reader.onerror = function () {
+          reject(new Error('Failed to read file: ' + file.name));
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      clearStatus();
+
+      if (!WEB_APP_URL || WEB_APP_URL === 'INSERT_WEB_APP_URL_HERE') {
+        setStatus('error', 'Web App URL is not configured.');
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Uploading and saving...';
+
+      const userInfo = {
+        fullName: document.getElementById('fullName').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        phone: document.getElementById('phone').value.trim()
+      };
+
+      Promise.all([
+        readFileAsPayload(document.getElementById('profilePhoto')),
+        readFileAsPayload(document.getElementById('idProof')),
+        readFileAsPayload(document.getElementById('paymentScreenshot'))
+      ])
+        .then(function (results) {
+          const payload = {
+            userInfo: userInfo,
+            files: {
+              profilePhoto: results[0],
+              idProof: results[1],
+              paymentScreenshot: results[2]
+            }
+          };
+
+          // Use text/plain to avoid a CORS preflight OPTIONS request, which Apps Script does not support.
+          return fetch(WEB_APP_URL, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'text/plain;charset=utf-8'
+            },
+            body: JSON.stringify(payload),
+            redirect: 'follow'
+          });
+        })
+        .then(function (response) {
+          if (!response.ok) {
+            throw new Error('Server returned status ' + response.status);
+          }
+          return response.json();
+        })
+        .then(function (data) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Submit Registration';
+
+          if (!data || !data.success) {
+            setStatus('error', (data && data.error) || 'Registration failed.');
+            return;
+          }
+
+          form.reset();
+          setStatus('success', 'Registration submitted. Reference ID: ' + data.registrationId);
+        })
+        .catch(function (error) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Submit Registration';
+          setStatus('error', error.message || 'Could not submit registration.');
+        });
+    });
+  </script>
+</body>
+</html>

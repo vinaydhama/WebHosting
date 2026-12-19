@@ -79,6 +79,17 @@
           <button type="submit">Open Certificate Center →</button>
         </form>
       </article>
+      <article class="tile">
+        <div class="icon" aria-hidden="true">♙</div><h2>View Swimmer Details</h2>
+        <p>Browse the full swimmer roster, review photos and documents, or copy all phone numbers and email IDs.</p>
+        <form action="EejoPages/SwimmerDetails.html" method="get">
+          <label for="swimmerDetailsMeet">Firebase meet key</label>
+          <input id="swimmerDetailsMeet" name="MeetName" type="text" placeholder="e.g. Hassan_Swimmers_Club_Event_2026" required pattern="[A-Za-z0-9_-]+" title="Enter the Firebase meet key">
+          <label for="swimmerDetailsHeat">Heat name / ID (optional)</label>
+          <input id="swimmerDetailsHeat" name="HeatName" type="text" placeholder="Optional: preselect a swimmer from a heat">
+          <button type="submit">View Swimmer Details →</button>
+        </form>
+      </article>
     </section>
     <footer>Eejo Manager v2.0 · © 2025–26 · Local network access</footer>
   </main>

@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08111f">
+  <title>Eejo · View Swimmer Details</title>
+  <style>
+    :root { color-scheme:dark; --bg:#08111f; --panel:#111d2e; --line:#26374d; --text:#edf4ff; --muted:#9aabc0; --accent:#55d4bf; --warn:#f5c66d; }
+    * { box-sizing:border-box; }
+    body { min-height:100vh; margin:0; color:var(--text); background:radial-gradient(ellipse at 12% 0%,#153342 0,transparent 38%),var(--bg); font:15px/1.5 Inter,"Segoe UI",Arial,sans-serif; }
+    .shell { width:min(1120px,calc(100% - 28px)); margin:0 auto; padding:18px 0 42px; }
+    header { display:flex; align-items:center; gap:14px; margin-bottom:22px; }
+    .home { display:grid; width:46px; height:46px; flex:none; place-items:center; border:1px solid #55d4bf66; border-radius:13px; color:var(--accent); background:#55d4bf14; text-decoration:none; font-size:22px; }
+    .eyebrow { margin:0; color:var(--accent); font-size:11px; font-weight:850; letter-spacing:.16em; text-transform:uppercase; }
+    h1 { margin:2px 0; font-size:clamp(26px,5vw,38px); letter-spacing:-.04em; }
+    .finder,.options,.notice,.swimmer-card { border:1px solid var(--line); border-radius:15px; background:linear-gradient(150deg,#ffffff08,transparent 55%),var(--panel); box-shadow:0 16px 38px #0003; }
+    .finder { display:grid; grid-template-columns:1fr 1fr auto; align-items:end; gap:12px; padding:16px; }
+    label.field { display:grid; gap:6px; color:var(--muted); font-size:12px; font-weight:750; }
+    input[type=text] { width:100%; min-width:0; min-height:43px; padding:9px 11px; border:1px solid #40536a; border-radius:9px; color:var(--text); background:#091321; font:inherit; }
+    button,.button { min-height:42px; padding:10px 14px; border:1px solid #55d4bf66; border-radius:9px; color:#06201e; background:var(--accent); font:700 13px/1.2 inherit; text-decoration:none; cursor:pointer; }
+    button.secondary,.button.secondary { border-color:#40536a; color:var(--text); background:#142943; }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    input:focus-visible,button:focus-visible,a:focus-visible { outline:3px solid #edc96d; outline-offset:2px; }
+    #status { min-height:28px; margin:12px 2px; color:#b9c9dc; }
+    #status.error { color:#ffaaa5; }
+    .notice { margin:10px 0 16px; padding:12px 14px; color:#f5d894; font-size:12px; }
+    .options { display:flex; flex-wrap:wrap; gap:10px 18px; margin:14px 0; padding:13px 15px; }
+    .options label { display:flex; align-items:center; gap:8px; color:#d5e0ed; font-size:13px; font-weight:700; cursor:pointer; }
+    .options input { width:17px; height:17px; accent-color:var(--accent); }
+    .whatsapp-help { margin:-5px 2px 14px; color:var(--muted); font-size:12px; }
+    .heat-heading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:8px; margin:24px 2px 12px; }
+    .heat-heading h2 { margin:0; font-size:20px; }
+    .heat-meta { color:var(--muted); font-size:13px; }
+    .swimmer-select-panel { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:12px; margin:12px 0; padding:14px; border:1px solid var(--line); border-radius:13px; background:#111d2e; }
+    .swimmer-select-panel select { width:100%; min-height:44px; padding:9px 11px; border:1px solid #40536a; border-radius:9px; color:var(--text); background:#091321; font:inherit; }
+    .swimmer-select-panel .count { color:var(--muted); font-size:12px; }
+    .swimmer-card { min-width:0; overflow:hidden; }
+    .swimmer-head { display:flex; align-items:center; gap:12px; padding:15px 16px; border-bottom:1px solid #ffffff12; }
+    .lane { display:grid; width:38px; height:38px; flex:none; place-items:center; border-radius:12px; color:#061a19; background:var(--accent); font-weight:900; }
+    .swimmer-head h3 { margin:0; overflow-wrap:anywhere; font-size:17px; }
+    .swimmer-sub { color:var(--muted); font-size:12px; }
+    .card-content { display:grid; gap:12px; padding:15px 16px 17px; }
+    .details-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:9px; margin:0; }
+    .detail { min-width:0; padding:10px 12px; border:1px solid #ffffff12; border-radius:10px; background:#09132188; }
+    .detail dt { margin-bottom:3px; color:var(--muted); font-size:11px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; }
+    .detail dd { margin:0; overflow-wrap:anywhere; }
+    .detail-label { margin:0 0 8px; color:var(--muted); font-size:11px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; }
+    .event-list { display:flex; flex-wrap:wrap; gap:7px; }
+    .event-chip { padding:5px 8px; border:1px solid #55d4bf44; border-radius:20px; color:#b8eee6; background:#55d4bf12; font-size:12px; }
+    .profile { display:flex; align-items:center; gap:12px; }
+    .profile img { width:82px; height:82px; border:1px solid #40536a; border-radius:14px; background:#091321; object-fit:cover; }
+    .empty { color:#8193a9; font-size:13px; }
+    .doc { min-width:0; padding:11px; border:1px solid #ffffff15; border-radius:11px; background:#09132188; }
+    .doc h4 { margin:0 0 8px; font-size:13px; }
+    .doc iframe { display:block; width:100%; height:245px; border:1px solid #34465c; border-radius:8px; background:#fff; }
+    .doc-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+    .doc-actions .button { display:inline-flex; min-height:34px; align-items:center; padding:7px 10px; font-size:12px; }
+    .hidden { display:none!important; }
+    @media(max-width:680px) { .finder { grid-template-columns:1fr; } .finder button { width:100%; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header><a class="home" href="../index.html" aria-label="Eejo Manager home" title="Home">⌂</a><div><p class="eyebrow">Eejo · Meet operations</p><h1>View Swimmer Details</h1></div></header>
+    <form id="meetForm" class="finder">
+      <label class="field" for="meetKey">Firebase meet key<input id="meetKey" name="MeetName" type="text" autocomplete="off" required placeholder="e.g. Hassan_Swimmers_Club_Event_2026"></label>
+      <label class="field" for="heatName">Heat name / ID (optional)<input id="heatName" name="HeatName" type="text" autocomplete="off" placeholder="Optional: preselect a swimmer from this heat"></label>
+      <button id="loadButton" type="submit">Load all swimmers</button>
+    </form>
+    <div id="status" role="status" aria-live="polite">Enter a meet key to load the full swimmer roster. HeatName in the URL is optional and can preselect a swimmer from that heat.</div>
+    <aside class="notice">Contact information and document previews are sensitive. Access to this page is restricted by Eejo Manager login, but Firebase read rules and Google Drive sharing permissions also control access to the underlying records.</aside>
+    <section id="results" class="hidden" aria-live="polite">
+      <div class="heat-heading"><h2 id="rosterTitle">Swimmer details</h2><span id="heatMeta" class="heat-meta"></span></div>
+      <div class="options" aria-label="Display options">
+        <label><input id="showProfile" type="checkbox" checked> Display profile photos</label>
+        <label><input id="showId" type="checkbox"> Display ID documents</label>
+        <label><input id="showPayment" type="checkbox"> Display payment images</label>
+        <button id="copyPhones" class="secondary" type="button">Copy all roster phone numbers</button>
+        <button id="copyEmails" class="secondary" type="button">Copy all roster email IDs</button>
+        <button id="prepareWhatsapp" type="button">Prepare WhatsApp group</button>
+      </div>
+      <p class="whatsapp-help">WhatsApp requires you to create the group and add participants yourself. This helper downloads a contact file, copies the numbers, and opens WhatsApp Web.</p>
+      <div class="swimmer-select-panel">
+        <label class="field" for="swimmerSelect">Select swimmer<select id="swimmerSelect"></select></label>
+        <span id="swimmerCount" class="count"></span>
+      </div>
+      <article id="selectedSwimmer" class="swimmer-card" aria-live="polite"></article>
+    </section>
+  </main>
+  <script src="../bootstrap/js/SwimmerDetailsTools.js"></script>
+  <script>
+    (() => {
+      'use strict';
+      const tools = window.EejoSwimmerDetailsTools;
+      const firebaseBase = 'https://riviera-certificates-test-default-rtdb.firebaseio.com/Eejo/Events';
+      const params = new URLSearchParams(location.search);
+      const form = document.getElementById('meetForm');
+      const meetInput = document.getElementById('meetKey');
+      const heatInput = document.getElementById('heatName');
+      const status = document.getElementById('status');
+      const results = document.getElementById('results');
+      const selectedSwimmer = document.getElementById('selectedSwimmer');
+      const swimmerSelect = document.getElementById('swimmerSelect');
+      const text = value => String(value ?? '').trim();
+      let loadedSwimmers = [];
+      let heatLaneByName = new Map();
+
+      function queryValue(name) {
+        const target = name.toLowerCase();
+        for (const [key, value] of params) if (key.toLowerCase() === target) return value;
+        return '';
+      }
+
+      function setStatus(message, isError = false) {
+        status.textContent = message;
+        status.classList.toggle('error', isError);
+      }
+
+      function element(tag, className, content) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (content != null) node.textContent = content;
+        return node;
+      }
+
+      async function fetchMeetPart(meetKey, part) {
+        const url = `${firebaseBase}/${encodeURIComponent(meetKey)}/${part}.json`;
+        const response = await fetch(url, { headers:{ Accept:'application/json' }, cache:'no-store' });
+        if (!response.ok) throw new Error(`Could not load ${part} (HTTP ${response.status}). Check the meet key and Firebase read permissions.`);
+        return response.json();
+      }
+
+      function documentSection(swimmer, kind, title, enabled) {
+        const section = element('section', `doc doc-${kind}`);
+        const heading = element('h4', '', title);
+        section.appendChild(heading);
+        const url = tools.swimmerDocument(swimmer, kind);
+        if (!enabled) {
+          section.classList.add('hidden');
+          return section;
+        }
+        if (!url) {
+          section.appendChild(element('div', 'empty', 'No document URL is available for this swimmer.'));
+          return section;
+        }
+        const frame = document.createElement('iframe');
+        frame.title = `${title} for ${swimmer.name}`;
+        frame.loading = 'lazy';
+        frame.referrerPolicy = 'no-referrer';
+        frame.sandbox = 'allow-scripts allow-same-origin';
+        frame.src = tools.safeDocumentUrl(url, true) || url;
+        section.appendChild(frame);
+        const actions = element('div', 'doc-actions');
+        const open = element('a', 'button secondary', 'Open document');
+        open.href = url;
+        open.target = '_blank';
+        open.rel = 'noopener noreferrer';
+        actions.appendChild(open);
+        section.appendChild(actions);
+        return section;
+      }
+
+      function addDetail(grid, label, value) {
+        const detail = element('div', 'detail');
+        detail.appendChild(element('dt', '', label));
+        detail.appendChild(element('dd', '', text(value) || '—'));
+        grid.appendChild(detail);
+      }
+
+      function renderSelectedSwimmer() {
+        const swimmer = loadedSwimmers[Number(swimmerSelect.value)];
+        selectedSwimmer.replaceChildren();
+        if (!swimmer) return;
+        const showProfile = document.getElementById('showProfile').checked;
+        const showId = document.getElementById('showId').checked;
+        const showPayment = document.getElementById('showPayment').checked;
+        const details = swimmer.details || {};
+        const lane = heatLaneByName.get(swimmer.name.normalize('NFKC').replace(/\s+/g, ' ').trim().toLocaleLowerCase());
+        const heading = element('div', 'swimmer-head');
+        heading.appendChild(element('div', 'lane', lane ? `L${lane}` : 'SW'));
+        const titleBox = document.createElement('div');
+        titleBox.appendChild(element('h3', '', swimmer.name));
+        titleBox.appendChild(element('div', 'swimmer-sub', [text(details.Club || details.School), text(details.Group), text(details.Gender)].filter(Boolean).join(' · ') || 'Swimmer roster record'));
+        heading.appendChild(titleBox);
+        selectedSwimmer.appendChild(heading);
+
+        const content = element('div', 'card-content');
+        const grid = element('dl', 'details-grid');
+        addDetail(grid, 'Name', details.Name || swimmer.name);
+        addDetail(grid, 'Swimmer ID', details.ID || swimmer.rosterKey);
+        addDetail(grid, 'Club / School', details.Club || details.School);
+        addDetail(grid, 'Club short name', details.ClubShort);
+        addDetail(grid, 'Date of birth', details.DOB);
+        addDetail(grid, 'Gender', details.Gender);
+        addDetail(grid, 'Group', details.Group);
+        addDetail(grid, 'Phone number(s)', tools.contactValues([swimmer], 'MobileNumber').join(' · '));
+        addDetail(grid, 'Email address(es)', tools.contactValues([swimmer], 'MailID').join(' · '));
+        addDetail(grid, 'Registered', details.RegTime);
+        const standardFields = new Set(['name','id','club','school','clubshort','dob','gender','group','mobilenumber','mobile','phone','phonenumber','mailid','email','emailid','emailaddress','regtime','events','documents','photopathfb','photopathlocal']);
+        Object.entries(details).forEach(([key, value]) => {
+          const normalized = key.toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (standardFields.has(normalized) || /(photo|image|document|proof|file|event|url|path)/i.test(key) || value == null) return;
+          if (['string','number','boolean'].includes(typeof value)) addDetail(grid, key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' '), value);
+        });
+        content.appendChild(grid);
+
+        const events = (Array.isArray(details.Events) ? details.Events : Object.values(details.Events || {}))
+          .map(item => text(typeof item === 'string' ? item : item?.EventName)).filter(Boolean);
+        const eventBlock = element('section', 'detail');
+        eventBlock.appendChild(element('div', 'detail-label', 'Registered events'));
+        const eventList = element('div', 'event-list');
+        if (events.length) events.forEach(name => eventList.appendChild(element('span', 'event-chip', name)));
+        else eventList.appendChild(element('span', 'empty', 'No registered events listed.'));
+        eventBlock.appendChild(eventList);
+        content.appendChild(eventBlock);
+
+        if (showProfile) {
+          const profile = element('div', 'profile');
+          const photoUrl = tools.profileImageUrl(tools.swimmerDocument(swimmer, 'profile'));
+          if (photoUrl) {
+            const image = document.createElement('img');
+            image.src = photoUrl;
+            image.alt = `Profile photo of ${swimmer.name}`;
+            image.loading = 'lazy';
+            image.referrerPolicy = 'no-referrer';
+            profile.appendChild(image);
+            image.addEventListener('error', () => { image.remove(); profile.appendChild(element('span', 'empty', 'Profile photo could not be displayed.')); }, { once:true });
+          } else profile.appendChild(element('span', 'empty', 'No profile photo available.'));
+          content.appendChild(profile);
+        }
+        content.appendChild(documentSection(swimmer, 'id', 'ID document', showId));
+        content.appendChild(documentSection(swimmer, 'payment', 'Payment image', showPayment));
+        selectedSwimmer.appendChild(content);
+      }
+
+      function populateSwimmerSelector(preferredRosterKey = '') {
+        swimmerSelect.replaceChildren();
+        loadedSwimmers.forEach((swimmer, index) => {
+          const option = document.createElement('option');
+          option.value = String(index);
+          const lane = heatLaneByName.get(swimmer.name.normalize('NFKC').replace(/\s+/g, ' ').trim().toLocaleLowerCase());
+          option.textContent = `${swimmer.name}${lane ? ` · Heat lane ${lane}` : ''}`;
+          swimmerSelect.appendChild(option);
+          if (preferredRosterKey && swimmer.rosterKey === preferredRosterKey) swimmerSelect.value = String(index);
+        });
+        document.getElementById('swimmerCount').textContent = `${loadedSwimmers.length} swimmer(s)`;
+        renderSelectedSwimmer();
+      }
+
+      async function copyText(value) {
+        if (navigator.clipboard?.writeText && window.isSecureContext) return navigator.clipboard.writeText(value);
+        const input = document.createElement('textarea');
+        input.value = value;
+        input.setAttribute('readonly', '');
+        input.style.position = 'fixed'; input.style.opacity = '0';
+        document.body.appendChild(input); input.select();
+        const copied = document.execCommand('copy'); input.remove();
+        if (!copied) throw new Error('Clipboard access is unavailable in this browser.');
+      }
+
+      async function copyAll(field, label) {
+        const values = tools.contactValues(loadedSwimmers, field);
+        if (!values.length) { setStatus(`No ${label.toLowerCase()} are available in this meet's roster.`, true); return; }
+        try {
+          await copyText(values.join('\n'));
+          setStatus(`Copied ${values.length} ${label.toLowerCase()} to the clipboard.`);
+        } catch (error) { setStatus(error.message || `Could not copy ${label.toLowerCase()}.`, true); }
+      }
+
+      function downloadVCard(contacts) {
+        const blob = new Blob([tools.buildVCard(contacts)], { type:'text/vcard;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        const safeMeet = meetInput.value.trim().replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 60) || 'meet';
+        link.href = url;
+        link.download = `Eejo_WhatsApp_Contacts_${safeMeet}.vcf`;
+        document.body.appendChild(link); link.click(); link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      async function prepareWhatsAppGroup() {
+        const contacts = tools.phoneContacts(loadedSwimmers);
+        if (!contacts.length) { setStatus('No phone numbers are available to prepare WhatsApp contacts.', true); return; }
+        window.open('https://web.whatsapp.com/', '_blank', 'noopener,noreferrer');
+        downloadVCard(contacts);
+        try {
+          await copyText(contacts.map(contact => contact.phone).join('\n'));
+          setStatus(`Prepared ${contacts.length} unique contacts: downloaded a VCF contact file, copied the numbers, and opened WhatsApp Web. Import the VCF into your phone contacts, then create a group and add the contacts. Make sure numbers include country codes.`);
+        } catch (error) {
+          setStatus(`Downloaded a VCF with ${contacts.length} unique contacts and opened WhatsApp Web, but copying failed: ${error.message} Import the VCF into your phone contacts, then create a group. Check country codes.`);
+        }
+      }
+
+      async function loadMeet(meetValue, heatValue) {
+        const meetKey = tools.safeMeetKey(meetValue);
+        const heatName = text(heatValue);
+        const [eventDetails, roster] = await Promise.all([fetchMeetPart(meetKey, 'EventDetails'), fetchMeetPart(meetKey, 'SwimmerDetails')]);
+        loadedSwimmers = tools.allSwimmers(roster || {});
+        if (!loadedSwimmers.length) throw new Error('This meet has no swimmer records in SwimmerDetails.');
+        heatLaneByName = new Map();
+        let preferredRosterKey = '';
+        let heatMessage = '';
+        if (heatName) {
+          try {
+            const found = tools.findHeat({ EventDetails:eventDetails }, heatName);
+            const heatEntries = tools.heatSwimmers(found.heat, roster || {});
+            heatEntries.forEach(swimmer => heatLaneByName.set(swimmer.name.normalize('NFKC').replace(/\s+/g, ' ').trim().toLocaleLowerCase(), swimmer.lane));
+            preferredRosterKey = heatEntries.find(swimmer => swimmer.rosterKey)?.rosterKey || '';
+            heatMessage = `Heat ${found.heat.HeatID || found.heatKey} · ${heatEntries.length} swimmer(s)`;
+          } catch (error) { heatMessage = error.message || `Heat not found: ${heatName}`; }
+        }
+        document.getElementById('heatMeta').textContent = `${loadedSwimmers.length} swimmers in meet${heatMessage ? ` · ${heatMessage}` : ''}`;
+        results.classList.remove('hidden');
+        populateSwimmerSelector(preferredRosterKey);
+        const phoneCount = tools.contactValues(loadedSwimmers, 'MobileNumber').length;
+        const emailCount = tools.contactValues(loadedSwimmers, 'MailID').length;
+        setStatus(`Loaded all ${loadedSwimmers.length} swimmer record(s). ${phoneCount} phone number(s) and ${emailCount} email address(es) available to copy.${heatName && !heatLaneByName.size ? ` Heat context: ${heatMessage}; select any swimmer from the roster.` : ''}`);
+      }
+
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        results.classList.add('hidden');
+        document.getElementById('loadButton').disabled = true;
+        setStatus('Loading the full swimmer roster…');
+        try { await loadMeet(meetInput.value, heatInput.value); }
+        catch (error) { setStatus(error.message || 'Could not load swimmer details.', true); }
+        finally { document.getElementById('loadButton').disabled = false; }
+      });
+      ['showProfile', 'showId', 'showPayment'].forEach(id => document.getElementById(id).addEventListener('change', () => {
+        if (!results.classList.contains('hidden')) renderSelectedSwimmer();
+      }));
+      swimmerSelect.addEventListener('change', renderSelectedSwimmer);
+      document.getElementById('copyPhones').addEventListener('click', () => copyAll('MobileNumber', 'phone numbers'));
+      document.getElementById('copyEmails').addEventListener('click', () => copyAll('MailID', 'email IDs'));
+      document.getElementById('prepareWhatsapp').addEventListener('click', prepareWhatsAppGroup);
+
+      meetInput.value = queryValue('MeetName') || queryValue('MeetKey');
+      heatInput.value = queryValue('HeatName') || queryValue('HeatID');
+      if (meetInput.value) form.requestSubmit();
+    })();
+  </script>
+</body>
+</html>

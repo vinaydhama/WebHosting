@@ -17,6 +17,11 @@
     button,.button { min-height:40px; padding:9px 14px; border:1px solid #40536a; border-radius:8px; color:#edf4ff; background:#142943; font:700 13px/1.2 inherit; cursor:pointer; text-decoration:none; }
     #downloadButton { border-color:#c89b3c; color:#1e2b38; background:#edc96d; }
     #printButton { border-color:#7188a2; background:#203b58; }
+    .certificate-actions { position:fixed; right:20px; bottom:20px; z-index:20; }
+    .certificate-actions summary { display:grid; width:58px; height:58px; place-items:center; border:1px solid #e8c66c; border-radius:50%; color:#122841; background:#edc96d; box-shadow:0 8px 26px #0008; font-size:25px; cursor:pointer; list-style:none; }
+    .certificate-actions summary::-webkit-details-marker { display:none; }
+    .certificate-actions summary:focus-visible { outline:3px solid white; outline-offset:3px; }
+    .certificate-action-menu { position:absolute; right:0; bottom:70px; display:grid; gap:8px; width:max-content; max-width:calc(100vw - 40px); padding:10px; border:1px solid #40536a; border-radius:12px; background:#101c2d; box-shadow:0 12px 30px #0008; }
     button:disabled { opacity:.5; cursor:not-allowed; }
     main { width:min(1120px,calc(100% - 24px)); margin:22px auto 42px; }
     .finder { display:flex; flex-wrap:wrap; align-items:end; gap:10px; margin-bottom:16px; padding:14px; border:1px solid #2b405b; border-radius:12px; background:#101c2d; }
@@ -40,16 +45,16 @@
     #swimmerName { max-width:100%; margin:8px 0; color:#102e4c; font:700 clamp(30px,5vw,52px) Georgia,"Times New Roman",serif; overflow-wrap:anywhere; }
     .award-copy { max-width:780px; margin:8px 0 16px; color:#334c62; font:18px/1.6 Georgia,"Times New Roman",serif; }
     .event-breakdown { display:flex; flex-wrap:wrap; justify-content:center; gap:9px 16px; margin:4px 0; color:#173b5b; font-size:clamp(17px,2.2vw,23px); font-weight:800; }
-    .event-breakdown span { white-space:nowrap; }
+    .event-breakdown span { overflow-wrap:anywhere; }
     .result-line { display:flex; flex-wrap:wrap; justify-content:center; gap:10px 24px; margin:18px 0 8px; color:#354e64; font-size:15px; font-weight:700; }
-    .result-line span { white-space:nowrap; }
+    .result-line span { max-width:100%; overflow-wrap:anywhere; }
     .cert-bottom { display:flex; width:100%; align-items:end; justify-content:space-between; gap:24px; margin-top:auto; padding-top:34px; }
-    .signature { min-width:190px; padding-top:8px; border-top:1px solid #63778a; color:#53687d; font:italic 14px Georgia,"Times New Roman",serif; }
+    .signature { flex:1 1 0; min-width:0; max-width:230px; padding-top:8px; border-top:1px solid #63778a; color:#53687d; font:italic 14px/1.35 Georgia,"Times New Roman",serif; overflow-wrap:anywhere; }
     .qr-wrap { display:grid; justify-items:center; gap:5px; color:#53687d; font-size:10px; font-weight:700; letter-spacing:.08em; }
     .qr-box { position:relative; display:grid; width:184px; height:184px; place-items:center; padding:6px; border:1px solid #d5d9de; background:#fff; }
     #verifyQr { display:block; width:170px; height:170px; image-rendering:pixelated; }
     .qr-center-logo { position:absolute; width:20px; height:20px; padding:2px; border:2px solid #fff; border-radius:4px; background:var(--navy); object-fit:contain; }
-    .cert-footer { margin-top:12px; color:#8291a0; font-size:10px; }
+    .cert-footer { max-width:100%; margin-top:12px; color:#8291a0; font-size:10px; overflow-wrap:anywhere; }
     .hidden { display:none!important; }
     body.direct-certificate #finder,
     body.direct-certificate #emailButton,
@@ -69,22 +74,40 @@
     @media print {
       :root { color-scheme:light; }
       body { min-height:0; color:#102e4c; background:#fff; }
-      .toolbar,.finder,#message { display:none!important; }
+      .toolbar,.finder,#message,.certificate-actions { display:none!important; }
       main { width:100%; margin:0; }
       .certificate { width:100%; height:190mm; min-height:0; padding:12mm 18mm; border-width:3mm; outline-width:1mm; box-shadow:none; print-color-adjust:exact; -webkit-print-color-adjust:exact; break-inside:avoid; }
       .certificate.has-template { border:0; }
-      .cert-footer { margin-top:4mm; }
+      .cert-logos { margin-bottom:8px; }
+      .cert-logos img { max-height:45px; }
+      .certificate h1 { font-size:32px; }
+      .presented { font-size:15px; }
+      #swimmerName { font-size:30px; }
+      .award-copy { margin:5px 0; font-size:15px; line-height:1.3; }
+      .event-breakdown { gap:4px 8px; font-size:15px; }
+      .result-line { margin:8px 0; font-size:13px; }
+      .cert-bottom { flex-direction:row; align-items:end; gap:8px; padding-top:10px; }
+      .signature { min-width:0; font-size:11px; }
+      .qr-box { width:110px; height:110px; padding:4px; }
+      #verifyQr { width:100px; height:100px; }
+      .qr-wrap { font-size:8px; }
+      .cert-footer { margin-top:4mm; font-size:8px; }
     }
   </style>
 </head>
 <body>
   <header class="toolbar">
     <div class="brand"><a class="brand-home" href="../index.html" aria-label="Eejo Manager home"><img src="../Img/eejo_logo.png" alt="Eejo logo"></a>Certificate Center</div>
-    <button id="downloadButton" type="button" disabled>Download Certificate (PNG)</button>
-    <button id="printButton" type="button" disabled>Print Certificate</button>
     <button id="emailButton" type="button" disabled>Share Download Link by Email</button>
     <a id="publicResultsLink" class="button" href="PublicResults.html">Public Results</a>
   </header>
+  <details class="certificate-actions">
+    <summary aria-label="Download or print certificate" title="Download or print certificate">⇩</summary>
+    <div class="certificate-action-menu">
+      <button id="downloadButton" type="button" disabled>Download Certificate (PNG)</button>
+      <button id="printButton" type="button" disabled>Print Certificate</button>
+    </div>
+  </details>
   <main>
     <section id="finder" class="finder" aria-label="Find a certificate">
       <label>Firebase meet key<input id="meetKey" autocomplete="off" placeholder="Firebase meet key"></label>
@@ -101,10 +124,10 @@
       <div class="presented">This certificate is proudly presented to</div>
       <div id="swimmerName">Swimmer Name</div>
       <div class="award-copy" id="awardCopy">In recognition of an outstanding performance in</div>
-      <div class="event-breakdown"><span id="strokeType"></span><span id="ageGroup"></span><span id="eventGender"></span></div>
+      <div class="event-breakdown"><span id="eventDistance"></span><span id="strokeType"></span><span id="ageGroup"></span><span id="eventGender"></span></div>
       <div class="result-line"><span id="rank"></span><span id="timing"></span></div>
       <div class="cert-bottom">
-        <div class="signature">Eejo Meet Organizer</div>
+        <div class="signature" id="organiserSign">Eejo Meet Organizer</div>
         <div class="qr-wrap"><div class="qr-box"><img id="verifyQr" alt="QR code to verify and download this certificate"><img class="qr-center-logo" src="../Img/eejo_logo.png" alt=""></div><span>SCAN TO VERIFY / DOWNLOAD</span></div>
         <div class="signature" id="dateLine">Official Result</div>
       </div>
@@ -112,6 +135,7 @@
     </article>
   </main>
   <script src="../bootstrap/js/ResultCertificateMetadata.js"></script>
+  <script src="../bootstrap/js/EventPublicationStatus.js"></script>
   <script>
     (() => {
       'use strict';
@@ -129,6 +153,45 @@
       let busy = false;
 
       const text = value => value == null ? '' : String(value).trim();
+      function meetField(data, names) {
+        const wanted = names.map(name => name.toLowerCase().replace(/[^a-z0-9]/g, ''));
+        const normalize = name => String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        function fieldText(value) {
+          if (Array.isArray(value)) return value.map(fieldText).filter(Boolean).join(' ');
+          if (value && typeof value === 'object') {
+            const entry = Object.entries(value).find(([key]) => /^(value|text|content|label)$/i.test(key));
+            return entry ? fieldText(entry[1]) : '';
+          }
+          return text(value);
+        }
+        const visited = new Set();
+        function find(value, depth) {
+          if (!value || typeof value !== 'object' || visited.has(value) || depth > 3) return '';
+          visited.add(value);
+          if (Array.isArray(value)) {
+            for (const item of value) { const result = find(item, depth + 1); if (result) return result; }
+            return '';
+          }
+          const entries = Object.entries(value);
+          const named = entries.find(([key]) => normalize(key) === 'name');
+          if (named && wanted.includes(normalize(named[1]))) {
+            const entry = entries.find(([key]) => /^(value|text|content|label)$/i.test(key));
+            if (entry) { const result = fieldText(entry[1]); if (result) return result; }
+          }
+          for (const [key, item] of entries) {
+            if (wanted.includes(normalize(key)) && item != null) {
+              const direct = fieldText(item); if (direct) return direct;
+              const nested = find(item, depth + 1); if (nested) return nested;
+            }
+          }
+          for (const [key, item] of entries) {
+            if (/^(eventdetails|swimmerdetails|eventlist|heatlist|results|eventresults)$/i.test(key)) continue;
+            const result = find(item, depth + 1); if (result) return result;
+          }
+          return '';
+        }
+        return find(data, 0);
+      }
       function setMessage(value, error = false) { message.textContent = value; message.classList.toggle('error', error); }
       function safeMeetKey(value) { return /^[A-Za-z0-9_-]+$/.test(value) ? value : ''; }
       function normalizeResults(results) {
@@ -158,18 +221,21 @@
         const strokeCode = text(row.Stroke || event.Stroke || codeParts.find(part => /^(FS|BK|BRS|FLY|IM|FSRelay|IMRelay|MedleyRelay|KBRelay|KB)$/i.test(part)) || '');
         const strokeNames = { FS:'Freestyle', BK:'Backstroke', BRS:'Breaststroke', FLY:'Butterfly', IM:'Individual Medley', FSRelay:'Freestyle Relay', IMRelay:'Individual Medley Relay', MedleyRelay:'Medley Relay', KBRelay:'Kickboard Relay', KB:'Kickboard' };
         const compactName = text(row.FullEventName || event.eventName || event.EventName || item.eventName);
+        const explicitDistance = text(row.Distance || event.Distance || event.distance || event.Distence);
+        const distanceMatch = explicitDistance.match(/^(\d+)\s*(?:m|meters?|metres?)?$/i) || eventCode.match(/^(\d+)(?:_|\b)/) || compactName.match(/\b(\d+)\s*(?:m|meters?|metres?)\b/i) || compactName.match(/^\s*(\d+)\b/);
+        const distance = distanceMatch ? `${distanceMatch[1]} m` : '';
         const cleanName = compactName
           .replace(/\b(?:Boys|Boy|Girls|Girl)\b/gi, '')
           .replace(/\bG\d+\b/gi, '')
           .replace(/\b(?:Free\s*Style|Freestyle|Back\s*stroke|Backstroke|Breaststroke|Butterfly|Individual\s*Medley|Individual\s*Medley\s*Relay|Freestyle\s*Relay|Kick\s*Board|Kickboard)\b/gi, '')
-          .replace(/\s+/g, ' ').trim();
+          .replace(/^\s*\d+\s*(?:m(?:et(?:er|re)s?)?)?\b/i, '').replace(/\s+/g, ' ').trim();
         const stroke = strokeNames[strokeCode] || (cleanName || 'Swimming Event');
         const groupYear = text(row.GroupYear || row.Group || '');
         const groupParts = codeParts.filter(part => /^G\d+$/i.test(part));
         const relayGroup = groupParts.length > 1 ? groupParts[0] + groupParts.slice(1).map(part => String(Number(part.slice(1)))).join('') : '';
         const ageGroup = groupYear ? `Age Group (${groupYear})` : relayGroup ? `Age Group (${relayGroup})` : groupCode ? `Age Group (${groupCode})` : '';
         const gender = /^(B|Boy|Boys)$/i.test(genderCode) ? 'Boys' : /^(G|Girl|Girls)$/i.test(genderCode) ? 'Girls' : genderCode;
-        return { stroke, ageGroup, gender };
+        return { distance, stroke, ageGroup, gender };
       }
       function safeTemplateUrl(value) {
         const path = text(value);
@@ -219,7 +285,7 @@
         const list = [];
         Object.entries(data.EventDetails || {}).forEach(([eventKey, event]) => {
           const resultSet = event?.EventResults;
-          if (!resultSet || resultSet.Published !== true) return;
+          if (!EejoEventPublicationStatus.isPublished(event)) return;
           normalizeResults(resultSet.Results).forEach(([rowKey, row]) => {
             if (!row || typeof row !== 'object' || !isCertificateResult(row)) return;
             const key = rowResultKey(row, rowKey, event, eventKey);
@@ -240,6 +306,7 @@
         document.getElementById('meetName').textContent = text(meet.MeetName) || meetKey;
         document.getElementById('swimmerName').textContent = text(row.SwimmerName || row.SwName || row.Name) || 'Swimmer';
         const breakdown = eventBreakdown(item, row);
+        document.getElementById('eventDistance').textContent = breakdown.distance;
         document.getElementById('strokeType').textContent = breakdown.stroke;
         document.getElementById('ageGroup').textContent = breakdown.ageGroup;
         document.getElementById('eventGender').textContent = breakdown.gender;
@@ -249,6 +316,8 @@
           ? window.EejoResultCertificateMetadata.encodeResultKey(item.key)
           : item.key;
         document.getElementById('certificateKey').textContent = `Certificate ID: ${encodedCertificateId}`;
+        document.getElementById('organiserSign').textContent = meetField(meet, ['Organiser Sign', 'Organizer Sign', 'Organiser Signature', 'Organizer Signature']) || 'Eejo Meet Organizer';
+        document.getElementById('awardCopy').textContent = meetField(meet, ['Tagline']) || 'In recognition of an outstanding performance in';
         document.getElementById('dateLine').textContent = text(meet.MeetDate) ? `Meet date · ${meet.MeetDate}` : 'Official Result';
         const metadata = window.EejoResultCertificateMetadata?.buildResultCertificateMetadata({
           meet, event: item.event, result: row, eventName: row.FullEventName || item.eventName,
@@ -396,9 +465,9 @@
           ctx.fillStyle = '#102e4c';
           fitCanvasText(ctx, document.getElementById('swimmerName').textContent, width / 2, 470, 1320, '700 64px Georgia, serif');
           ctx.fillStyle = '#334c62';
-          fitCanvasText(ctx, 'In recognition of an outstanding performance in', width / 2, 545, 1200, '24px Georgia, serif');
+          fitCanvasText(ctx, document.getElementById('awardCopy').textContent, width / 2, 545, 1200, '24px Georgia, serif');
 
-          const breakdown = ['strokeType', 'ageGroup', 'eventGender'].map(id => text(document.getElementById(id).textContent)).filter(Boolean);
+          const breakdown = ['eventDistance', 'strokeType', 'ageGroup', 'eventGender'].map(id => text(document.getElementById(id).textContent)).filter(Boolean);
           ctx.fillStyle = '#173b5b';
           fitCanvasText(ctx, breakdown.join('     '), width / 2, 625, 1350, '800 32px Arial, sans-serif');
           ctx.fillStyle = '#354e64';
@@ -420,6 +489,8 @@
           drawCanvasImage(ctx, eejoLogo, width / 2 - 8, qrY + qrSize / 2 - 8, 16, 16);
           ctx.fillStyle = '#53687d';
           fitCanvasText(ctx, 'SCAN TO VERIFY / DOWNLOAD', width / 2, qrY + qrSize + 32, 500, '800 14px Arial, sans-serif');
+          fitCanvasText(ctx, document.getElementById('organiserSign').textContent, 340, qrY + qrSize, 440, 'italic 20px Georgia, serif');
+          fitCanvasText(ctx, document.getElementById('dateLine').textContent, width - 340, qrY + qrSize, 440, 'italic 20px Georgia, serif');
           ctx.textAlign = 'left';
           fitCanvasText(ctx, document.getElementById('certificateKey').textContent, 100, height - 70, width - 200, '12px Arial, sans-serif');
 

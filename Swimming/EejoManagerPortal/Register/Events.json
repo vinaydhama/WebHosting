@@ -5,8 +5,9 @@
         "InvitePath": "Register/invite-HSC-26.pdf",
         "LocationLink": "https://www.google.com/maps/place/Hasanamba+Indoor+Stadium/data=!4m2!3m1!1s0x3ba548316f8dd7fb:0x9e8f144269f8af67?sa=X&ved=1t:242&ictx=111",
         "EventAddress": " Swimmers Club Hassan ",
-        "registrationLink": "https://script.google.com/macros/s/AKfycbwIs0vKoAhLFoowZU3Oc347nOCfrESMjmSxw_z6OGLKMqbrQSLuX1GPGSSHn1TDek0E/exec",
+        "registrationLink": "https://script.google.com/macros/s/AKfycbxqu6Vr6yQn1M2aeXauvqWaWtHuF9Yhtk5ksNqqJwwGrPDLMLd5U21UuzfSTpu6bPJL/exec",
         "registrationEndDate": "2026-12-18",
+        "FireBaseName":"Hassan_Swimmers_Club_Event_2026",
         "eventsPerSwimmer": 4,
         "EventList": [
             "100_IM_G01_B",
