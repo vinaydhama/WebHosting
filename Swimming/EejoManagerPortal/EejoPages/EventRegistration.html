@@ -435,6 +435,7 @@
       dateTime: document.getElementById('paymentDateTime')
     };
     let paymentOcrGeneration = 0;
+    let paymentOcrPromise = Promise.resolve();
 
     function updatePaymentMode() {
       const cash = cashPayment.checked;
@@ -465,7 +466,11 @@
     cashPayment.addEventListener('change', updatePaymentMode);
     updatePaymentMode();
 
-    paymentScreenshot.addEventListener('change', async () => {
+    paymentScreenshot.addEventListener('change', () => {
+      paymentOcrPromise = extractPaymentScreenshot();
+    });
+
+    async function extractPaymentScreenshot() {
       const generation = ++paymentOcrGeneration;
       const file = paymentScreenshot.files[0];
       if (cashPayment.checked) {
@@ -496,7 +501,7 @@
       } finally {
         window.clearTimeout(timeoutId);
       }
-    });
+    }
 
     function getQrCodeUrl(size) {
       return `${qrServiceUrl}?size=${size}x${size}&format=png&data=${encodeURIComponent(eejoManagerUrl)}`;
@@ -1303,9 +1308,8 @@
         showError(error.message);
         return;
       }
-      // Ignore OCR results that arrive after submission starts.
-      paymentOcrGeneration++;
       submitBtn.disabled = true;
+      paymentScreenshot.disabled = true;
       submitBtn.textContent = 'Submitting...';
       downloadCardBtn.hidden = true;
       submitProgress.classList.remove('complete');
@@ -1334,6 +1338,9 @@
       };
       selectedEvents.forEach((value, index) => { payload[`event${index + 1}`] = value; });
       try {
+        // OCR is optional and has a 30-second timeout; do not discard results that are still in flight.
+        await paymentOcrPromise;
+        paymentOcrGeneration++;
         const selectedEvent = payload.events[0];
         payload.group = configuredGroups
           ? configuredEvents.find(event => event.eventName === selectedEvent)?.groupId
@@ -1368,7 +1375,11 @@
           clubName: payload.clubName,
           dob: payload.dob,
           group: payload.group,
-          events: payload.events
+          events: payload.events,
+          paymentOcr: {
+            transactionId: paymentInputs.transactionId.value.trim(),
+            dateTime: paymentInputs.dateTime.value.trim()
+          }
         }, {
           profilePhoto: toUploadDescriptor(photo),
           idProof: toUploadDescriptor(idProof),
@@ -1403,6 +1414,7 @@
       } finally {
         if (!submittedCardData || statusMsg.classList.contains('error')) submitProgress.hidden = true;
         submitBtn.disabled = false;
+        paymentScreenshot.disabled = false;
         submitBtn.textContent = 'Register Swimmer';
       }
     });

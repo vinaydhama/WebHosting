@@ -153,5 +153,71 @@
     return id ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w800` : url;
   }
 
-  return { safeMeetKey, findHeat, swimmerRecord, heatSwimmers, allSwimmers, contactValues, phoneContacts, buildVCard, safeDocumentUrl, profileImageUrl, swimmerDocument };
+  function localPaymentImage(swimmer, files) {
+    const name = String(swimmer.name || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+      .trim().replace(/[^a-z0-9_-]+/gi, '_').replace(/^_+|_+$/g, '');
+    const dob = String(swimmer.details?.DOB || '').replace(/[^a-z0-9-]/gi, '');
+    if (!name || !dob) return null;
+    const prefix = `${name}_${dob}_Payment.`.toLowerCase();
+    const matches = Array.from(files || []).filter(file => {
+      const filename = file.name.toLowerCase().replace(/^payment_screenshot_/, '');
+      return filename.startsWith(prefix) && String(file.type || '').startsWith('image/');
+    });
+    return matches.length === 1 ? matches[0] : null;
+  }
+
+  function paymentTransaction(swimmer) {
+    const details = swimmer?.details || {};
+    const saved = details.PaymentOCR || {};
+    return {
+      transactionId: String(saved.transactionId || details.TransactionID || details.TransactionId || details.transactionId || '').trim(),
+      dateTime: String(saved.dateTime || details.PaymentDateTime || details.paymentDateTime || '').trim()
+    };
+  }
+
+  async function extractPaymentTransactions(swimmers, fetchImage, recognize, onProgress = () => {}) {
+    const rows = [];
+    let failed = 0;
+    const hasTime = value => /\b\d{1,2}:\d{2}\b/.test(value);
+    for (const [index, swimmer] of swimmers.entries()) {
+      onProgress(index + 1, swimmers.length, swimmer.name);
+      let { transactionId, dateTime } = paymentTransaction(swimmer);
+      const url = swimmerDocument(swimmer, 'payment');
+      if (!transactionId || !dateTime || !hasTime(dateTime)) {
+        try {
+          const image = await fetchImage(url, swimmer);
+          if (image) {
+            const extracted = await recognize(image);
+            transactionId = transactionId || String(extracted.transactionId || '').trim();
+            const extractedDateTime = String(extracted.dateTime || '').trim();
+            if (!dateTime || (!hasTime(dateTime) && hasTime(extractedDateTime))) dateTime = extractedDateTime;
+          }
+        } catch (_) { failed++; }
+      }
+      const details = swimmer.details || {};
+      rows.push({
+        name:swimmer.name,
+        transactionId,
+        dateTime,
+        ageGroup:details.Group || details.group || details.AgeGroup || details.ageGroup || '',
+        gender:details.Gender || details.gender || '',
+        clubName:details.Club || details.ClubName || details.clubName || details.School || details.school || ''
+      });
+    }
+    return { rows, failed, incomplete:rows.filter(row => !row.transactionId || !row.dateTime || !hasTime(row.dateTime)).length };
+  }
+
+  function buildTransactionCsv(rows) {
+    const cell = value => {
+      let result = String(value ?? '');
+      // Prevent untrusted roster or OCR text from being interpreted as a spreadsheet formula.
+      if (/^[\t\r\n]/.test(result) || /^[\s\u0000-\u001f]*[=+@-]/.test(result)) result = "'" + result;
+      return '"' + result.replace(/"/g, '""') + '"';
+    };
+    return [['Name', 'Transaction ID', 'Date and Time', 'Age Group', 'Gender', 'Club Name'],
+      ...rows.map(row => [row.name, row.transactionId, row.dateTime, row.ageGroup, row.gender, row.clubName])]
+      .map(row => row.map(cell).join(',')).join('\r\n') + '\r\n';
+  }
+
+  return { safeMeetKey, findHeat, swimmerRecord, heatSwimmers, allSwimmers, contactValues, phoneContacts, buildVCard, safeDocumentUrl, profileImageUrl, swimmerDocument, localPaymentImage, paymentTransaction, extractPaymentTransactions, buildTransactionCsv };
 });

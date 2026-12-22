@@ -150,6 +150,10 @@ function saveRegistrationToFirebase(userInfo, documents) {
     PhotoPath_FB: photoPath || previous.PhotoPath_FB || '',
     PhotoPath_Local: previous.PhotoPath_Local || userInfo.PhotoPath_Local || '',
     Documents: Object.assign({}, previous.Documents || {}, documents),
+    PaymentOCR: documents.paymentScreenshotUrl ? {
+      transactionId: String((userInfo.paymentOcr || {}).transactionId || '').trim().slice(0, 100),
+      dateTime: String((userInfo.paymentOcr || {}).dateTime || '').trim().slice(0, 100)
+    } : (previous.PaymentOCR || {}),
     RegTime: regTime
   });
 

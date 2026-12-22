@@ -78,8 +78,11 @@
         <label><input id="showPayment" type="checkbox"> Display payment images</label>
         <button id="copyPhones" class="secondary" type="button">Copy all roster phone numbers</button>
         <button id="copyEmails" class="secondary" type="button">Copy all roster email IDs</button>
+        <button id="exportTransactions" class="secondary" type="button">Export transactions CSV</button>
         <button id="prepareWhatsapp" type="button">Prepare WhatsApp group</button>
       </div>
+      <label class="field" for="receiptFiles">Optional: select downloaded payment screenshots<input id="receiptFiles" type="file" accept="image/*" multiple></label>
+      <p class="whatsapp-help">Transaction export uses saved OCR results, matching downloaded screenshots (original registration filenames), or online images where browser access permits. Review extracted values; unavailable or unreadable values are left blank.</p>
       <p class="whatsapp-help">WhatsApp requires you to create the group and add participants yourself. This helper downloads a contact file, copies the numbers, and opens WhatsApp Web.</p>
       <div class="swimmer-select-panel">
         <label class="field" for="swimmerSelect">Select swimmer<select id="swimmerSelect"></select></label>
@@ -89,6 +92,7 @@
     </section>
   </main>
   <script src="../bootstrap/js/SwimmerDetailsTools.js"></script>
+  <script src="../bootstrap/js/payment-ocr.js"></script>
   <script>
     (() => {
       'use strict';
@@ -104,7 +108,9 @@
       const swimmerSelect = document.getElementById('swimmerSelect');
       const text = value => String(value ?? '').trim();
       let loadedSwimmers = [];
+      let loadedMeetKey = '';
       let heatLaneByName = new Map();
+      let transactionResults = new Map();
 
       function queryValue(name) {
         const target = name.toLowerCase();
@@ -197,13 +203,24 @@
         addDetail(grid, 'Phone number(s)', tools.contactValues([swimmer], 'MobileNumber').join(' · '));
         addDetail(grid, 'Email address(es)', tools.contactValues([swimmer], 'MailID').join(' · '));
         addDetail(grid, 'Registered', details.RegTime);
-        const standardFields = new Set(['name','id','club','school','clubshort','dob','gender','group','mobilenumber','mobile','phone','phonenumber','mailid','email','emailid','emailaddress','regtime','events','documents','photopathfb','photopathlocal']);
+        const transaction = transactionResults.get(swimmer.rosterKey) || tools.paymentTransaction(swimmer);
+        addDetail(grid, 'Transaction ID', transaction.transactionId);
+        addDetail(grid, 'Payment date and time', transaction.dateTime);
+        const standardFields = new Set(['name','id','club','school','clubshort','dob','gender','group','mobilenumber','mobile','phone','phonenumber','mailid','email','emailid','emailaddress','regtime','transactionid','paymentdatetime','paymentocr','events','documents','photopathfb','photopathlocal']);
         Object.entries(details).forEach(([key, value]) => {
           const normalized = key.toLowerCase().replace(/[^a-z0-9]/g, '');
           if (standardFields.has(normalized) || /(photo|image|document|proof|file|event|url|path)/i.test(key) || value == null) return;
           if (['string','number','boolean'].includes(typeof value)) addDetail(grid, key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' '), value);
         });
         content.appendChild(grid);
+
+        const paymentActions = element('div', 'doc-actions');
+        const extractButton = element('button', 'secondary', 'Read payment details');
+        extractButton.type = 'button';
+        extractButton.addEventListener('click', () => readSwimmerPayment(swimmer, extractButton));
+        paymentActions.appendChild(extractButton);
+        paymentActions.appendChild(element('span', 'empty', 'Extracted receipt details are unverified.'));
+        content.appendChild(paymentActions);
 
         const events = (Array.isArray(details.Events) ? details.Events : Object.values(details.Events || {}))
           .map(item => text(typeof item === 'string' ? item : item?.EventName)).filter(Boolean);
@@ -279,6 +296,76 @@
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
 
+      async function fetchPaymentImage(url, swimmer, receiptFiles) {
+        const local = tools.localPaymentImage(swimmer, receiptFiles);
+        if (local) return local;
+        if (!url) return null;
+        // Drive view pages are HTML; request the image thumbnail instead.
+        const imageUrl = tools.profileImageUrl(url).replace('&sz=w800', '&sz=w2000');
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 20000);
+        try {
+          const response = await fetch(imageUrl, { credentials:'omit', cache:'no-store', signal:controller.signal });
+          if (!response.ok) throw new Error('Payment image could not be downloaded.');
+          const blob = await response.blob();
+          if (!blob.type.startsWith('image/')) throw new Error('Payment document is not an accessible image.');
+          return blob;
+        } finally { clearTimeout(timeout); }
+      }
+
+      async function readSwimmerPayment(swimmer, button) {
+        const receiptFiles = Array.from(document.getElementById('receiptFiles').files);
+        button.disabled = true;
+        setStatus(`Reading payment details for ${swimmer.name}…`);
+        try {
+          const entry = { ...swimmer, details:{ ...swimmer.details,
+            PaymentOCR: transactionResults.get(swimmer.rosterKey) || tools.paymentTransaction(swimmer) } };
+          const result = await tools.extractPaymentTransactions([entry],
+            (url, entry) => fetchPaymentImage(url, entry, receiptFiles), file => PaymentReceipt.recognize(file));
+          if (!loadedSwimmers.includes(swimmer)) return;
+          transactionResults.set(swimmer.rosterKey, result.rows[0]);
+          if (loadedSwimmers[Number(swimmerSelect.value)] === swimmer) renderSelectedSwimmer();
+          setStatus(result.failed
+            ? 'Could not read the payment screenshot. Check Drive access or select the downloaded screenshot with its original registration filename.'
+            : result.incomplete
+              ? `Some payment details are unavailable for ${swimmer.name}. Select a matching screenshot or review the receipt.`
+              : `Payment details shown for ${swimmer.name}. Please verify them against the receipt.`, result.incomplete > 0);
+        } catch (error) {
+          setStatus(error.message || 'Could not read payment details.', true);
+        } finally { button.disabled = false; }
+      }
+
+      async function exportTransactions() {
+        const button = document.getElementById('exportTransactions');
+        const swimmers = loadedSwimmers.slice();
+        const receiptFiles = Array.from(document.getElementById('receiptFiles').files);
+        const safeMeet = loadedMeetKey.replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 60) || 'meet';
+        button.disabled = true;
+        form.querySelector('button').disabled = true;
+        try {
+          const exportSwimmers = swimmers.map(swimmer => ({ ...swimmer, details:{ ...swimmer.details,
+            PaymentOCR: transactionResults.get(swimmer.rosterKey) || tools.paymentTransaction(swimmer) } }));
+          const result = await tools.extractPaymentTransactions(exportSwimmers,
+            (url, swimmer) => fetchPaymentImage(url, swimmer, receiptFiles), file => PaymentReceipt.recognize(file),
+            (index, total, name) => setStatus(`Extracting transactions: ${index} of ${total} · ${name}…`));
+          result.rows.forEach((row, index) => transactionResults.set(swimmers[index].rosterKey, row));
+          renderSelectedSwimmer();
+          const blob = new Blob(['\ufeff', tools.buildTransactionCsv(result.rows)], { type:'text/csv;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `Eejo_Transactions_${safeMeet}.csv`;
+          document.body.appendChild(link); link.click(); link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          setStatus(`Exported ${result.rows.length} swimmer(s). ${result.incomplete} row(s) have missing transaction details; ${result.failed} screenshot(s) could not be read. Browser/Drive permissions may prevent image access. OCR results must be checked against the receipts.`, result.incomplete > 0);
+        } catch (error) {
+          setStatus(error.message || 'Could not export transactions.', true);
+        } finally {
+          button.disabled = false;
+          form.querySelector('button').disabled = false;
+        }
+      }
+
       async function prepareWhatsAppGroup() {
         const contacts = tools.phoneContacts(loadedSwimmers);
         if (!contacts.length) { setStatus('No phone numbers are available to prepare WhatsApp contacts.', true); return; }
@@ -298,6 +385,8 @@
         const [eventDetails, roster] = await Promise.all([fetchMeetPart(meetKey, 'EventDetails'), fetchMeetPart(meetKey, 'SwimmerDetails')]);
         loadedSwimmers = tools.allSwimmers(roster || {});
         if (!loadedSwimmers.length) throw new Error('This meet has no swimmer records in SwimmerDetails.');
+        loadedMeetKey = meetKey;
+        transactionResults = new Map();
         heatLaneByName = new Map();
         let preferredRosterKey = '';
         let heatMessage = '';
@@ -333,6 +422,7 @@
       swimmerSelect.addEventListener('change', renderSelectedSwimmer);
       document.getElementById('copyPhones').addEventListener('click', () => copyAll('MobileNumber', 'phone numbers'));
       document.getElementById('copyEmails').addEventListener('click', () => copyAll('MailID', 'email IDs'));
+      document.getElementById('exportTransactions').addEventListener('click', exportTransactions);
       document.getElementById('prepareWhatsapp').addEventListener('click', prepareWhatsAppGroup);
 
       meetInput.value = queryValue('MeetName') || queryValue('MeetKey');
