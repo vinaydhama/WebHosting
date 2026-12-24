@@ -1,0 +1,834 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08111f">
+  <title>Eejo · View Swimmer Details</title>
+  <style>
+    :root { color-scheme:dark; --bg:#08111f; --panel:#111d2e; --line:#26374d; --text:#edf4ff; --muted:#9aabc0; --accent:#55d4bf; --warn:#f5c66d; }
+    * { box-sizing:border-box; }
+    body { min-height:100vh; margin:0; color:var(--text); background:radial-gradient(ellipse at 12% 0%,#153342 0,transparent 38%),var(--bg); font:15px/1.5 Inter,"Segoe UI",Arial,sans-serif; }
+    .shell { width:min(1120px,calc(100% - 28px)); margin:0 auto; padding:18px 0 42px; }
+    header { display:flex; align-items:center; gap:14px; margin-bottom:22px; }
+    .home { display:grid; width:46px; height:46px; flex:none; place-items:center; border:1px solid #55d4bf66; border-radius:13px; color:var(--accent); background:#55d4bf14; text-decoration:none; font-size:22px; }
+    .eyebrow { margin:0; color:var(--accent); font-size:11px; font-weight:850; letter-spacing:.16em; text-transform:uppercase; }
+    h1 { margin:2px 0; font-size:clamp(26px,5vw,38px); letter-spacing:-.04em; }
+    .finder,.options,.notice,.swimmer-card { border:1px solid var(--line); border-radius:15px; background:linear-gradient(150deg,#ffffff08,transparent 55%),var(--panel); box-shadow:0 16px 38px #0003; }
+    .finder { display:grid; grid-template-columns:1fr 1fr auto; align-items:end; gap:12px; padding:16px; }
+    label.field { display:grid; gap:6px; color:var(--muted); font-size:12px; font-weight:750; }
+    input[type=text] { width:100%; min-width:0; min-height:43px; padding:9px 11px; border:1px solid #40536a; border-radius:9px; color:var(--text); background:#091321; font:inherit; }
+    button,.button { min-height:42px; padding:10px 14px; border:1px solid #55d4bf66; border-radius:9px; color:#06201e; background:var(--accent); font:700 13px/1.2 inherit; text-decoration:none; cursor:pointer; }
+    button.secondary,.button.secondary { border-color:#40536a; color:var(--text); background:#142943; }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    input:focus-visible,button:focus-visible,a:focus-visible { outline:3px solid #edc96d; outline-offset:2px; }
+    #status { min-height:28px; margin:12px 2px; color:#b9c9dc; }
+    #status.error { color:#ffaaa5; }
+    .notice { margin:10px 0 16px; padding:12px 14px; color:#f5d894; font-size:12px; }
+    .options { display:flex; flex-wrap:wrap; gap:10px 18px; margin:14px 0; padding:13px 15px; }
+    .options label { display:flex; align-items:center; gap:8px; color:#d5e0ed; font-size:13px; font-weight:700; cursor:pointer; }
+    .options input { width:17px; height:17px; accent-color:var(--accent); }
+    .whatsapp-help { margin:-5px 2px 14px; color:var(--muted); font-size:12px; }
+    .heat-heading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:8px; margin:24px 2px 12px; }
+    .heat-heading h2 { margin:0; font-size:20px; }
+    .heat-meta { color:var(--muted); font-size:13px; }
+    .swimmer-select-panel { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:12px; margin:12px 0; padding:14px; border:1px solid var(--line); border-radius:13px; background:#111d2e; }
+    .swimmer-select-panel select { width:100%; min-height:44px; padding:9px 11px; border:1px solid #40536a; border-radius:9px; color:var(--text); background:#091321; font:inherit; }
+    .swimmer-select-panel .count { color:var(--muted); font-size:12px; }
+    .swimmer-card { min-width:0; overflow:hidden; }
+    .swimmer-head { display:flex; align-items:center; gap:12px; padding:15px 16px; border-bottom:1px solid #ffffff12; }
+    .lane { display:grid; width:38px; height:38px; flex:none; place-items:center; border-radius:12px; color:#061a19; background:var(--accent); font-weight:900; }
+    .swimmer-head h3 { margin:0; overflow-wrap:anywhere; font-size:17px; }
+    .swimmer-sub { color:var(--muted); font-size:12px; }
+    .card-content { display:grid; gap:12px; padding:15px 16px 17px; }
+    .details-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:9px; margin:0; }
+    .detail { min-width:0; padding:10px 12px; border:1px solid #ffffff12; border-radius:10px; background:#09132188; }
+    .detail dt { margin-bottom:3px; color:var(--muted); font-size:11px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; }
+    .detail dd { margin:0; overflow-wrap:anywhere; }
+    .detail-label { margin:0 0 8px; color:var(--muted); font-size:11px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; }
+    .event-list { display:flex; flex-wrap:wrap; gap:7px; }
+    .event-chip { padding:5px 8px; border:1px solid #55d4bf44; border-radius:20px; color:#b8eee6; background:#55d4bf12; font-size:12px; }
+    .profile { display:flex; align-items:center; gap:12px; }
+    .profile img { width:82px; height:82px; border:1px solid #40536a; border-radius:14px; background:#091321; object-fit:cover; }
+    .empty { color:#8193a9; font-size:13px; }
+    .doc { min-width:0; padding:11px; border:1px solid #ffffff15; border-radius:11px; background:#09132188; }
+    .doc h4 { margin:0 0 8px; font-size:13px; }
+    .doc iframe { display:block; width:100%; height:245px; border:1px solid #34465c; border-radius:8px; background:#fff; }
+    .doc-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+    .doc-actions .button { display:inline-flex; min-height:34px; align-items:center; padding:7px 10px; font-size:12px; }
+    .transaction-editor { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:10px; padding:12px; border:1px solid #ffffff15; border-radius:11px; background:#09132188; }
+    .transaction-editor label { display:grid; gap:6px; color:var(--muted); font-size:12px; font-weight:750; }
+    .transaction-editor input { width:100%; min-width:0; min-height:42px; padding:9px 10px; border:1px solid #40536a; border-radius:9px; color:var(--text); background:#091321; font:inherit; }
+    .transaction-editor .transaction-actions { display:flex; flex-wrap:wrap; align-items:end; gap:8px; }
+    .transaction-editor button { min-height:42px; }
+    .receipt-link { align-self:end; color:#b8eee6; font-size:12px; }
+    .event-editors { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:10px; }
+    .event-editors select { width:100%; min-height:42px; padding:9px 10px; border:1px solid #40536a; border-radius:9px; color:var(--text); background:#091321; font:inherit; }
+    .save-swimmer { justify-self:start; }
+    .scan-log { margin:12px 0; padding:12px; border:1px solid var(--line); border-radius:12px; background:var(--panel); }
+    .scan-log pre { max-height:340px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.6 Consolas,monospace; color:var(--text); }
+    .scan-toast { position:fixed; right:16px; bottom:16px; z-index:1000; width:min(440px,calc(100vw - 32px)); padding:16px; border:1px solid var(--accent); border-radius:14px; background:#111d2ef5; box-shadow:0 12px 40px #0008; }
+    .scan-toast progress { width:100%; height:16px; accent-color:var(--accent); margin:10px 0; }
+    .scan-toast p { margin:5px 0; overflow-wrap:anywhere; font-size:13px; }
+    .hidden { display:none!important; }
+    @media(max-width:680px) { .finder { grid-template-columns:1fr; } .finder button { width:100%; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header><a class="home" href="../index.html" aria-label="Eejo Manager home" title="Home">⌂</a><div><p class="eyebrow">Eejo · Meet operations</p><h1>View Swimmer Details</h1></div></header>
+    <form id="meetForm" class="finder">
+      <label class="field" for="meetKey">Firebase meet key<input id="meetKey" name="MeetName" type="text" autocomplete="off" required placeholder="e.g. Hassan_Swimmers_Club_Event_2026"></label>
+      <label class="field" for="heatName">Heat name / ID (optional)<input id="heatName" name="HeatName" type="text" autocomplete="off" placeholder="Optional: preselect a swimmer from this heat"></label>
+      <button id="loadButton" type="submit">Load all swimmers</button>
+    </form>
+    <div id="status" role="status" aria-live="polite">Enter a meet key to load the full swimmer roster. HeatName in the URL is optional and can preselect a swimmer from that heat.</div>
+    <aside class="notice">Contact information and document previews are sensitive. Eejo Manager login and Firebase security rules must restrict access. Firebase rules must explicitly authorize intended manager edits; never enable public writes. Google Drive sharing permissions also control access to documents.</aside>
+    <section id="results" class="hidden" aria-live="polite">
+      <div class="heat-heading"><h2 id="rosterTitle">Swimmer details</h2><span id="heatMeta" class="heat-meta"></span></div>
+      <div class="options" aria-label="Display options">
+        <label><input id="showProfile" type="checkbox" checked> Display profile photos</label>
+        <label><input id="showId" type="checkbox"> Display ID documents</label>
+        <label><input id="showPayment" type="checkbox"> Display payment images</label>
+        <button id="copyPhones" class="secondary" type="button">Copy all roster phone numbers</button>
+        <button id="copyEmails" class="secondary" type="button">Copy all roster email IDs</button>
+        <button id="exportTransactions" class="secondary" type="button">Export transactions CSV</button>
+        <button id="rescanMissing" class="secondary" type="button">Rescan missing transactions</button>
+        <button id="prepareWhatsapp" type="button">Prepare WhatsApp group</button>
+      </div>
+      <label class="field" for="receiptFiles">Optional: select downloaded payment screenshots<input id="receiptFiles" type="file" accept="image/*" multiple></label>
+      <p class="whatsapp-help">Export transactions CSV lists every swimmer with the transaction details already saved or staged on this page, leaving the rest blank; it does not scan receipts. Use Rescan missing transactions or Rescan from Drive first, then Save all swimmer changes to Firebase to store every detected receipt field. Review OCR results before saving.</p>
+      <p class="whatsapp-help">WhatsApp requires you to create the group and add participants yourself. This helper downloads a contact file, copies the numbers, and opens WhatsApp Web.</p>
+      <div class="swimmer-select-panel">
+        <label class="field" for="swimmerSelect">Select swimmer<select id="swimmerSelect"></select></label>
+        <span id="swimmerCount" class="count"></span>
+      </div>
+      <article id="selectedSwimmer" class="swimmer-card" aria-live="polite"></article>
+      <details id="scanLogPanel" class="scan-log">
+        <summary>Detailed receipt scan log (sensitive payment data)</summary>
+        <pre id="scanLogText"></pre>
+      </details>
+    </section>
+  </main>
+  <aside id="scanToast" class="scan-toast hidden" aria-label="Receipt scan progress">
+    <strong id="scanToastTitle">Scanning receipts</strong>
+    <progress id="scanProgress" max="100" value="0" aria-label="Swimmers processed"></progress>
+    <p id="scanToastMessage" role="status" aria-live="polite"></p>
+    <p id="scanToastCounts"></p>
+    <button id="dismissScanToast" class="secondary" type="button">Hide progress</button>
+  </aside>
+  <script src="../bootstrap/js/SwimmerDetailsTools.js?v=20261224-export-save-v6"></script>
+  <script src="../bootstrap/js/payment-ocr.js?v=20261224-export-save-v6"></script>
+  <script>
+    (() => {
+      'use strict';
+      const tools = window.EejoSwimmerDetailsTools;
+      const firebaseBase = 'https://riviera-certificates-test-default-rtdb.firebaseio.com/Eejo/Events';
+      const params = new URLSearchParams(location.search);
+      const form = document.getElementById('meetForm');
+      const meetInput = document.getElementById('meetKey');
+      const heatInput = document.getElementById('heatName');
+      const status = document.getElementById('status');
+      const results = document.getElementById('results');
+      const selectedSwimmer = document.getElementById('selectedSwimmer');
+      const swimmerSelect = document.getElementById('swimmerSelect');
+      if (!tools || tools.apiVersion !== '20261224-export-save-v6' || typeof tools.transactionRows !== 'function') {
+        status.textContent = 'Swimmer details could not load because the page and its helper script are out of date or unavailable. Refresh the page; if the problem persists, deploy the latest SwimmerDetailsTools.js with this page.';
+        status.classList.add('error');
+        document.getElementById('loadButton').disabled = true;
+        return;
+      }
+      const text = value => String(value ?? '').trim();
+      let loadedSwimmers = [];
+      let loadedMeetKey = '';
+      let loadedEventConfig = null;
+      let heatLaneByName = new Map();
+      let transactionResults = new Map();
+      let scanInProgress = false;
+
+      function scanLog(swimmer, stage, message) {
+        const output = document.getElementById('scanLogText');
+        output.textContent += `[${new Date().toLocaleTimeString()}] ${swimmer?.name || 'Scan'} | ${stage} | ${message}\n`;
+        output.scrollTop = output.scrollHeight;
+      }
+
+      function scanProgress(done, total, message, counts = '') {
+        const progress = document.getElementById('scanProgress');
+        progress.max = Math.max(total, 1);
+        progress.value = done;
+        document.getElementById('scanToastMessage').textContent = message;
+        document.getElementById('scanToastCounts').textContent = `${done} / ${total} processed${counts ? ' · ' + counts : ''}`;
+      }
+
+      function beginScan(title, total) {
+        if (scanInProgress) { setStatus('A receipt scan is already running. See the progress toast.', true); return false; }
+        scanInProgress = true;
+        document.getElementById('scanLogText').textContent = '';
+        document.getElementById('scanLogPanel').open = true;
+        document.getElementById('scanToast').classList.remove('hidden');
+        document.getElementById('scanToastTitle').textContent = title;
+        scanProgress(0, total, 'Starting…');
+        return true;
+      }
+
+      async function scanExistingReceipt(swimmer, done, total) {
+        const url = tools.swimmerDocument(swimmer, 'payment');
+        scanLog(swimmer, 'SOURCE', `Receipt URL: ${url || '(not saved)'}; Drive file ID: ${tools.driveFileId(url) || '(none)'}`);
+        scanProgress(done, total, `${swimmer.name}: downloading existing receipt…`);
+        const image = await fetchPaymentImage(url, swimmer, []);
+        if (!image) return null;
+        scanLog(swimmer, 'DOWNLOAD', `Image received; type=${image.type}; bytes=${image.size ?? 'unknown'}`);
+        scanProgress(done, total, `${swimmer.name}: reading receipt text (OCR)…`);
+        const extracted = await PaymentReceipt.recognize(image).catch(async error => {
+          await keepUnrecognisedReceipt(swimmer, image, `OCR failed: ${error.message || error}`);
+          throw error;
+        });
+        scanLog(swimmer, 'OCR', `Transaction ID: ${text(extracted.transactionId) || '(not detected)'}; Date/time: ${text(extracted.dateTime) || '(not detected)'}; Amount: ${text(extracted.amount) || '(not detected)'}; Receiver UPI: ${text(extracted.receiverUpiId) || '(not detected)'}`);
+        if (!text(extracted.transactionId) && !text(extracted.dateTime)) await keepUnrecognisedReceipt(swimmer, image, 'no transaction ID or date/time detected');
+        return extracted;
+      }
+
+      async function keepUnrecognisedReceipt(swimmer, image, reason) {
+        try {
+          const response = await fetch('/_save_unrecognised_receipt', {
+            method:'POST', credentials:'same-origin',
+            headers:{ 'Content-Type':image.type, 'X-Eejo-Meet':encodeURIComponent(loadedMeetKey), 'X-Eejo-Swimmer':encodeURIComponent(swimmer.name), 'X-Eejo-Reason':encodeURIComponent(reason) },
+            body:image
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(result.message || `HTTP ${response.status}`);
+          scanLog(swimmer, 'COPY KEPT', result.message);
+        } catch (error) { scanLog(swimmer, 'COPY FAILED', `Could not keep a copy of the unrecognised receipt: ${error.message}`); }
+      }
+
+      function queryValue(name) {
+        const target = name.toLowerCase();
+        for (const [key, value] of params) if (key.toLowerCase() === target) return value;
+        return '';
+      }
+
+      function setStatus(message, isError = false) {
+        status.textContent = message;
+        status.classList.toggle('error', isError);
+      }
+
+      function element(tag, className, content) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (content != null) node.textContent = content;
+        return node;
+      }
+
+      async function fetchMeetPart(meetKey, part) {
+        const url = `${firebaseBase}/${encodeURIComponent(meetKey)}/${part}.json`;
+        const response = await fetch(url, { headers:{ Accept:'application/json' }, cache:'no-store' });
+        if (!response.ok) throw new Error(`Could not load ${part} (HTTP ${response.status}). Check the meet key and Firebase read permissions.`);
+        return response.json();
+      }
+
+      async function fetchEventConfiguration(meetKey) {
+        try {
+          const response = await fetch('../Register/Events.json', { cache:'no-store' });
+          if (!response.ok) return null;
+          const configurations = await response.json();
+          return Object.values(configurations || {}).find(config => config?.FireBaseName === meetKey) || null;
+        } catch (_) { return null; }
+      }
+
+      function documentSection(swimmer, kind, title, enabled, controls) {
+        const section = element('section', `doc doc-${kind}`);
+        const heading = element('h4', '', title);
+        section.appendChild(heading);
+        if (kind === 'payment') {
+          const rescan = element('button', 'secondary', 'Rescan from Drive');
+          rescan.type = 'button';
+          rescan.addEventListener('click', () => readSwimmerPayment(swimmer, rescan, paymentInputs(controls)));
+          section.appendChild(rescan);
+        }
+        const url = tools.swimmerDocument(swimmer, kind);
+        if (!enabled) {
+          section.classList.add('hidden');
+          return section;
+        }
+        if (!url) {
+          section.appendChild(element('div', 'empty', 'No document URL is available for this swimmer.'));
+          return section;
+        }
+        const frame = document.createElement('iframe');
+        frame.title = `${title} for ${swimmer.name}`;
+        frame.loading = 'lazy';
+        frame.referrerPolicy = 'no-referrer';
+        frame.sandbox = 'allow-scripts allow-same-origin';
+        frame.src = tools.safeDocumentUrl(url, true) || url;
+        section.appendChild(frame);
+        const actions = element('div', 'doc-actions');
+        const open = element('a', 'button secondary', 'Open document');
+        open.href = url;
+        open.target = '_blank';
+        open.rel = 'noopener noreferrer';
+        actions.appendChild(open);
+        section.appendChild(actions);
+        return section;
+      }
+
+      function addDetail(grid, label, value) {
+        const detail = element('div', 'detail');
+        detail.appendChild(element('dt', '', label));
+        detail.appendChild(element('dd', '', text(value) || '—'));
+        grid.appendChild(detail);
+      }
+
+      function addEditableDetail(grid, label, field, value, controls) {
+        const detail = element('div', 'detail');
+        detail.appendChild(element('dt', '', label));
+        const cell = element('dd', '');
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = value == null ? '' : String(value);
+        input.autocomplete = 'off';
+        cell.appendChild(input);
+        detail.appendChild(cell);
+        grid.appendChild(detail);
+        controls[field] = input;
+      }
+
+      function addDocumentInput(container, label, key, value, controls) {
+        const field = element('label', '', label);
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = typeof value === 'string' ? value : value?.url || value?.downloadUrl || value?.fileUrl || '';
+        input.autocomplete = 'off';
+        field.appendChild(input);
+        container.appendChild(field);
+        controls[key] = input;
+      }
+
+      function stableValue(value) {
+        if (Array.isArray(value)) return value.map(stableValue);
+        if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map(key => [key, stableValue(value[key])]));
+        return value;
+      }
+
+      function sameRecord(left, right) {
+        return JSON.stringify(stableValue(left)) === JSON.stringify(stableValue(right));
+      }
+
+      function normalizedGender(value) {
+        const gender = text(value).toLocaleLowerCase();
+        if (gender === 'g' || gender === 'girl' || gender === 'girls' || gender === 'female') return 'G';
+        if (gender === 'b' || gender === 'boy' || gender === 'boys' || gender === 'male') return 'B';
+        return '';
+      }
+
+      function eligibleEventNames(config, dob, gender) {
+        const code = normalizedGender(gender);
+        if (!config || !dob || !code) return [];
+        if (Array.isArray(config.EventList) && config.GroupDetails) {
+          const eligibleGroups = new Set(Object.entries(config.GroupDetails)
+            .filter(([, group]) => group && dob >= group.FromDate && dob <= group.ToDate)
+            .map(([id]) => id));
+          return config.EventList.filter(name => {
+            if (/relay/i.test(name)) return false;
+            const parts = name.split('_');
+            return parts.pop() === code && eligibleGroups.has(parts.pop());
+          });
+        }
+        if (Array.isArray(config.eventRules)) {
+          const year = Number(dob.slice(0, 4));
+          return config.eventRules.filter(rule => {
+            if (year < rule.minYear || year > rule.maxYear || /relay/i.test(rule.eventName)) return false;
+            const suffix = rule.eventName.split('_').at(-1);
+            return !['B','G'].includes(suffix) || suffix === code;
+          }).map(rule => rule.eventName);
+        }
+        return [];
+      }
+
+      function syncEventSelectors(selectors) {
+        const selected = selectors.map(select => select.value);
+        selectors.forEach((select, index) => {
+          const others = new Set(selected.filter((value, other) => value && other !== index));
+          Array.from(select.options || select.children).forEach(option => {
+            if (option.value) option.disabled = others.has(option.value);
+          });
+        });
+      }
+
+      function refreshEventSelectors(controls, container, requested = null) {
+        const previous = requested || (controls.Events || []).map(select => select.value).filter(Boolean);
+        const config = loadedEventConfig;
+        const configuredCount = Number.isInteger(config?.eventsPerSwimmer) ? config.eventsPerSwimmer : previous.length;
+        const count = Math.max(configuredCount, previous.length, 1);
+        const choices = eligibleEventNames(config, controls.DOB.value.trim(), controls.Gender.value.trim());
+        previous.forEach(name => { if (name && !choices.includes(name)) choices.push(name); });
+        container.replaceChildren();
+        controls.Events = [];
+        for (let index = 0; index < count; index++) {
+          const wrapper = element('label', 'field', `Event ${index + 1}${index === 0 ? ' *' : ' (optional)'}`);
+          const select = document.createElement('select');
+          const slotChoices = [...choices];
+          if (previous[index] && !slotChoices.includes(previous[index])) slotChoices.push(previous[index]);
+          const placeholder = document.createElement('option');
+          placeholder.value = '';
+          placeholder.textContent = slotChoices.length ? (index ? 'None (Optional)' : 'Select Event') : 'Enter DOB and gender first';
+          select.appendChild(placeholder);
+          slotChoices.forEach(name => {
+            const option = document.createElement('option');
+            option.value = name;
+            option.textContent = choices.includes(name) ? name.replace(/_/g, ' ') : `${name.replace(/_/g, ' ')} (saved; not currently eligible)`;
+            select.appendChild(option);
+          });
+          if (previous[index]) select.value = previous[index];
+          select.addEventListener('change', () => syncEventSelectors(controls.Events));
+          wrapper.appendChild(select);
+          container.appendChild(wrapper);
+          controls.Events.push(select);
+        }
+        syncEventSelectors(controls.Events);
+      }
+
+      function renderSelectedSwimmer() {
+        const swimmer = loadedSwimmers[Number(swimmerSelect.value)];
+        selectedSwimmer.replaceChildren();
+        if (!swimmer) return;
+        const showProfile = document.getElementById('showProfile').checked;
+        const showId = document.getElementById('showId').checked;
+        const showPayment = document.getElementById('showPayment').checked;
+        const details = swimmer.details || {};
+        const lane = heatLaneByName.get(swimmer.name.normalize('NFKC').replace(/\s+/g, ' ').trim().toLocaleLowerCase());
+        const heading = element('div', 'swimmer-head');
+        heading.appendChild(element('div', 'lane', lane ? `L${lane}` : 'SW'));
+        const titleBox = document.createElement('div');
+        titleBox.appendChild(element('h3', '', swimmer.name));
+        titleBox.appendChild(element('div', 'swimmer-sub', [text(details.Club || details.School), text(details.Group), text(details.Gender)].filter(Boolean).join(' · ') || 'Swimmer roster record'));
+        heading.appendChild(titleBox);
+        selectedSwimmer.appendChild(heading);
+
+        const content = element('div', 'card-content');
+        const grid = element('dl', 'details-grid');
+        const controls = {};
+        addEditableDetail(grid, 'Name', 'Name', details.Name || swimmer.name, controls);
+        addEditableDetail(grid, 'Swimmer ID', 'ID', details.ID || swimmer.rosterKey, controls);
+        addEditableDetail(grid, 'Club / School', details.Club !== undefined ? 'Club' : 'School', details.Club || details.School, controls);
+        addEditableDetail(grid, 'Club short name', 'ClubShort', details.ClubShort, controls);
+        addEditableDetail(grid, 'Date of birth', 'DOB', details.DOB, controls);
+        addEditableDetail(grid, 'Gender', 'Gender', details.Gender, controls);
+        addEditableDetail(grid, 'Group / age group', details.Group !== undefined ? 'Group' : 'AgeGroup', details.Group || details.AgeGroup, controls);
+        const phoneField = ['MobileNumber','mobile','Mobile','Phone','phone','PhoneNumber'].find(key => details[key] !== undefined) || 'MobileNumber';
+        const emailField = ['MailID','email','Email','EmailID','EmailAddress'].find(key => details[key] !== undefined) || 'MailID';
+        addEditableDetail(grid, 'Phone number(s)', phoneField, details[phoneField] || '', controls);
+        addEditableDetail(grid, 'Email address(es)', emailField, details[emailField] || '', controls);
+        addEditableDetail(grid, 'Registered', 'RegTime', details.RegTime, controls);
+        const transaction = transactionResults.get(swimmer.rosterKey) || tools.paymentTransaction(swimmer);
+        addEditableDetail(grid, 'Transaction ID', 'PaymentOCR.transactionId', transaction.transactionId, controls);
+        addEditableDetail(grid, 'Payment date and time', 'PaymentOCR.dateTime', transaction.dateTime, controls);
+        addEditableDetail(grid, 'Payment amount (INR)', 'PaymentOCR.amount', transaction.amount, controls);
+        addEditableDetail(grid, 'Receiver UPI ID', 'PaymentOCR.receiverUpiId', transaction.receiverUpiId, controls);
+        const standardFields = new Set(['name','id','club','school','clubname','clubshort','dob','gender','group','agegroup','mobilenumber','mobile','phone','phonenumber','mailid','email','emailid','emailaddress','regtime','transactionid','paymentdatetime','paymentocr','events','documents','photopathfb','photopathlocal']);
+        Object.entries(details).forEach(([key, value]) => {
+          const normalized = key.toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (standardFields.has(normalized) || /(photo|image|document|proof|file|event|url|path)/i.test(key) || value == null) return;
+          if (['string','number','boolean'].includes(typeof value)) addEditableDetail(grid, key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' '), key, value, controls);
+        });
+        content.appendChild(grid);
+
+        const eventsValue = (Array.isArray(details.Events) ? details.Events : Object.values(details.Events || {}))
+          .map(item => text(typeof item === 'string' ? item : item?.EventName)).filter(Boolean).join('\n');
+        const eventsEditor = element('section', 'event-editors');
+        content.appendChild(eventsEditor);
+        refreshEventSelectors(controls, eventsEditor, eventsValue.split('\n').filter(Boolean));
+        controls.DOB.addEventListener('change', () => refreshEventSelectors(controls, eventsEditor));
+        controls.Gender.addEventListener('change', () => refreshEventSelectors(controls, eventsEditor));
+
+        const documentsEditor = element('section', 'transaction-editor');
+        documentsEditor.appendChild(element('strong', '', 'Document URLs'));
+        addDocumentInput(documentsEditor, 'Profile photo URL', 'Documents.profilePhotoUrl', tools.swimmerDocument(swimmer, 'profile'), controls);
+        addDocumentInput(documentsEditor, 'ID proof URL', 'Documents.idProofUrl', tools.swimmerDocument(swimmer, 'id'), controls);
+        addDocumentInput(documentsEditor, 'Payment screenshot URL', 'Documents.paymentScreenshotUrl', tools.swimmerDocument(swimmer, 'payment'), controls);
+        content.appendChild(documentsEditor);
+        content.appendChild(transactionEditor(swimmer, controls));
+        const saveButton = element('button', 'save-swimmer', 'Save all swimmer changes to Firebase');
+        saveButton.type = 'button';
+        saveButton.addEventListener('click', () => saveSwimmerDetails(swimmer, controls, saveButton));
+        content.appendChild(saveButton);
+
+        if (showProfile) {
+          const profile = element('div', 'profile');
+          const photoUrl = tools.profileImageUrl(tools.swimmerDocument(swimmer, 'profile'));
+          if (photoUrl) {
+            const image = document.createElement('img');
+            image.src = photoUrl;
+            image.alt = `Profile photo of ${swimmer.name}`;
+            image.loading = 'lazy';
+            image.referrerPolicy = 'no-referrer';
+            profile.appendChild(image);
+            image.addEventListener('error', () => { image.remove(); profile.appendChild(element('span', 'empty', 'Profile photo could not be displayed.')); }, { once:true });
+          } else profile.appendChild(element('span', 'empty', 'No profile photo available.'));
+          content.appendChild(profile);
+        }
+        content.appendChild(documentSection(swimmer, 'id', 'ID document', showId));
+        content.appendChild(documentSection(swimmer, 'payment', 'Payment image', showPayment, controls));
+        selectedSwimmer.appendChild(content);
+      }
+
+      function populateSwimmerSelector(preferredRosterKey = '') {
+        swimmerSelect.replaceChildren();
+        loadedSwimmers.forEach((swimmer, index) => {
+          const option = document.createElement('option');
+          option.value = String(index);
+          const lane = heatLaneByName.get(swimmer.name.normalize('NFKC').replace(/\s+/g, ' ').trim().toLocaleLowerCase());
+          option.textContent = `${swimmer.name}${lane ? ` · Heat lane ${lane}` : ''}`;
+          swimmerSelect.appendChild(option);
+          if (preferredRosterKey && swimmer.rosterKey === preferredRosterKey) swimmerSelect.value = String(index);
+        });
+        document.getElementById('swimmerCount').textContent = `${loadedSwimmers.length} swimmer(s)`;
+        renderSelectedSwimmer();
+      }
+
+      function transactionEditor(swimmer, controls) {
+        const editor = element('section', 'transaction-editor');
+        const existingReceiptUrl = tools.swimmerDocument(swimmer, 'payment');
+        if (existingReceiptUrl) {
+          const receiptLink = element('a', 'receipt-link', 'Open / download existing receipt');
+          receiptLink.href = existingReceiptUrl;
+          receiptLink.target = '_blank';
+          receiptLink.rel = 'noopener noreferrer';
+          editor.appendChild(receiptLink);
+        }
+
+        const actions = element('div', 'transaction-actions');
+        const rescanButton = element('button', '', 'Re-scan / replace from receipt');
+        rescanButton.type = 'button';
+        rescanButton.addEventListener('click', () => startSwimmerPaymentRescan(swimmer, rescanButton, paymentInputs(controls)));
+        actions.appendChild(rescanButton);
+        editor.appendChild(actions);
+        editor.appendChild(element('span', 'empty', 'A rescan replaces only fields detected. Save all swimmer changes to write edits to Firebase.'));
+        return editor;
+      }
+
+      async function saveSwimmerDetails(swimmer, controls, button) {
+        if (!controls.Events[0]?.value) {
+          setStatus('Select at least one registered event before saving.', true);
+          return;
+        }
+        const originalLabel = button.textContent;
+        button.disabled = true;
+        button.textContent = 'Saving…';
+        setStatus(`Saving all edited fields for ${swimmer.name} to Firebase…`);
+        try {
+          const meetKey = loadedMeetKey;
+          const rosterKey = swimmer.rosterKey;
+          const url = `${firebaseBase}/${encodeURIComponent(meetKey)}/SwimmerDetails/${encodeURIComponent(rosterKey)}.json`;
+          const currentResponse = await fetch(url, { cache:'no-store', headers:{ 'X-Firebase-ETag':'true' } });
+          if (!currentResponse.ok) {
+            if (currentResponse.status === 401 || currentResponse.status === 403) throw new Error('Firebase rules denied the save. Configure authorized swimmer-record writes for manager access.');
+            throw new Error(`Could not check the current swimmer record (HTTP ${currentResponse.status}).`);
+          }
+          const etag = currentResponse.headers.get('ETag');
+          if (!etag) throw new Error('Firebase did not provide a record version. Saving is disabled to avoid overwriting concurrent edits.');
+          const remote = await currentResponse.json();
+          if (!remote || typeof remote !== 'object' || Array.isArray(remote)) throw new Error('The swimmer record is missing or invalid in Firebase. Reload the roster before saving.');
+          if (!sameRecord(remote, swimmer.details || {})) throw new Error('This swimmer record changed in Firebase after it was loaded. Reload the roster and reapply your edits to avoid overwriting newer changes.');
+
+          const updated = JSON.parse(JSON.stringify(remote));
+          Object.entries(controls).forEach(([field, input]) => {
+            if (field === 'Events' || field.startsWith('Documents.') || field.startsWith('PaymentOCR.')) return;
+            updated[field] = input.value.trim();
+          });
+          const previousEvents = Array.isArray(remote.Events) ? remote.Events : Object.values(remote.Events || {});
+          const eventNames = controls.Events.map(select => text(select.value)).filter(Boolean);
+          updated.Events = eventNames.map(name => {
+            const existing = previousEvents.find(item => (typeof item === 'string' ? item : item?.EventName) === name);
+            return existing && typeof existing === 'object' ? { ...existing, EventName:name }
+              : { Available:true, BestTimeings:'0', EventName:name };
+          });
+          updated.PaymentOCR = { ...(remote.PaymentOCR || {}),
+            transactionId:controls['PaymentOCR.transactionId'].value.trim(),
+            dateTime:controls['PaymentOCR.dateTime'].value.trim(),
+            amount:controls['PaymentOCR.amount'].value.trim(),
+            receiverUpiId:controls['PaymentOCR.receiverUpiId'].value.trim() };
+          updated.Documents = { ...(remote.Documents || {}) };
+          [
+            ['Documents.profilePhotoUrl', 'profilePhotoUrl', 'profilePhoto'],
+            ['Documents.idProofUrl', 'idProofUrl', 'idProof'],
+            ['Documents.paymentScreenshotUrl', 'paymentScreenshotUrl', 'paymentScreenshot']
+          ].forEach(([field, urlKey, legacyKey]) => {
+            updated.Documents[urlKey] = controls[field].value.trim();
+            delete updated.Documents[legacyKey];
+          });
+
+          const saveResponse = await fetch(url, {
+            method:'PUT',
+            headers:{ 'Content-Type':'application/json', 'If-Match':etag },
+            body:JSON.stringify(updated)
+          });
+          if (saveResponse.status === 412) throw new Error('The swimmer record changed during save. Reload the roster and retry.');
+          if (!saveResponse.ok) {
+            if (saveResponse.status === 401 || saveResponse.status === 403) throw new Error('Firebase rules denied the save. Configure authorized swimmer-record writes for manager access.');
+            throw new Error(`Firebase rejected the swimmer update (HTTP ${saveResponse.status}).`);
+          }
+          swimmer.details = updated;
+          transactionResults.delete(swimmer.rosterKey);
+          if (loadedSwimmers[Number(swimmerSelect.value)] === swimmer) renderSelectedSwimmer();
+          setStatus(`Saved all edited fields for ${swimmer.name} to Firebase.`);
+        } catch (error) {
+          setStatus(error.message || 'Could not save swimmer changes.', true);
+        } finally {
+          button.disabled = false;
+          button.textContent = originalLabel;
+        }
+      }
+
+      async function copyText(value) {
+        if (navigator.clipboard?.writeText && window.isSecureContext) return navigator.clipboard.writeText(value);
+        const input = document.createElement('textarea');
+        input.value = value;
+        input.setAttribute('readonly', '');
+        input.style.position = 'fixed'; input.style.opacity = '0';
+        document.body.appendChild(input); input.select();
+        const copied = document.execCommand('copy'); input.remove();
+        if (!copied) throw new Error('Clipboard access is unavailable in this browser.');
+      }
+
+      async function copyAll(field, label) {
+        const values = tools.contactValues(loadedSwimmers, field);
+        if (!values.length) { setStatus(`No ${label.toLowerCase()} are available in this meet's roster.`, true); return; }
+        try {
+          await copyText(values.join('\n'));
+          setStatus(`Copied ${values.length} ${label.toLowerCase()} to the clipboard.`);
+        } catch (error) { setStatus(error.message || `Could not copy ${label.toLowerCase()}.`, true); }
+      }
+
+      function downloadVCard(contacts) {
+        const blob = new Blob([tools.buildVCard(contacts)], { type:'text/vcard;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        const safeMeet = meetInput.value.trim().replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 60) || 'meet';
+        link.href = url;
+        link.download = `Eejo_WhatsApp_Contacts_${safeMeet}.vcf`;
+        document.body.appendChild(link); link.click(); link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      async function fetchPaymentImage(url, swimmer, receiptFiles) {
+        const local = tools.localPaymentImage(swimmer, receiptFiles);
+        if (local) return local;
+        if (!url) return null;
+        // Drive view pages are HTML; request the image thumbnail instead.
+        const driveId = tools.driveFileId(url);
+        const imageUrl = driveId ? `/_drive_image?id=${encodeURIComponent(driveId)}` : tools.safeDocumentUrl(url);
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 20000);
+        try {
+          const response = await fetch(imageUrl, { credentials:driveId ? 'same-origin' : 'omit', cache:'no-store', signal:controller.signal });
+          if (!response.ok) {
+            let reason = '';
+            try { reason = (await response.json()).error || ''; } catch (_) { /* Static hosts may return HTML. */ }
+            throw new Error(reason || `Could not read the receipt (HTTP ${response.status}). Use the updated authenticated Eejo server; static hosting cannot proxy Drive images.`);
+          }
+          const blob = await response.blob();
+          if (!blob.type.startsWith('image/')) throw new Error('The receipt proxy did not return an image. Sign in to the updated Eejo server and check Drive sharing access.');
+          return blob;
+        } catch (error) {
+          if (error.name === 'AbortError') throw new Error('Timed out while fetching the existing receipt. Download/open the screenshot and select it here to rescan.');
+          if (error instanceof TypeError || /failed to fetch|networkerror|load failed/i.test(error.message || '')) {
+            throw new Error('The browser cannot fetch this Drive screenshot for OCR (network/CORS restriction). Open/download the receipt and select the image here, then rescan.');
+          }
+          throw error;
+        } finally { clearTimeout(timeout); }
+      }
+
+      function paymentInputs(controls) {
+        return {
+          idInput:controls['PaymentOCR.transactionId'], dateInput:controls['PaymentOCR.dateTime'],
+          amountInput:controls['PaymentOCR.amount'], upiInput:controls['PaymentOCR.receiverUpiId']
+        };
+      }
+
+      async function readSwimmerPayment(swimmer, button, editor) {
+        if (!beginScan('Rescan receipt from Drive', 1)) return;
+        let success = false;
+        const originalLabel = button.textContent;
+        button.disabled = true;
+        button.textContent = 'Extracting…';
+        setStatus(`Extracting payment details for ${swimmer.name}. Keep this page open; mobile OCR may take a little while…`);
+        try {
+          if (typeof PaymentReceipt === 'undefined' || typeof PaymentReceipt.recognize !== 'function') {
+            throw new Error('The receipt OCR component did not load. Check your internet connection, then reload the page.');
+          }
+          const current = transactionResults.get(swimmer.rosterKey) || tools.paymentTransaction(swimmer);
+          const extracted = await scanExistingReceipt(swimmer, 0, 1);
+          if (!extracted) throw new Error('No existing payment screenshot URL is saved for this swimmer.');
+          const detected = {
+            transactionId:text(extracted.transactionId), dateTime:text(extracted.dateTime),
+            amount:text(extracted.amount), receiverUpiId:text(extracted.receiverUpiId)
+          };
+          if (!detected.transactionId && !detected.dateTime) throw new Error('OCR found no transaction ID or date/time. Try a clearer receipt image. Existing values have been kept.');
+          editor.idInput.value = detected.transactionId || editor.idInput.value;
+          editor.dateInput.value = detected.dateTime || editor.dateInput.value;
+          editor.amountInput.value = detected.amount || editor.amountInput.value;
+          editor.upiInput.value = detected.receiverUpiId || editor.upiInput.value;
+          transactionResults.set(swimmer.rosterKey, {
+            ...current,
+            transactionId:editor.idInput.value.trim(),
+            dateTime:editor.dateInput.value.trim(),
+            amount:editor.amountInput.value.trim(),
+            receiverUpiId:editor.upiInput.value.trim()
+          });
+          scanLog(swimmer, 'STAGED', `Transaction ID: ${editor.idInput.value}; Date/time: ${editor.dateInput.value}; Amount: ${editor.amountInput.value || '(none)'}; Receiver UPI: ${editor.upiInput.value || '(none)'}. Click Save all swimmer changes to write to Firebase; nothing is saved automatically.`);
+          success = true;
+          setStatus(`Receipt scan complete for ${swimmer.name}. Detected values replace the old values; fields not detected were kept. Review and save the swimmer to Firebase.`);
+        } catch (error) {
+          const message = error instanceof TypeError || /failed to fetch|networkerror|load failed/i.test(error.message || '')
+            ? 'Could not load the OCR engine. Check the internet connection, reload the page, then choose the receipt image and rescan.'
+            : error.message || 'Could not read payment details.';
+          setStatus(message, true);
+          scanLog(swimmer, 'ERROR', message);
+        } finally {
+          scanProgress(1, 1, success ? `${swimmer.name}: scan complete. Review and save.` : `${swimmer.name}: scan failed. See detailed log.`);
+          scanInProgress = false;
+          button.disabled = false; button.textContent = originalLabel;
+        }
+      }
+
+      function startSwimmerPaymentRescan(swimmer, button, editor) {
+        return readSwimmerPayment(swimmer, button, editor);
+      }
+
+      async function rescanMissingTransactions() {
+        if (!beginScan('Rescan missing transactions from Drive', loadedSwimmers.length)) return;
+        const button = document.getElementById('rescanMissing');
+        button.disabled = true;
+        document.getElementById('loadButton').disabled = true;
+        let scanned = 0, failed = 0, unavailable = 0, skipped = 0, noDetails = 0;
+        const errors = [];
+        try {
+          if (typeof PaymentReceipt === 'undefined') throw new Error('The OCR component did not load. Reload the page.');
+          const swimmers = loadedSwimmers.slice();
+          for (const [index, swimmer] of swimmers.entries()) {
+            const current = transactionResults.get(swimmer.rosterKey) || tools.paymentTransaction(swimmer);
+            if (current.transactionId && current.dateTime) {
+              skipped++;
+              scanLog(swimmer, 'SKIP', `Existing Transaction ID: ${current.transactionId}; Date/time: ${current.dateTime}. No scan needed.`);
+              scanProgress(index + 1, swimmers.length, `${swimmer.name}: existing details kept.`);
+              continue;
+            }
+            setStatus(`Rescanning existing Drive receipts: ${index + 1} of ${swimmers.length} · ${swimmer.name}…`);
+            try {
+              const extracted = await scanExistingReceipt(swimmer, index, swimmers.length);
+              if (!extracted) { unavailable++; scanLog(swimmer, 'UNAVAILABLE', 'No saved payment screenshot URL.'); continue; }
+              if (!text(extracted.transactionId) && !text(extracted.dateTime)) {
+                noDetails++; scanLog(swimmer, 'NO DETAILS', 'OCR finished without detecting a transaction ID or payment date/time. Existing fields kept.'); continue;
+              }
+              const staged = {
+                ...current,
+                transactionId:current.transactionId || text(extracted.transactionId),
+                dateTime:current.dateTime || text(extracted.dateTime),
+                amount:current.amount || text(extracted.amount),
+                receiverUpiId:current.receiverUpiId || text(extracted.receiverUpiId)
+              };
+              transactionResults.set(swimmer.rosterKey, staged);
+              scanLog(swimmer, 'STAGED', `Transaction ID: ${staged.transactionId || '(missing)'}; Date/time: ${staged.dateTime || '(missing)'}; Amount: ${staged.amount || '(none)'}; Receiver UPI: ${staged.receiverUpiId || '(none)'}. Existing fields preserved; select the swimmer and Save all swimmer changes to write to Firebase.`);
+              scanned++;
+            } catch (error) {
+              failed++; errors.push(`${swimmer.name}: ${error.message}`);
+              scanLog(swimmer, 'ERROR', error.message || String(error));
+            } finally {
+              scanProgress(index + 1, swimmers.length, `${swimmer.name}: processed`, `${scanned} scanned · ${failed} failed · ${unavailable} no image · ${skipped} kept · ${noDetails} no details`);
+            }
+          }
+          renderSelectedSwimmer();
+          const summary = `Rescanned ${scanned} Drive receipt(s); ${failed} failed; ${unavailable} had no screenshot URL; ${skipped} existing entries kept; ${noDetails} had no detectable details. Review and save each changed swimmer to Firebase.`;
+          setStatus(summary + (errors.length ? ` First error: ${errors[0]}` : ''), failed > 0);
+          scanLog(null, 'FINISHED', summary);
+          scanProgress(swimmers.length, swimmers.length, 'Scan complete. See detailed log.', summary);
+        } catch (error) { setStatus(error.message, true); scanLog(null, 'ERROR', error.message); }
+        finally { scanInProgress = false; button.disabled = false; document.getElementById('loadButton').disabled = false; }
+      }
+
+      function exportTransactions() {
+        const safeMeet = loadedMeetKey.replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 60) || 'meet';
+        const { rows, withTransaction } = tools.transactionRows(loadedSwimmers, transactionResults);
+        const blob = new Blob(['\ufeff', tools.buildTransactionCsv(rows)], { type:'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `Eejo_Transactions_${safeMeet}.csv`;
+        document.body.appendChild(link); link.click(); link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setStatus(`Exported all ${rows.length} swimmer(s); ${withTransaction} have transaction details and ${rows.length - withTransaction} are blank. Receipts were not scanned.`);
+      }
+
+      async function prepareWhatsAppGroup() {
+        const contacts = tools.phoneContacts(loadedSwimmers);
+        if (!contacts.length) { setStatus('No phone numbers are available to prepare WhatsApp contacts.', true); return; }
+        window.open('https://web.whatsapp.com/', '_blank', 'noopener,noreferrer');
+        downloadVCard(contacts);
+        try {
+          await copyText(contacts.map(contact => contact.phone).join('\n'));
+          setStatus(`Prepared ${contacts.length} unique contacts: downloaded a VCF contact file, copied the numbers, and opened WhatsApp Web. Import the VCF into your phone contacts, then create a group and add the contacts. Make sure numbers include country codes.`);
+        } catch (error) {
+          setStatus(`Downloaded a VCF with ${contacts.length} unique contacts and opened WhatsApp Web, but copying failed: ${error.message} Import the VCF into your phone contacts, then create a group. Check country codes.`);
+        }
+      }
+
+      async function loadMeet(meetValue, heatValue) {
+        const meetKey = tools.safeMeetKey(meetValue);
+        const heatName = text(heatValue);
+        const [eventDetails, roster, eventConfig] = await Promise.all([
+          fetchMeetPart(meetKey, 'EventDetails'),
+          fetchMeetPart(meetKey, 'SwimmerDetails'),
+          fetchEventConfiguration(meetKey)
+        ]);
+        loadedSwimmers = tools.allSwimmers(roster || {});
+        if (!loadedSwimmers.length) throw new Error('This meet has no swimmer records in SwimmerDetails.');
+        loadedMeetKey = meetKey;
+        loadedEventConfig = eventConfig;
+        transactionResults = new Map();
+        heatLaneByName = new Map();
+        let preferredRosterKey = '';
+        let heatMessage = '';
+        if (heatName) {
+          try {
+            const found = tools.findHeat({ EventDetails:eventDetails }, heatName);
+            const heatEntries = tools.heatSwimmers(found.heat, roster || {});
+            heatEntries.forEach(swimmer => heatLaneByName.set(swimmer.name.normalize('NFKC').replace(/\s+/g, ' ').trim().toLocaleLowerCase(), swimmer.lane));
+            preferredRosterKey = heatEntries.find(swimmer => swimmer.rosterKey)?.rosterKey || '';
+            heatMessage = `Heat ${found.heat.HeatID || found.heatKey} · ${heatEntries.length} swimmer(s)`;
+          } catch (error) { heatMessage = error.message || `Heat not found: ${heatName}`; }
+        }
+        document.getElementById('heatMeta').textContent = `${loadedSwimmers.length} swimmers in meet${heatMessage ? ` · ${heatMessage}` : ''}`;
+        results.classList.remove('hidden');
+        populateSwimmerSelector(preferredRosterKey);
+        const phoneCount = tools.contactValues(loadedSwimmers, 'MobileNumber').length;
+        const emailCount = tools.contactValues(loadedSwimmers, 'MailID').length;
+        setStatus(`Loaded all ${loadedSwimmers.length} swimmer record(s). ${phoneCount} phone number(s) and ${emailCount} email address(es) available to copy.${heatName && !heatLaneByName.size ? ` Heat context: ${heatMessage}; select any swimmer from the roster.` : ''}${!loadedEventConfig ? ' No matching registration event configuration was found; saved events can be retained but not newly selected.' : ''}`);
+      }
+
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        results.classList.add('hidden');
+        document.getElementById('loadButton').disabled = true;
+        setStatus('Loading the full swimmer roster…');
+        try { await loadMeet(meetInput.value, heatInput.value); }
+        catch (error) { setStatus(error.message || 'Could not load swimmer details.', true); }
+        finally { document.getElementById('loadButton').disabled = false; }
+      });
+      ['showProfile', 'showId', 'showPayment'].forEach(id => document.getElementById(id).addEventListener('change', () => {
+        if (!results.classList.contains('hidden')) renderSelectedSwimmer();
+      }));
+      swimmerSelect.addEventListener('change', renderSelectedSwimmer);
+      document.getElementById('copyPhones').addEventListener('click', () => copyAll('MobileNumber', 'phone numbers'));
+      document.getElementById('copyEmails').addEventListener('click', () => copyAll('MailID', 'email IDs'));
+      document.getElementById('exportTransactions').addEventListener('click', exportTransactions);
+      document.getElementById('rescanMissing').addEventListener('click', rescanMissingTransactions);
+      document.getElementById('dismissScanToast').addEventListener('click', () => document.getElementById('scanToast').classList.add('hidden'));
+      document.getElementById('prepareWhatsapp').addEventListener('click', prepareWhatsAppGroup);
+
+      meetInput.value = queryValue('MeetName') || queryValue('MeetKey');
+      heatInput.value = queryValue('HeatName') || queryValue('HeatID');
+      if (meetInput.value) form.requestSubmit();
+    })();
+  </script>
+</body>
+</html>

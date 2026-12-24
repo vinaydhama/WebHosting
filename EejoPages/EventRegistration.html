@@ -164,8 +164,8 @@
           <div class="field"><label for="school">School Name</label><input type="text" id="school" aria-describedby="affiliationHint" placeholder="Enter school name" /></div>
           <div class="field"><label for="clubName">Club Name</label><input type="text" id="clubName" aria-describedby="affiliationHint" placeholder="Enter club name" /></div>
           <p id="affiliationHint" class="field-hint field full">* Enter a school name, a club name, or both.</p>
-          <div class="field"><label for="photoInput">Swimmer Photo</label><input type="file" id="photoInput" accept="image/*" /><p class="field-hint">Maximum file size: 2 MB</p></div>
-          <div class="field"><label for="idProofInput">ID Proof</label><input type="file" id="idProofInput" accept="image/*,.pdf,application/pdf" /><p class="field-hint">Maximum file size: 5 MB</p></div>
+          <div class="field"><label for="photoInput">Swimmer Photo *</label><input type="file" id="photoInput" accept="image/*" required /><p class="field-hint">Required. Maximum file size: 2 MB.</p></div>
+          <div class="field"><label for="idProofInput">ID Proof *</label><input type="file" id="idProofInput" accept="image/*,.pdf,application/pdf" required /><p class="field-hint">Required. Upload an image or PDF (maximum 5 MB).</p></div>
           <div class="field"><label for="dob">Date of Birth *</label><input type="date" id="dob" required /><div id="ageGroupBadge" class="age-badge" style="display:none;"></div></div>
         </div>
         <section id="eventSection" class="event-section" aria-labelledby="eventTitle">
@@ -191,7 +191,7 @@
             <div class="field"><label for="paymentDateTime">Payment Date and Time *</label><input type="text" id="paymentDateTime" placeholder="e.g., 19 Dec 2026, 10:30 AM" disabled /><p class="field-hint">Enter a complete date and time if either is missing.</p></div>
           </div>
         </section>
-        <p class="registration-note">Register or update your events. Repeat submissions automatically update your latest entry.</p>
+        <p class="registration-note">Your swimmer details and uploaded documents are saved to Firebase and Google Drive. The swimmer photo is also used for your ID card.</p>
         <div id="submitProgress" class="submit-progress" role="dialog" aria-modal="true" aria-labelledby="submitProgressText" hidden>
           <div class="progress-card">
             <div class="progress-art">
@@ -228,9 +228,173 @@
     </form>
   </div>
 
-  <script src="payment-ocr.js"></script>
   <script>
-    let appsScriptUrl;
+    /* Payment receipt OCR (inlined from payment-ocr.js). */
+    const PaymentReceipt = (() => {
+      let libraryPromise;
+
+      function loadLibrary() {
+        if (window.Tesseract) return Promise.resolve(window.Tesseract);
+        if (!libraryPromise) {
+          libraryPromise = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+            script.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error('OCR library unavailable'));
+            script.onerror = () => reject(new Error('OCR library unavailable'));
+            document.head.appendChild(script);
+          }).catch(error => { libraryPromise = null; throw error; });
+        }
+        return libraryPromise;
+      }
+
+      function extract(text) {
+        const lines = String(text || '').replace(/\r/g, '').split('\n').map(line => line.trim()).filter(Boolean);
+        const content = lines.join('\n');
+        const amountMatch = content.match(/(?:₹|\bINR\b|\bRs\.?\s*)(?:\s*[:\-]?\s*)(\d[\d,]*(?:\.\d{1,2})?)/i) ||
+          content.match(/\b(?:amount(?:\s+paid)?|paid|total(?:\s+amount)?)\b\s*[:\-]?\s*(?:₹|INR|Rs\.?)?\s*(\d[\d,]*(?:\.\d{1,2})?)(?![\d/:])/i);
+        const headerLines = [];
+        for (const line of lines.slice(0, 12)) {
+          if (/\b(?:account|transaction\s*(?:id|no|number)|utr|reference\s*(?:id|no|number))\b/i.test(line)) break;
+          headerLines.push(line);
+        }
+        const formattedAmounts = headerLines.flatMap(line => {
+          const match = line.match(/^\s*(\d{1,3}(?:,\d{2,3})+(?:\.\d{2})?|\d+\.\d{2})\s*$/);
+          return match ? [match[1]] : [];
+        });
+        const fallbackAmount = formattedAmounts.length === 1 ? formattedAmounts[0] : '';
+        const transactionLabel = /\b(?:UPI\s*(?:transaction|txn)\s*(?:id|no\.?|number|reference)|(?:transaction|txn)\s*(?:id|no\.?|number|reference(?:\s*(?:id|no\.?|number))?)|UTR(?:\s*(?:id|no\.?|number))?|(?:UPI\s*)?reference\s*(?:id|no\.?|number)|UPI\s*(?:ref|reference)\s*(?:id|no\.?|number)?)\b/i;
+        let transactionId = '';
+        for (let i = 0; i < lines.length; i++) {
+          const label = lines[i].match(transactionLabel);
+          if (!label) continue;
+          const rest = lines[i].slice(label.index + label[0].length).replace(/\bdate\s*(?:&|and)\s*time\b/i, '').trim();
+          const candidates = [rest];
+          for (let j = i + 1; j < Math.min(i + 4, lines.length); j++) {
+            if (/\b(?:to\s+upi|receiver|recipient|beneficiary|remarks?|from|sender|paid\s+by|debited\s+account)\b/i.test(lines[j]) || transactionLabel.test(lines[j])) break;
+            candidates.push(lines[j].replace(/\bdate\s*(?:&|and)\s*time\b/i, '').trim());
+          }
+          for (const candidate of candidates) {
+            const match = candidate.match(/^\s*[:#\-]?\s*([a-z0-9][a-z0-9_-]{5,63})(?=\s|$)/i);
+            if (match && /\d/.test(match[1])) { transactionId = match[1]; break; }
+          }
+          if (transactionId) break;
+        }
+        if (!transactionId) transactionId = content.match(/\bUPI\s*[:#]\s*(\d{6,32})(?![\w@-]|\.\w)/i)?.[1] || '';
+        const upiPattern = /[a-z0-9][a-z0-9._-]*@[a-z0-9][a-z0-9._-]*/ig;
+        const receiverLabel = /\b(?:paid\s+to|sent\s+to|transferred\s+to|receiver|recipient|beneficiary|to\s+(?:upi|vpa)|to\b)/i;
+        const senderLabel = /\b(?:from|sender|paid\s+by|payer|debited\s+from)\b/i;
+        let receiverUpiId = '';
+        for (let i = 0; i < lines.length; i++) {
+          const label = lines[i].match(receiverLabel);
+          if (!label) continue;
+          const candidates = [lines[i].slice(label.index)];
+          for (let j = i + 1; j < Math.min(i + 4, lines.length); j++) {
+            if (senderLabel.test(lines[j]) || transactionLabel.test(lines[j])) break;
+            candidates.push(lines[j]);
+          }
+          const match = candidates.join(' ').match(upiPattern);
+          if (match) { receiverUpiId = match[0]; break; }
+        }
+        if (!receiverUpiId) {
+          const matches = [...content.matchAll(upiPattern)];
+          if (matches.length === 1) {
+            const index = lines.findIndex(line => line.includes(matches[0][0]));
+            const context = [lines[index - 1] || '', lines[index] || ''].join(' ');
+            if (!senderLabel.test(context)) receiverUpiId = matches[0][0];
+          }
+        }
+        const datePattern = /\b(?:\d{4}[\/-]\d{1,2}[\/-]\d{1,2}|\d{1,2}[\/-]\d{1,2}[\/-](?:\d{4}|\d{2})|\d{1,2}[\/-](?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[\/-](?:\d{4}|\d{2})|\d{1,2}(?:st|nd|rd|th)?\s+[a-z]{3,9}(?:[\s,]+|\s*['’]\s*)(?:\d{4}|\d{2})|[a-z]{3,9}\s+\d{1,2}(?:st|nd|rd|th)?[,]?\s+(?:\d{4}|\d{2}))\b/i;
+        const timePattern = /\b\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:AM|PM))?\b/i;
+        const dateLines = lines.map((line, index) => ({ index, match: line.match(datePattern) })).filter(item => item.match);
+        const datedLine = dateLines.find(item => lines.slice(Math.max(0, item.index - 2), item.index + 1).some(line => /\bdate\b/i.test(line))) || dateLines[0];
+        const date = datedLine?.match[0] || '';
+        let time = '';
+        if (datedLine) {
+          const line = lines[datedLine.index];
+          const afterDate = line.slice(datedLine.match.index + date.length);
+          const beforeDate = line.slice(0, datedLine.match.index);
+          time = afterDate.match(timePattern)?.[0] || beforeDate.match(timePattern)?.[0] || '';
+          if (!time && lines[datedLine.index + 1]) {
+            time = lines[datedLine.index + 1].match(/^\s*(\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:AM|PM))?)\b/i)?.[1] || '';
+          }
+        }
+        return {
+          amount: (amountMatch?.[1] || fallbackAmount).replace(/,/g, ''),
+          transactionId,
+          receiverUpiId,
+          dateTime: [date, time].filter(Boolean).join(', ')
+        };
+      }
+
+      async function recognize(file) {
+        const tesseract = await loadLibrary();
+        const worker = await tesseract.createWorker('eng');
+        try {
+          await worker.setParameters({ tessedit_pageseg_mode: '11' });
+          const result = await worker.recognize(file);
+          const details = extract(result.data.text);
+          if ((!details.dateTime || !/\d{1,2}:\d{2}/.test(details.dateTime)) && typeof createImageBitmap === 'function') {
+            try {
+              const bitmap = await createImageBitmap(file);
+              const canvas = document.createElement('canvas');
+              canvas.width = bitmap.width;
+              canvas.height = Math.max(1, Math.round(bitmap.height * 0.25));
+              const context = canvas.getContext('2d');
+              if (context) {
+                context.drawImage(bitmap, 0, 0);
+                await worker.setParameters({ tessedit_pageseg_mode: '6' });
+                const header = extract((await worker.recognize(canvas)).data.text);
+                if (!details.dateTime || (header.dateTime && header.dateTime.startsWith(details.dateTime))) details.dateTime = header.dateTime || details.dateTime;
+                if (!details.amount) details.amount = header.amount;
+              }
+              bitmap.close();
+            } catch (_) { /* Keep the first pass and allow manual entry. */ }
+          }
+          return details;
+        } finally {
+          await worker.terminate();
+        }
+      }
+
+      return { extract, recognize };
+    })();
+  </script>
+  <script>
+    /* Firebase meet/swimmer helper (inlined from EventRegistrationFirebase.js). */
+    (function (root) {
+      'use strict';
+      const baseUrl = 'https://riviera-certificates-test-default-rtdb.firebaseio.com/Eejo/Events';
+
+      function key(value, label) {
+        if (typeof value !== 'string' || !value.trim() || /[.#$\[\]\/\u0000-\u001f\u007f]/.test(value)) {
+          throw new Error(`${label} is missing or contains characters Firebase does not allow.`);
+        }
+        return value.trim();
+      }
+      function meetKey(config) {
+        return key(config?.FireBaseName, 'Event configuration FireBaseName');
+      }
+      function normalizeName(value) {
+        const name = String(value ?? '').normalize('NFKC')
+          .replace(/[.#$\[\]\/\\\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, '')
+          .replace(/\s+/g, ' ').trim();
+        if (!/[\p{L}\p{N}]/u.test(name)) throw new Error('Enter a swimmer name containing letters or numbers.');
+        if (new TextEncoder().encode(name).length > 768) throw new Error('Swimmer name is too long for a Firebase key.');
+        return key(name, 'Swimmer name');
+      }
+      function meetUrl(meet) {
+        return `${baseUrl}/${encodeURIComponent(key(meet, 'MeetName'))}`;
+      }
+      async function checkMeet(meet) {
+        const response = await root.fetch(`${meetUrl(meet)}/MeetName.json`);
+        if (!response.ok) throw new Error('Could not verify the Firebase meet. Check access and try again.');
+        if (!await response.json()) throw new Error('The meet configured by FireBaseName does not exist in Firebase.');
+      }
+      root.EventRegistrationFirebase = { meetKey, checkMeet, normalizeName };
+    })(window);
+  </script>
+  <script>
+    let registrationMeetKey;
     let eventRules = [
       { ageGroup: 'G01', minYear: 2013, maxYear: 2014, eventName: '25 FS', description: '25m Freestyle' },
       { ageGroup: 'G01', minYear: 2013, maxYear: 2014, eventName: '25 Fly', description: '25m Butterfly' },
@@ -255,7 +419,7 @@
     const eejoManagerUrl = 'https://tinytechniques.com/Swimming/Eejo_Portal/html/Eejo_Intro.html';
     const qrServiceUrl = 'https://api.qrserver.com/v1/create-qr-code/';
     let deadline;
-    let hasConfiguredEventRules = false;
+    let registrationWebAppUrl = null;
     let configuredGroups = null;
     let configuredEvents = null;
     let meetBannerUrl = null;
@@ -271,6 +435,7 @@
       dateTime: document.getElementById('paymentDateTime')
     };
     let paymentOcrGeneration = 0;
+    let paymentOcrPromise = Promise.resolve();
 
     function updatePaymentMode() {
       const cash = cashPayment.checked;
@@ -299,8 +464,13 @@
     }
 
     cashPayment.addEventListener('change', updatePaymentMode);
+    updatePaymentMode();
 
-    paymentScreenshot.addEventListener('change', async () => {
+    paymentScreenshot.addEventListener('change', () => {
+      paymentOcrPromise = extractPaymentScreenshot();
+    });
+
+    async function extractPaymentScreenshot() {
       const generation = ++paymentOcrGeneration;
       const file = paymentScreenshot.files[0];
       if (cashPayment.checked) {
@@ -331,7 +501,7 @@
       } finally {
         window.clearTimeout(timeoutId);
       }
-    });
+    }
 
     function getQrCodeUrl(size) {
       return `${qrServiceUrl}?size=${size}x${size}&format=png&data=${encodeURIComponent(eejoManagerUrl)}`;
@@ -447,6 +617,8 @@
       return uploadSizeError(photoFile, uploadSizeLimits.photo, 'Swimmer photo') ||
         uploadSizeError(idProofFile, uploadSizeLimits.idProof, 'ID proof') ||
         uploadSizeError(paymentFile, uploadSizeLimits.payment, 'Payment screenshot') ||
+        (photoFile && !photoFile.type.startsWith('image/') ? 'Swimmer photo must be an image.' : null) ||
+        (idProofFile && !(idProofFile.type.startsWith('image/') || idProofFile.type === 'application/pdf') ? 'ID proof must be an image or PDF.' : null) ||
         (paymentFile && !paymentFile.type.startsWith('image/') ? 'Payment screenshot must be an image.' : null);
     }
 
@@ -461,11 +633,42 @@
           const [header, base64] = String(reader.result).split(',');
           const mimeType = header?.match(/:(.*?);/)?.[1] || file.type || 'application/octet-stream';
           if (!base64) return reject(new Error(`Could not read ${file.name}.`));
-          resolve({ fileName: file.name, mimeType, base64 });
+          resolve({ fileName: file.name, mimeType, base64, base64Data: reader.result });
         };
         reader.onerror = () => reject(reader.error || new Error(`Could not read ${file.name}.`));
         reader.readAsDataURL(file);
       });
+    }
+
+    function toUploadDescriptor(file) {
+      return { base64Data: file.base64Data, mimeType: file.mimeType, fileName: file.fileName };
+    }
+
+    async function submitRegistrationToAppsScript(userInfo, files) {
+      if (!registrationWebAppUrl) throw new Error('This event has no Apps Script registrationLink configured.');
+      const safeUserInfo = {
+        ...userInfo,
+        fullName: EventRegistrationFirebase.normalizeName(userInfo?.fullName)
+      };
+      let response;
+      try {
+        response = await fetch(registrationWebAppUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ userInfo: safeUserInfo, files }),
+          redirect: 'follow'
+        });
+      } catch (error) {
+        throw new Error('Could not reach the Apps Script registration endpoint. Check its deployment and cross-origin access settings. ' + (error?.message || ''));
+      }
+      const responseText = await response.text();
+      let result;
+      try { result = JSON.parse(responseText); }
+      catch (_) { throw new Error(`Apps Script returned a non-JSON response (HTTP ${response.status}). Verify that its deployed doPost handler returns JSON.`); }
+      if (!response.ok || !result?.success || !result.registrationId || !result.documents) {
+        throw new Error(result?.error || result?.message || `Apps Script registration failed (HTTP ${response.status}).`);
+      }
+      return result;
     }
 
     function buildUploadFileName(swimmerName, dob, documentType, originalFileName) {
@@ -610,7 +813,7 @@
       if (!eventId || !eventId.trim()) throw new Error('Missing event ID. Open the registration link provided by the event organizer (it must include ?EVN= followed by the event ID).');
       let response;
       try {
-        response = await fetch('Register/Events.json');
+        response = await fetch('../Register/Events.json');
       } catch (_) {
         throw new Error('Could not load event configuration. Open this page through the website or a local web server, then check your connection and refresh.');
       }
@@ -619,6 +822,11 @@
       if (!configurations || !Object.prototype.hasOwnProperty.call(configurations, eventId)) throw new Error('No configuration found for this EVN.');
       const config = configurations[eventId];
       if (!config || typeof config !== 'object') throw new Error('Invalid event configuration.');
+      registrationMeetKey = EventRegistrationFirebase.meetKey(config);
+      registrationWebAppUrl = safeHttpUrl(config.registrationLink);
+      if (!registrationWebAppUrl || !/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec(?:\?.*)?$/i.test(registrationWebAppUrl)) {
+        throw new Error('Invalid or missing registrationLink. Configure the deployed Google Apps Script Web App URL for this event.');
+      }
       if (typeof config.MeetName === 'string' && config.MeetName.trim()) {
         document.getElementById('meetName').textContent = config.MeetName.trim();
         document.title = config.MeetName.trim();
@@ -641,13 +849,6 @@
         const inviteLink = document.getElementById('inviteLink');
         inviteLink.href = inviteUrl;
         inviteLink.hidden = false;
-      }
-      try {
-        const url = new URL(config.registrationLink);
-        if (!['http:', 'https:'].includes(url.protocol)) throw new Error();
-        appsScriptUrl = url.href;
-      } catch (_) {
-        throw new Error('Set a valid HTTP(S) Apps Script URL in registrationLink.');
       }
       deadline = parseDeadline(config.registrationEndDate);
       if (!deadline) throw new Error('Invalid registration end date; use YYYY-MM-DD.');
@@ -680,7 +881,6 @@
             configuredEvents.push({ eventName, groupId, gender, sequence: eventIndex + 1 });
           }
         });
-        hasConfiguredEventRules = true;
       } else if (Object.prototype.hasOwnProperty.call(config, 'eventRules')) {
         if (!Array.isArray(config.eventRules) || config.eventRules.length === 0 || !config.eventRules.every(rule =>
           rule && typeof rule.ageGroup === 'string' && rule.ageGroup.trim() &&
@@ -689,7 +889,6 @@
           (rule.description === undefined || typeof rule.description === 'string')
         )) throw new Error('Invalid event rules in event configuration.');
           eventRules = config.eventRules.map((rule, index) => ({ ...rule, sequence: index + 1 }));
-        hasConfiguredEventRules = true;
       }
 
       const registrationDeadline = document.getElementById('registrationDeadline');
@@ -705,22 +904,8 @@
       }
       createEventSelectors(config.eventsPerSwimmer);
       if (Date.now() > deadline.getTime()) throw new Error('Registration for this event has closed.');
+      await EventRegistrationFirebase.checkMeet(registrationMeetKey);
       fields.disabled = false;
-    }
-
-    async function loadEventRules() {
-      if (hasConfiguredEventRules) return;
-      try {
-        const response = await fetch(appsScriptUrl);
-        if (!response.ok) throw new Error('Rules request failed.');
-        const data = await response.json();
-        if (Array.isArray(data.rules) && data.rules.length > 0) {
-          eventRules = data.rules.map((rule, index) => ({ ...rule, sequence: index + 1 }));
-          if (dobInput.value) updateEligibleEvents();
-        }
-      } catch (err) {
-        console.warn('Using default event rules (could not fetch from Sheet):', err);
-      }
     }
 
     function loadCardImage(src) {
@@ -1116,9 +1301,15 @@
         showError(uploadError);
         return;
       }
-      // Ignore OCR results that arrive after submission starts.
-      paymentOcrGeneration++;
+      try {
+        const nameInput = document.getElementById('name');
+        nameInput.value = EventRegistrationFirebase.normalizeName(nameInput.value);
+      } catch (error) {
+        showError(error.message);
+        return;
+      }
       submitBtn.disabled = true;
+      paymentScreenshot.disabled = true;
       submitBtn.textContent = 'Submitting...';
       downloadCardBtn.hidden = true;
       submitProgress.classList.remove('complete');
@@ -1132,6 +1323,7 @@
       const selectedEvents = eventSelects.map(sel => sel.value);
       const payload = {
         EVN: eventId,
+        MeetName: registrationMeetKey,
         name: document.getElementById('name').value.trim(),
         gender: document.getElementById('gender').value,
         mobile: document.getElementById('mobile').value.trim(),
@@ -1146,67 +1338,59 @@
       };
       selectedEvents.forEach((value, index) => { payload[`event${index + 1}`] = value; });
       try {
+        // OCR is optional and has a 30-second timeout; do not discard results that are still in flight.
+        await paymentOcrPromise;
+        paymentOcrGeneration++;
+        const selectedEvent = payload.events[0];
+        payload.group = configuredGroups
+          ? configuredEvents.find(event => event.eventName === selectedEvent)?.groupId
+          : eventRules.find(rule => rule.eventName === selectedEvent)?.ageGroup;
+        if (!payload.group) throw new Error('Could not determine the swimmer age group.');
         const photoFile = document.getElementById('photoInput').files[0];
         const idProofFile = document.getElementById('idProofInput').files[0];
         const paymentFile = paymentScreenshot.files[0];
-        const isCash = cashPayment.checked;
-        setProgressStep('detailsProgressStep', 'complete', 'Registration details added');
-        setProgressStep('photoProgressStep', photoFile ? 'in-progress' : 'skipped', photoFile ? 'Preparing profile photo...' : 'No profile photo selected');
-        setProgressStep('idProofProgressStep', idProofFile ? 'in-progress' : 'skipped', idProofFile ? 'Preparing ID upload...' : 'No ID proof selected');
-        setProgressStep('paymentProgressStep', 'in-progress', paymentFile ? 'Preparing payment screenshot...' : 'Preparing cash payment details...');
-        const [photo, idProof, paymentImage] = await Promise.all([
+        setProgressStep('detailsProgressStep', 'in-progress', 'Preparing Firebase swimmer details...');
+        setProgressStep('photoProgressStep', 'in-progress', 'Preparing profile photo...');
+        setProgressStep('idProofProgressStep', 'in-progress', 'Preparing ID proof...');
+        setProgressStep('paymentProgressStep', 'in-progress', 'Preparing payment screenshot...');
+        const [photo, idProof, payment] = await Promise.all([
           readFileAsBase64(photoFile, uploadSizeLimits.photo),
           readFileAsBase64(idProofFile, uploadSizeLimits.idProof),
           readFileAsBase64(paymentFile, uploadSizeLimits.payment)
         ]);
-        if (photo) photo.fileName = buildUploadFileName(payload.name, payload.dob, 'Profile', photo.fileName);
-        if (idProof) idProof.fileName = buildUploadFileName(payload.name, payload.dob, 'ID', idProof.fileName);
+        photo.fileName = buildUploadFileName(payload.name, payload.dob, 'Profile', photo.fileName);
+        idProof.fileName = buildUploadFileName(payload.name, payload.dob, 'IDProof', idProof.fileName);
+        payment.fileName = buildUploadFileName(payload.name, payload.dob, 'Payment', payment.fileName);
         payload.photo = photo;
-        payload.idProof = idProof;
-        if (paymentImage) paymentImage.fileName = buildUploadFileName(payload.name, payload.dob, 'Payment', paymentImage.fileName);
-        const receiver = paymentInputs.receiverUpiId.value.trim();
-        payload.payment = {
-          method: isCash ? 'Cash' : 'UPI',
-          amount: paymentInputs.amount.value.trim(),
-          transactionId: isCash ? '' : paymentInputs.transactionId.value.trim(),
-          receiver: isCash ? receiver : '',
-          receiverUpiId: isCash ? '' : receiver,
-          dateTime: paymentInputs.dateTime.value.trim()
-        };
-        payload.paymentScreenshot = paymentImage;
-        payload.paymentMethod = payload.payment.method;
-        payload.paymentAmount = payload.payment.amount;
-        payload.paymentTransactionId = payload.payment.transactionId;
-        payload.paymentReceiver = payload.payment.receiver;
-        payload.paymentReceiverUpiId = payload.payment.receiverUpiId;
-        payload.paymentDateTime = payload.payment.dateTime;
-        setProgressStep('photoProgressStep', photo ? 'in-progress' : 'skipped', photo ? 'Profile photo upload in progress...' : 'No profile photo selected');
-        setProgressStep('idProofProgressStep', idProof ? 'in-progress' : 'skipped', idProof ? 'ID upload in progress...' : 'No ID proof selected');
-        setProgressStep('paymentProgressStep', 'in-progress', paymentImage ? 'Sending payment screenshot and details...' : 'Sending cash payment details...');
         await new Promise(resolve => requestAnimationFrame(resolve));
-        const debugPayload = {
-          ...payload,
-          payment: '[omitted from console]',
-          paymentAmount: '[omitted from console]',
-          paymentTransactionId: '[omitted from console]',
-          paymentReceiver: '[omitted from console]',
-          paymentReceiverUpiId: '[omitted from console]',
-          paymentDateTime: '[omitted from console]',
-          photo: photo ? { fileName: photo.fileName, mimeType: photo.mimeType, base64: '[omitted from console]' } : null,
-          idProof: idProof ? { fileName: idProof.fileName, mimeType: idProof.mimeType, base64: '[omitted from console]' } : null,
-          paymentScreenshot: paymentImage ? { fileName: paymentImage.fileName, mimeType: paymentImage.mimeType, base64: '[omitted from console]' } : null
-        };
-        console.log('Final registration data sent (file contents omitted):', debugPayload);
-        const response = await fetch(appsScriptUrl, {
-          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload)
+        setProgressStep('detailsProgressStep', 'in-progress', 'Uploading documents and saving Apps Script registration...');
+        const registration = await submitRegistrationToAppsScript({
+          EVN: payload.EVN,
+          MeetName: payload.MeetName,
+          fullName: payload.name,
+          email: payload.email,
+          phone: payload.mobile,
+          gender: payload.gender,
+          school: payload.school,
+          clubName: payload.clubName,
+          dob: payload.dob,
+          group: payload.group,
+          events: payload.events,
+          paymentOcr: {
+            transactionId: paymentInputs.transactionId.value.trim(),
+            dateTime: paymentInputs.dateTime.value.trim()
+          }
+        }, {
+          profilePhoto: toUploadDescriptor(photo),
+          idProof: toUploadDescriptor(idProof),
+          paymentScreenshot: toUploadDescriptor(payment)
         });
-        if (!response.ok) throw new Error('Submission request failed.');
-        const result = await response.json();
-        if (!result.success) throw new Error(result.message || 'Submission failed.');
-        setProgressStep('detailsProgressStep', 'complete', 'Registration details added');
-        setProgressStep('photoProgressStep', photo ? 'complete' : 'skipped', photo ? 'Profile photo uploaded' : 'No profile photo selected');
-        setProgressStep('idProofProgressStep', idProof ? 'complete' : 'skipped', idProof ? 'ID proof uploaded' : 'No ID proof selected');
-        setProgressStep('paymentProgressStep', 'complete', paymentImage ? 'Payment screenshot and details sent' : 'Cash payment details sent');
+        setProgressStep('photoProgressStep', 'complete', 'Profile photo uploaded');
+        setProgressStep('idProofProgressStep', 'complete', 'ID proof uploaded');
+        setProgressStep('paymentProgressStep', 'complete', 'Payment screenshot uploaded');
+        const result = { success: true, registrationId: registration.registrationId, message: 'Registration saved successfully!' };
+        setProgressStep('detailsProgressStep', 'complete', 'Swimmer record saved in Firebase');
+        setProgressStep('photoProgressStep', 'complete', 'Profile photo uploaded and saved');
         const groupNames = configuredGroups
           ? configuredGroups.filter(group => payload.dob >= group.from && payload.dob <= group.to).map(group => group.name)
           : [...new Set(eventRules.filter(rule => Number(payload.dob.slice(0, 4)) >= rule.minYear && Number(payload.dob.slice(0, 4)) <= rule.maxYear).map(rule => rule.ageGroup))];
@@ -1230,6 +1414,7 @@
       } finally {
         if (!submittedCardData || statusMsg.classList.contains('error')) submitProgress.hidden = true;
         submitBtn.disabled = false;
+        paymentScreenshot.disabled = false;
         submitBtn.textContent = 'Register Swimmer';
       }
     });
@@ -1238,7 +1423,6 @@
       const configurationStatus = document.getElementById('configurationStatus');
       configurationStatus.textContent = '';
       configurationStatus.className = 'status';
-      return loadEventRules();
     }).catch(err => {
       const configurationStatus = document.getElementById('configurationStatus');
       configurationStatus.textContent = err.message || 'Could not load event configuration. Please check your connection and refresh the page.';

@@ -1713,6 +1713,7 @@
         }
 
         function getEventStatusState(event) {
+            if (String(event?.eventStatus ?? '').trim() === '6') return 'completed';
             const heatStates = getHeatEntries(event).map(([, heat]) => getHeatStatusState(heat));
             const eventState = getStatusState(event?.eventStatus ?? event?.EventStatus ?? event?.status);
             if (eventState === "canceled" || eventState === "completed") return eventState;

@@ -15,6 +15,7 @@
 
   <!-- Bootstrap 3.3.2 -->
   <link href="../bootstrap/css/bootstrap.min.css" rel="stylesheet" type="text/css" />
+  <link href="../bootstrap/css/EejoIcons.css" rel="stylesheet" type="text/css" />
   <!-- Font Awesome Icons -->
   <link href="https://maxcdn.bootstrapcdn.com/font-awesome/4.3.0/css/font-awesome.min.css" rel="stylesheet"
     type="text/css" />
@@ -29,7 +30,7 @@
 </head>
 
 <!-- Toast container -->
-<div id="app-toast" class="app-toast" aria-live="polite" aria-atomic="true"></div>
+<div id="app-toast" class="app-toast" aria-live="polite" aria-atomic="true" data-error-duration="20000"></div>
 
 <style>
   .top-nav {
@@ -122,6 +123,8 @@
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
     font: 500 14px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
     pointer-events: none;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
   }
 
   .app-toast.show {
@@ -149,6 +152,18 @@
     gap: 10px;
   }
 
+  .app-toast .toast-dismiss {
+    pointer-events: auto;
+    margin-left: 12px;
+    padding: 0 5px;
+    border: 0;
+    color: inherit;
+    background: transparent;
+    font: bold 22px/1 system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .app-toast .toast-dismiss:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+
   .spinner {
     width: 16px;
     height: 16px;
@@ -164,39 +179,6 @@
     }
   }
 </style>
-
-<script>
-  function showToast(message, { type = 'info', duration = 3200, persistent = false } = {}) {
-    const el = document.getElementById('app-toast');
-    if (!el) return;
-    el.classList.remove('success', 'error', 'loading', 'show');
-
-    // Render message (support spinner for loading)
-    if (type === 'loading') {
-      el.innerHTML = `<span class="row"><span class="spinner" aria-hidden="true"></span><span>${message}</span></span>`;
-      el.classList.add('loading');
-    } else {
-      el.textContent = message;
-      if (type === 'success') el.classList.add('success');
-      else if (type === 'error') el.classList.add('error');
-    }
-    el.classList.add('show');
-
-    // Auto-hide unless persistent
-    clearTimeout(el.__timer);
-    if (!persistent) {
-      el.__timer = setTimeout(() => el.classList.remove('show'), duration);
-    }
-  }
-
-  function hideToast() {
-    const el = document.getElementById('app-toast');
-    if (!el) return;
-    el.classList.remove('show', 'success', 'error', 'loading');
-    clearTimeout(el.__timer);
-  }
-</script>
-
 
 <style>
   input:invalid {
@@ -236,6 +218,10 @@
   }
 
   .scoped-upload-online[hidden] { display: none !important; }
+  .event-publication-badge { display:inline-block; padding:3px 8px; border:1px solid #39b986; border-radius:999px; color:#b3ffdb; background:#0b4536; font:700 11px/1.3 system-ui,sans-serif; white-space:nowrap; }
+  table.heat-swimmer-table thead tr.heat-meta-row > td.heat-status-cell { flex-wrap:wrap; }
+  table.heat-swimmer-table thead tr.heat-meta-row > td.heat-status-cell .event-publication-badge { flex:0 0 auto; }
+  table.heat-swimmer-table thead tr.heat-meta-row > td.heat-status-cell label { flex-basis:76px; }
 
   /* Print-specific styles */
   @media print {
@@ -299,7 +285,7 @@
     <div class="editor-brand-copy"><span>Meet operations</span><strong>Meet Editor</strong></div>
   </div>
   <nav class="menubar" aria-label="Main menu">
-    <button type="button" class="menu-btn hide-on-print" onclick="refreshMeet()" title="Reload the selected source">↻ Refresh</button>
+    <button type="button" class="menu-btn hide-on-print" onclick="refreshMeet()" title="Reload the selected source"><span class="eejo-icon eejo-icon-refresh" aria-hidden="true"></span> Refresh</button>
     <button type="button" id="mobileTimingProfileButton" class="menu-btn mobile-timing-profile-button hide-on-print" aria-controls="mobileTimingWorkspace" aria-haspopup="dialog">⏱ Timing Focus</button>
     <!-- FILE (top-level) -->
     <div class="menu-item">
@@ -324,7 +310,7 @@
         </li>
 
         <li role="none" style="position: relative;">
-          <button role="menuitem" class="kbd" id="Onlineradiobtn" onclick="LoadHeatNames('Online')"> Cloud
+          <button role="menuitem" class="kbd" id="Onlineradiobtn" onclick="LoadHeatNames('Online')"><span class="eejo-icon eejo-icon-cloud" aria-hidden="true"></span> Cloud
           </button>
         </li>
         <li role="none" style="position: relative;">
@@ -350,7 +336,7 @@
       <ul id="Options-menu" class="dropdown" role="menu" aria-labelledby="Options-btn">
         <li role="none"><button type="button" role="menuitem" class="kbd" onclick="chooseCloudMirrorDirectory()"><i class="fa fa-folder-open"></i> Choose local Heat folder</button></li>
         <li role="none"><button type="button" role="menuitem" class="kbd" onclick="saveSelectedCloudMeetLocally(this)"><i class="fa fa-download"></i> Save selected cloud meet locally</button></li>
-        <li role="none"><button type="button" role="menuitem" class="kbd" onclick="CaptureEdits('SetRunningHeatData')"><i class="fa fa-cloud-upload"></i> Live Upload</button></li>
+        <li role="none"><button type="button" role="menuitem" class="kbd" onclick="CaptureEdits('SetRunningHeatData')"><i class="fa fa-upload" aria-hidden="true"></i> Live Upload</button></li>
         <li role="none"><button type="button" role="menuitem" class="kbd" onclick="CaptureEdits('Update')"><i class="fa fa-floppy-o"></i> Update</button></li>
         <li role="none"><button type="button" role="menuitem" class="kbd" onclick="CaptureEdits('SaveAs')"><i class="fa fa-save"></i> Save As</button></li>
         <li role="none"><button type="button" role="menuitem" class="kbd" onclick="CaptureEdits('Delete')"><i class="fa fa-trash"></i> Delete</button></li>
@@ -358,7 +344,7 @@
         <li role="none"><button type="button" role="menuitem" class="kbd" id="resetBtn"><i class="fa fa-refresh"></i> Reset Timer</button></li>
         <li role="none"><button type="button" role="menuitem" class="kbd" onclick="CaptureEdits('InitHeatFromLocalDisk')"><i class="fa fa-folder-open"></i> Init Local Disk</button></li>
         <li role="none"><button type="button" role="menuitem" class="kbd" onclick="CaptureEdits('InitFireBase')"><i class="fa fa-cloud-download"></i> Init Cloud</button></li>
-        <li role="none"><button type="button" role="menuitem" class="kbd" onclick="createCloudMeet()"><i class="fa fa-cloud-upload"></i> Upload cloud meet</button></li>
+        <li role="none"><button type="button" role="menuitem" class="kbd" onclick="createCloudMeet()"><span class="eejo-icon eejo-icon-cloud-upload" aria-hidden="true"></span> Upload cloud meet</button></li>
         <li role="none"><button type="button" role="menuitem" class="kbd" onclick="window.print()"><i class="fa fa-print"></i> Print</button></li>
       </ul>
     </div>
@@ -381,7 +367,7 @@
             <input type="file" id="LocalFileSelector" style="display:none" ;>
           </button>
 
-          <button type="button" role="menuitem" class="kbd" onclick="createCloudMeet()"> Online </button>
+          <button type="button" role="menuitem" class="kbd" onclick="createCloudMeet()"><span class="eejo-icon eejo-icon-cloud-upload" aria-hidden="true"></span> Cloud </button>
 
           <!-- <button id="localhost" role="menuitem" class="kbd" onclick='{initResultSheet();  PltClubWiseResult(3)}'>
             Club wise Entry
@@ -523,8 +509,20 @@
         #meetDataValidationDialog .validation-actions { display: flex; justify-content: flex-end; gap: 8px; }
         #meetDataValidationDialog button { padding: 9px 14px; border: 1px solid rgba(156, 180, 210, .25); border-radius: 8px; color: #edf4ff; background: #16253a; cursor: pointer; }
         #meetDataValidationDialog button[type="submit"] { border-color: #28b6a5; color: #08111f; background: #63d3c4; font-weight: 700; }
-        @media print { #meetDataValidationDialog { display: none !important; } }
+        #heatGenerationIssueDialog { width: min(680px, calc(100% - 32px)); max-height: 85vh; box-sizing: border-box; padding: 24px; border: 1px solid rgba(156, 180, 210, .25); border-radius: 14px; color: #edf4ff; background: #101c2d; box-shadow: 0 24px 70px rgba(0, 0, 0, .5); }
+        #heatGenerationIssueDialog::backdrop { background: rgba(3, 8, 16, .72); }
+        #heatGenerationIssueDialog h2 { margin: 0 0 12px; color: #ffb6a8; }
+        #heatGenerationIssueDetails { max-height: 55vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: #edf4ff; line-height: 1.5; }
+        #heatGenerationIssueDialog button { padding: 9px 16px; border: 1px solid #28b6a5; border-radius: 8px; color: #08111f; background: #63d3c4; cursor: pointer; }
+        @media print { #meetDataValidationDialog, #heatGenerationIssueDialog { display: none !important; } }
       </style>
+      <dialog id="heatGenerationIssueDialog" aria-labelledby="heatGenerationIssueTitle" aria-describedby="heatGenerationIssueDetails">
+        <form method="dialog">
+          <h2 id="heatGenerationIssueTitle">Unable to generate heats</h2>
+          <div id="heatGenerationIssueDetails"></div>
+          <button type="submit" autofocus>Close</button>
+        </form>
+      </dialog>
       <dialog id="meetDataValidationDialog" aria-labelledby="meetDataValidationTitle">
         <form id="meetDataValidationForm" method="dialog" class="validation-content">
           <div class="validation-header">
@@ -544,8 +542,8 @@
           </section>
           <fieldset class="save-options">
             <legend>After applying selected corrections</legend>
-            <label><input type="checkbox" id="meetValidationLive" checked> Update running/live meet</label>
-            <label><input type="checkbox" id="meetValidationLocal" checked> Save to Meet Editor local Heats folder (.EejoHeat)</label>
+            <label><input type="checkbox" id="meetValidationLive"> Update running/live meet (requires Eejo timer service)</label>
+            <label><input type="checkbox" id="meetValidationLocal"> Save to Meet Editor local Heats folder (requires Eejo timer service)</label>
             <label><input type="checkbox" id="meetValidationDisk" checked> Save a JSON copy to a location I choose</label>
           </fieldset>
           <div class="validation-actions">
@@ -621,7 +619,10 @@
       <script charset="utf-8" type="text/javascript" src="../bootstrap/js/CloudUploadMirror.js"></script>
       <script charset="utf-8" type="text/javascript" src="../bootstrap/js/RelayHeatTools.js"></script>
       <script charset="utf-8" type="text/javascript" src="../bootstrap/js/FreshHeatTools.js"></script>
+      <script charset="utf-8" type="text/javascript" src="../bootstrap/js/HeatReportOrder.js"></script>
       <script charset="utf-8" type="text/javascript" src="../bootstrap/js/Utility.js"></script>
+      <script charset="utf-8" type="text/javascript" src="../bootstrap/js/EventPublicationStatus.js"></script>
+      <script charset="utf-8" type="text/javascript" src="../bootstrap/js/LocalJsonDownload.js"></script>
       <script charset="utf-8" type="text/javascript" src="../bootstrap/js/TableUtils.js"></script>
       <script charset="utf-8" type="text/javascript" src="../bootstrap/js/FireBaseEventEditorHelper.js"></script>
       <script charset="utf-8" type="text/javascript" src="../bootstrap/js/FireBaseEventEditCaptureHelper.js"></script>
@@ -693,7 +694,7 @@
             <tr>
               <th> <input type="checkbox" id="tblSwDetailschkbox"
                   onchange=SelectAllRows('tblSwDetailschkbox','tblSwDetails','SwimmersCheckboxcell')>
-                <button type="button" class="scoped-upload-online" hidden aria-label="Upload all swimmers online" title="Upload all swimmers online" onclick="uploadEditorScopeOnline('swimmers', null, this)"><i class="fa fa-fw fa-cloud-upload" aria-hidden="true"></i></button>
+                <button type="button" class="scoped-upload-online" hidden aria-label="Upload all swimmers to cloud" title="Upload all swimmers to cloud" onclick="uploadEditorScopeOnline('swimmers', null, this)"><span class="eejo-icon eejo-icon-cloud-upload" aria-hidden="true"></span></button>
               </th>
               <th>
                 SlNo.
@@ -760,7 +761,7 @@
               <col style="width: 170px;">
             </colgroup>
             <tr>
-              <th class="hide-on-print"><button type="button" class="scoped-upload-online" hidden aria-label="Upload all heats online" title="Upload all heats online" onclick="uploadEditorScopeOnline('heats', null, this)"><i class="fa fa-fw fa-cloud-upload" aria-hidden="true"></i></button></th>
+              <th class="hide-on-print"><button type="button" class="scoped-upload-online" hidden aria-label="Upload all heats to cloud" title="Upload all heats to cloud" onclick="uploadEditorScopeOnline('heats', null, this)"><span class="eejo-icon eejo-icon-cloud-upload" aria-hidden="true"></span></button></th>
               <th class="hide-on-print">
                 Event.
               </th>
@@ -789,8 +790,6 @@
     <!-- <script src='../../plugins/fastclick/fastclick.min.js'></script> -->
     <!-- AdminLTE App -->
     <script src="../dist/js/app.min.js" type="text/javascript"></script>
-    <!-- AdminLTE for demo purposes -->
-    <script src="../dist/js/demo.js" type="text/javascript"></script>
     <!-- page script -->
     <script>
       let Meetdteails;
@@ -930,36 +929,44 @@
           const table = document.getElementById('tblHeatDetails');
           const swimmers = document.getElementById('tblSwDetails');
           if (!MeetUpdatedData || !table || !swimmers) throw new Error('Load a meet before generating heats.');
-          const eventIds = Array.from(document.querySelectorAll('#tblEvents tr[id^="tblEventsRow"]')).map(row => {
+          const eventRows = Array.from(document.querySelectorAll('#tblEvents tr[id^="tblEventsRow"]')).map((row, rowIndex) => {
             const index = row.id.replace('tblEventsRow', '');
-            return ['EventDistencecell', 'EventStrokecell', 'EventGroupcell', 'EventGendercell']
+            const parts = ['EventDistencecell', 'EventStrokecell', 'EventGroupcell', 'EventGendercell']
               .map(prefix => document.getElementById(prefix + index)?.value?.trim() || '');
-          }).filter(parts => parts.every(Boolean) && parts[2].split('_').every(Boolean)).map(parts => parts.join('_'));
+            return { parts, rowNumber:rowIndex + 1 };
+          }).filter(({ parts }) => parts.every(Boolean) && parts[2].split('_').every(Boolean));
+          const eventIds = eventRows.map(({ parts }) => parts.join('_'));
           const entries = [];
+          let swimmerRowNumber = 0;
           Array.from(swimmers.rows).slice(1).forEach(row => {
             const match = /^tblSwimmersRow(\d+)$/.exec(row.id || '');
             if (!match) return;
+            swimmerRowNumber++;
             const index = match[1];
             const name = document.getElementById('SwimmersNamecell' + index)?.value?.trim() || '';
             const club = document.getElementById('SwimmerClubCell' + index)?.value?.trim() || '';
             const selectedEvents = document.getElementById('tblSwSelectedEvents' + index);
-            Array.from(selectedEvents?.rows || []).forEach(eventRow => {
+            Array.from(selectedEvents?.rows || []).forEach((eventRow, eventRowIndex) => {
               const selector = eventRow.querySelector('select[id^="SwimmersEventSelector"]');
               if (!selector) return;
               const suffix = selector.id.slice('SwimmersEventSelector'.length);
               if (!document.getElementById('SwimmersAvailablecell' + suffix)?.checked) return;
               if (!selector.value && !eventRow._swimmerStoredEvent) return;
-              entries.push({ name, club, eventId:selector.value, bestTime:document.getElementById('SwimmersEventBestTime' + suffix)?.value });
+              entries.push({ name, club, eventId:selector.value, storedEventId:eventRow._swimmerEventOriginal?.EventName || '', swimmerRow:swimmerRowNumber, eventRow:eventRowIndex + 1, bestTime:document.getElementById('SwimmersEventBestTime' + suffix)?.value });
             });
           });
           const boardText = document.getElementById('tblMeet_txtBoards')?.value?.trim() || '';
           const startText = document.getElementById('BoardStartingNumber')?.value?.trim() || '0';
-          if (!/^\d+$/.test(boardText) || !/^\d+$/.test(startText)) throw new Error('Enter valid board count and starting board number.');
-          const heats = EejoFreshHeatTools.planFreshHeats(eventIds, entries, Number(boardText), Number(startText));
           const oldEvents = MeetUpdatedData.EventDetails || {};
+          const validationIssues = [];
+          let heats = [];
+          try { heats = EejoFreshHeatTools.planFreshHeats(eventIds, entries, boardText, startText, eventRows.map(row => row.rowNumber)); }
+          catch (error) { validationIssues.push(error.message || 'Heat input validation failed.'); }
           for (const id of eventIds) {
-            if (Object.entries(oldEvents).filter(([key, event]) => key === id || event?.eventID === id).length > 1) throw new Error(`Ambiguous event key for ${id}. Reload or correct the meet first.`);
+            const matches = Object.entries(oldEvents).filter(([key, event]) => key === id || event?.eventID === id).map(([key]) => key);
+            if (matches.length > 1) validationIssues.push(`Ambiguous event ${id}: multiple event records match (${matches.join(', ')}). Reload or correct the meet first.`);
           }
+          if (validationIssues.length) throw new Error(validationIssues.join('\n\n'));
           const oldCount = Array.from(document.querySelectorAll('#tblHeatDetails tr.heat-data-row')).length;
           if (!confirm(`Replace ALL existing heats with ${heats.length} fresh heat(s) for ${entries.length} available entries?\n\nThis removes all current heat assignments, timings, statuses and notes, including relay and manual heats. ${oldCount} heat(s) are currently displayed. Back up the meet first.\n\nExisting published results are not updated automatically and must be recalculated and republished. No cloud or live data will be changed until you save or upload.`)) return;
           const freshEvents = Object.fromEntries(Object.entries(JSON.parse(JSON.stringify(oldEvents))));
@@ -978,8 +985,13 @@
             oldRows.forEach(({ row }) => row.remove());
             MeetUpdatedData.EventDetails = freshEvents;
             ComputeEventList();
-            heats.forEach((heat, index) => AddHeatRow(index, heat));
-            if (document.querySelectorAll('#tblHeatDetails tr.heat-data-row').length !== heats.length || heats.some((heat, index) => document.getElementById('HeatNamecell' + index)?.value !== heat.ID || !document.getElementById('tblSwlist' + index))) throw new Error('Could not render all generated heats.');
+            heats.forEach((heat, index) => {
+              try { AddHeatRow(index, heat); }
+              catch (error) { throw new Error(`Could not render heat ${heat.ID}: ${error.message || 'unknown error'}. Existing heats were restored.`); }
+            });
+            const renderedCount = document.querySelectorAll('#tblHeatDetails tr.heat-data-row').length;
+            const failedHeat = heats.find((heat, index) => document.getElementById('HeatNamecell' + index)?.value !== heat.ID || !document.getElementById('tblSwlist' + index));
+            if (renderedCount !== heats.length || failedHeat) throw new Error(`Could not render all generated heats: expected ${heats.length}, rendered ${renderedCount}${failedHeat ? `; first affected heat ${failedHeat.ID}` : ''}. Existing heats were restored.`);
           } catch (error) {
             Array.from(table.rows).slice(1).forEach(row => row.remove());
             oldRows.forEach(({ row, parent }) => parent.appendChild(row));
@@ -989,7 +1001,17 @@
           try { SetTableNavigation(table); } catch (error) { console.warn('Heat table navigation failed.', error); }
           table.dispatchEvent(new Event('input', { bubbles:true }));
           showToast(`Generated ${heats.length} fresh heat(s) for ${entries.length} entries. Review, then save or upload.`, { type:'success', duration:8000 });
-        } catch (error) { showToast(error.message || 'Could not generate fresh heats.', { type:'error', persistent:true }); }
+        } catch (error) { showHeatGenerationIssue(error.message || 'Could not generate fresh heats.'); }
+      }
+
+      function showHeatGenerationIssue(message) {
+        const dialog = document.getElementById('heatGenerationIssueDialog');
+        const details = document.getElementById('heatGenerationIssueDetails');
+        if (dialog && details && typeof dialog.showModal === 'function') {
+          details.textContent = message;
+          try { if (!dialog.open) dialog.showModal(); return; } catch (error) { console.warn('Could not open heat issue details.', error); }
+        }
+        showToast(message, { type:'error', persistent:true });
       }
 
       function createDummyRelayHeats() {
@@ -997,17 +1019,20 @@
           if (!MeetUpdatedData || !document.getElementById('tblMeet_txtBoards')) throw new Error('Load a meet before creating relay heats.');
           const boardText = document.getElementById('tblMeet_txtBoards').value.trim();
           const startText = document.getElementById('BoardStartingNumber')?.value.trim() || '0';
-          if (!/^\d+$/.test(boardText) || !/^\d+$/.test(startText)) throw new Error('Enter valid board count and starting board number.');
-          const eventRows = Array.from(document.querySelectorAll('#tblEvents tr[id^="tblEventsRow"]')).map(row => {
+          if (!/^\d+$/.test(boardText)) throw new Error(`Board count "${boardText || '(empty)'}" is invalid. Enter a whole number between 1 and 100 in Meet settings.`);
+          if (!/^\d+$/.test(startText)) throw new Error(`Starting board number "${startText}" is invalid. Enter a whole number between 0 and 1000 in Meet settings.`);
+          const eventRows = Array.from(document.querySelectorAll('#tblEvents tr[id^="tblEventsRow"]')).map((row, rowIndex) => {
             const index = row.id.replace('tblEventsRow', '');
-            return ['EventDistencecell', 'EventStrokecell', 'EventGroupcell', 'EventGendercell']
+            const parts = ['EventDistencecell', 'EventStrokecell', 'EventGroupcell', 'EventGendercell']
               .map(prefix => document.getElementById(prefix + index)?.value?.trim() || '');
+            return { parts, rowNumber:rowIndex + 1 };
           });
-          const relayRows = eventRows.filter(parts => /relay/i.test(parts[1]));
-          const invalidRelayRows = relayRows.filter(parts => parts.some(part => !part) || parts[2].split('_').some(part => !part));
-          const eventIds = relayRows.filter(parts => !invalidRelayRows.includes(parts)).map(parts => parts.join('_'));
+          const relayRows = eventRows.filter(({ parts }) => /relay/i.test(parts[1]));
+          const invalidRelayRows = relayRows.filter(({ parts }) => parts.some(part => !part) || parts[2].split('_').some(part => !part));
+          const invalidDescription = invalidRelayRows.slice(0, 5).map(({ parts, rowNumber }) => `row ${rowNumber} (${parts.filter(Boolean).join('_') || 'unnamed'})`).join(', ') + (invalidRelayRows.length > 5 ? ` and ${invalidRelayRows.length - 5} more` : '');
+          const eventIds = relayRows.filter(row => !invalidRelayRows.includes(row)).map(({ parts }) => parts.join('_'));
           if (!relayRows.length) { showToast('No relay events found in the event list.', { type: 'info' }); return; }
-          if (!eventIds.length) throw new Error('Relay events are missing a distance, stroke, group or gender. Complete the event rows before creating heats.');
+          if (!eventIds.length) throw new Error(`Relay events are missing a distance, stroke, group or gender: ${invalidDescription}. Complete the Event rows before creating heats.`);
           const heatIds = new Set(Array.from(document.querySelectorAll('#tblHeatDetails tr.heat-data-row')).map(row => {
             const index = row.id.replace('tblHeatDetailsRow', '');
             return document.getElementById('HeatNamecell' + index)?.value?.trim();
@@ -1021,8 +1046,8 @@
             if (!heatIds.has(id) && eventIds.some(eventId => id.startsWith(eventId + '_') && /^\d+$/.test(id.slice(eventId.length + 1)))) hiddenRelayHeats++;
           }));
           const planned = EejoRelayHeatTools.planRelayHeats(eventIds, heatIds, Number(boardText), Number(startText), reservedHeatKeys);
-          if (!planned.length) { showToast(invalidRelayRows.length ? 'Valid relay events already have at least three displayed heats. Some relay events have incomplete details; correct them first.' : 'No relay heats need to be added. Each relay already has at least three displayed heats.', { type: 'info' }); return; }
-          const warnings = [hiddenRelayHeats ? `${hiddenRelayHeats} loaded relay heat(s) are not displayed. Saving the heat table may remove them; reload the meet to recover them first.` : '', invalidRelayRows.length ? `${invalidRelayRows.length} incomplete relay event(s) will be skipped.` : ''].filter(Boolean).join(' ');
+          if (!planned.length) { showToast(invalidRelayRows.length ? `Valid relay events already have at least three displayed heats. Incomplete relay events: ${invalidDescription}.` : 'No relay heats need to be added. Each relay already has at least three displayed heats.', { type: 'info' }); return; }
+          const warnings = [hiddenRelayHeats ? `${hiddenRelayHeats} loaded relay heat(s) are not displayed. Saving the heat table may remove them; reload the meet to recover them first.` : '', invalidRelayRows.length ? `Incomplete relay events will be skipped: ${invalidDescription}.` : ''].filter(Boolean).join(' ');
           if (!confirm(`Add ${planned.length} dummy relay heat(s) with ${boardText} placeholder teams each? Existing displayed heats and times will not be changed. ${warnings} Replace dummy teams before racing. Save or upload the meet afterward.`)) return;
           const rows = Array.from(document.querySelectorAll('#tblHeatDetails tr[id^="tblHeatDetailsRow"]'));
           let nextIndex = rows.reduce((max, row) => Math.max(max, Number(row.id.replace('tblHeatDetailsRow', '')) || 0), -1) + 1;
@@ -1069,6 +1094,20 @@
         image.onerror = () => { if (image.dataset.bannerSrc === src) image.hidden = true; };
         image.src = src;
         image.hidden = false;
+      }
+
+      function renderCorrectedMeetInEditor(meet) {
+        if (!document.getElementById('tblMeet_MeetName')) return;
+        const details = ExtractMeetInfo(meet);
+        Meetdteails = details;
+        updateEditorOrganiserLogo(meet);
+        GenerateMeetTable(details.MeetName, details.MeetAddress, details.MeetDate, details.Boards);
+        GenerateGroupTable(details.GroupDetails);
+        ReloadData('Groups');
+        GenerateEventTable(details.EventList);
+        ReloadData('Events');
+        GenerateSwimmersTable(details.SwimmerDetails);
+        GenerateHeatDetailsTable(details.HeatList);
       }
 
       var distencearray = [25, 50, 100, 200, 400, 800, 1000];
@@ -1192,7 +1231,7 @@
           GenerateSwimmersTable(Meetdteails.SwimmerDetails); GenerateHeatDetailsTable(Meetdteails.HeatList);
           syncScopedUploadVisibility();
           editorMarkLoaded(source, JSON.stringify(meet) !== original);
-          showToast('Meet refreshed from ' + source.type + '.', { type: 'success' });
+          showToast('Meet refreshed from ' + (source.type === 'Online' ? 'Cloud' : source.type) + '.', { type: 'success' });
         } catch (error) {
           console.error('Refresh failed:', error);
           showToast('Could not refresh meet: ' + error.message, { type: 'error', persistent: true });
@@ -1361,6 +1400,7 @@
 
       async function persistEditorCorrections(meet, actions, fileHandlePromise) {
         const fileStem = String(meet?.FireBaseName || meet?.MeetName || 'CorrectedMeet').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim() || 'CorrectedMeet';
+        const downloadName = EejoLocalJsonDownload.filename(meet);
         const body = JSON.stringify(meet, null, 2);
         const jobs = [];
         if (actions.live) jobs.push({ label: 'Live update', url: `${cmdurlwithHost}/SetLiveHeatDataCommands?CmdName=SetRunningHeatData` });
@@ -1370,10 +1410,10 @@
             const response = await fetch(job.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
             const result = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(result?.message || result?.detail || `HTTP ${response.status}`);
-            return `${job.label}: saved`;
+            return { label:job.label, ok:true };
           } catch (error) {
             console.error(`${job.label} failed`, error);
-            return `${job.label}: failed (${error.message})`;
+            return { label:job.label, ok:false, error:error.message };
           }
         });
 
@@ -1389,23 +1429,27 @@
               const writable = await handle.createWritable();
               await writable.write(body);
               await writable.close();
-              return `Selected file (${handle.name}): saved`;
+              return { label:`Selected file (${handle.name})`, ok:true, backup:true };
             }
-            const url = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = `${fileStem}.json`;
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            URL.revokeObjectURL(url);
-            return 'JSON download started';
+            EejoLocalJsonDownload.downloadText(body, downloadName);
+            return { label:`JSON download started (${downloadName})`, ok:true, backup:true, started:true };
           } catch (error) {
-            return error?.name === 'AbortError' ? 'Selected JSON save cancelled' : `Selected JSON save failed (${error.message})`;
+            return { label:'Selected JSON save', ok:false, error:error?.name === 'AbortError' ? 'cancelled' : error.message };
           }
         })());
         const results = await Promise.all(tasks);
-        if (results.length) alert(`Validated meet corrections saved:\n${results.join('\n')}`);
+        const localSaveFailed = actions.local && results.some(result => result.label === 'Local Heats file' && !result.ok);
+        const chosenSaveFailed = actions.disk && results.some(result => result.label === 'Selected JSON save' && !result.ok && result.error !== 'cancelled');
+        if ((localSaveFailed || chosenSaveFailed) && !results.some(result => result.backup)) {
+          try {
+            EejoLocalJsonDownload.downloadText(body, downloadName);
+            results.push({ label:`Browser fallback download started (${downloadName})`, ok:true, started:true });
+          } catch (error) {
+            results.push({ label:'Browser fallback download', ok:false, error:error.message });
+          }
+        }
+        const summary = results.map(result => result.started ? result.label : `${result.label}: ${result.ok ? 'saved' : `failed (${result.error})`}`).join('\n');
+        if (summary) alert(`Validated meet corrections applied:\n${summary}`);
       }
 
       function makeValidationColumnsResizable(table) {
@@ -1551,10 +1595,9 @@
               fileHandlePromise: null
             };
             if (result.actions.disk && (merges.length || corrections.length) && window.showSaveFilePicker) {
-              const fileStem = String(meet?.FireBaseName || meet?.MeetName || 'CorrectedMeet').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim() || 'CorrectedMeet';
               try {
                 result.fileHandlePromise = window.showSaveFilePicker({
-                  suggestedName: `${fileStem}.json`,
+                  suggestedName: EejoLocalJsonDownload.filename(meet),
                   types: [{ description: 'JSON file', accept: { 'application/json': ['.json'] } }]
                 }).then(handle => ({ handle }), error => error?.name === 'AbortError' ? ({ error }) : ({ fallback: true }));
               } catch {
@@ -1650,6 +1693,7 @@
 
         if (result.merges.length || result.corrections.length) {
           MeetUpdatedData = meet;
+          renderCorrectedMeetInEditor(meet);
           if (result.actions.live || result.actions.local || result.actions.disk) await persistEditorCorrections(meet, result.actions, result.fileHandlePromise);
         }
       }
@@ -2079,7 +2123,7 @@
           const parents = Object.entries(MeetUpdatedData?.EventDetails || {}).filter(([key, event]) => key === derivedEventId || event?.eventID === derivedEventId);
           const eventKey = row?.dataset.sourceEventKey || (parents.length === 1 ? parents[0][0] : '');
           const heatKey = row?.dataset.sourceHeatKey || heatId;
-          if (!meetKey || !baseline || !row || !eventKey || !heatKey || !heatId) throw new Error('Load the online meet and select an unambiguous event before uploading this heat.');
+          if (!meetKey || !baseline || !row || !eventKey || !heatKey || !heatId) throw new Error('Load the cloud meet and select an unambiguous event before uploading this heat.');
           if (heatInput?.value.trim() !== heatId) throw new Error('The heat ID was changed. Restore it before uploading this heat.');
           if (!document.getElementById('tblSwlist' + index)) throw new Error('Heat lane details are missing.');
           if ([meetKey, eventKey, heatKey].some(key => /[.#$\[\]\/\u0000-\u001f\u007f]/.test(key))) throw new Error('The Firebase path contains an invalid key.');
@@ -2088,7 +2132,7 @@
           const baselineEvent = baseline.EventDetails?.[eventKey];
           const listedEvents = Object.values(baseline.EventList || {}).map(item => typeof item === 'string' ? item : item?.eventID ?? item?.EventID ?? item?.ID);
           if (!event || (!baselineEvent && !listedEvents.includes(event.eventID || eventKey))) throw new Error('The parent event is not in the loaded cloud meet. Upload the event first.');
-          if (originalHeat && String(originalHeat.HeatID ?? heatKey) !== heatId) throw new Error('The original cloud heat could not be identified. Reload the online meet.');
+          if (originalHeat && String(originalHeat.HeatID ?? heatKey) !== heatId) throw new Error('The original cloud heat could not be identified. Reload the cloud meet.');
           const matches = Object.entries(event.HeatList || {}).filter(([key, heat]) => key === heatId || heat?.HeatID === heatId);
           if (matches.length > 1 || (matches.length === 1 && matches[0][0] !== heatKey)) throw new Error('This event has ambiguous heat IDs. Correct them before uploading.');
           const snapshot = JSON.parse(JSON.stringify({ EventDetails: { [eventKey]: event }, SwimmerDetails: MeetUpdatedData.SwimmerDetails || {} }));
@@ -2102,13 +2146,13 @@
           const eventUrl = `${FirebaseURLToWrite}${encodeURIComponent(meetKey)}/EventDetails/${encodeURIComponent(eventKey)}.json`;
           const heatUrl = `${FirebaseURLToWrite}${encodeURIComponent(meetKey)}/EventDetails/${encodeURIComponent(eventKey)}/HeatList/${encodeURIComponent(heatKey)}.json`;
           let url = heatUrl;
-          showhide('BusyIndicatorpop', 'Uploading heat online');
+          showhide('BusyIndicatorpop', 'Uploading heat to cloud');
           showToast('Checking cloud heat…', { type: 'loading', persistent: true });
           const current = await fetch(url, { signal: controller.signal, headers: { 'X-Firebase-ETag': 'true' } });
           if (!current.ok) throw new Error(`Could not check the cloud heat (HTTP ${current.status}).`);
           const remote = await current.json();
           let etag = current.headers.get('ETag');
-          if (!etag) throw new Error('The cloud heat cannot be checked. Reload the online meet.');
+          if (!etag) throw new Error('The cloud heat cannot be checked. Reload the cloud meet.');
           if (selectedCloudMeetKey !== meetKey || cloudMeetBaseline !== baseline || !row.isConnected) throw new Error('The selected meet changed; upload cancelled.');
           const canonical = value => {
             if (value === null || typeof value !== 'object') return value;
@@ -2123,12 +2167,12 @@
             if (!eventResponse.ok) throw new Error(`Could not check the cloud event (HTTP ${eventResponse.status}).`);
             let remoteEvent = await eventResponse.json();
             etag = eventResponse.headers.get('ETag');
-            if (!etag) throw new Error('The cloud event is missing or cannot be checked. Reload the online meet.');
-            if (baselineEvent && (!remoteEvent || typeof remoteEvent !== 'object' || Array.isArray(remoteEvent))) throw new Error('The cloud event is missing or cannot be checked. Reload the online meet.');
-            if (!baselineEvent && remoteEvent != null) throw new Error('The cloud event changed. Reload the online meet.');
+            if (!etag) throw new Error('The cloud event is missing or cannot be checked. Reload the cloud meet.');
+            if (baselineEvent && (!remoteEvent || typeof remoteEvent !== 'object' || Array.isArray(remoteEvent))) throw new Error('The cloud event is missing or cannot be checked. Reload the cloud meet.');
+            if (!baselineEvent && remoteEvent != null) throw new Error('The cloud event changed. Reload the cloud meet.');
             if (!baselineEvent) remoteEvent = { ...event, HeatList: {} };
-            if (baselineEvent && String(remoteEvent.eventID ?? eventKey) !== String(baselineEvent.eventID ?? eventKey)) throw new Error('The cloud event changed. Reload the online meet.');
-            if (Object.entries(remoteEvent.HeatList || {}).some(([key, heat]) => key === heatKey || key === heatId || heat?.HeatID === heatId)) throw new Error('The cloud heat already exists. Reload the online meet.');
+            if (baselineEvent && String(remoteEvent.eventID ?? eventKey) !== String(baselineEvent.eventID ?? eventKey)) throw new Error('The cloud event changed. Reload the cloud meet.');
+            if (Object.entries(remoteEvent.HeatList || {}).some(([key, heat]) => key === heatKey || key === heatId || heat?.HeatID === heatId)) throw new Error('The cloud heat already exists. Reload the cloud meet.');
             remoteEvent.HeatList = { ...(remoteEvent.HeatList || {}), [heatKey]: payload };
             uploadPayload = remoteEvent;
             url = eventUrl;
@@ -2292,7 +2336,7 @@
       async function saveSelectedCloudMeetLocally(button) {
         if (button.disabled) return;
         const key = selectedCloudMeetKey;
-        if (!key) { showToast('Load the meet from Online first, then save its local copy.', { type:'error', persistent:true }); return; }
+        if (!key) { showToast('Load the meet from Cloud first, then save its local copy.', { type:'error', persistent:true }); return; }
         button.disabled = true;
         try {
           if (!await chooseCloudMirrorDirectory()) return;
@@ -2377,6 +2421,22 @@
         // Clean up
         document.body.removeChild(a);
         URL.revokeObjectURL(a.href);
+      }
+
+      async function postLocalMeetCommand(commandName, data) {
+        const url = new URL('/SetLiveHeatDataCommands', cmdurlwithHost);
+        url.searchParams.set('CmdName', commandName);
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        let result = {};
+        try { result = await response.json(); } catch (_) { /* use HTTP status below */ }
+        if (!response.ok) {
+          throw new Error(result.message || `Local meet command failed (HTTP ${response.status}).`);
+        }
+        return result;
       }
 
       // --- New helpers for selective seeding when swimmers change ---
@@ -2530,20 +2590,67 @@
 
           switch (FileOptions) {
             case 'Update':
-              cmdurl = cmdurlwithHost + "/SetLiveHeatCommands?CmdName=SaveHeatFileToLocalFile";
-              CmdParams = "&HeatData=" + JSON.stringify(MeetUpdatedData) + "&FileNametoSave=" + SelectedMeetFile + ".EejoHeat";
-              ExecuteRestLocalCommands(cmdurl, CmdParams);
+              if (!SelectedMeetFile || !SelectedMeetFile.trim()) throw new Error('Enter a meet name before saving.');
+              const localHeatFileName = SelectedMeetFile.trim() + '.EejoHeat';
+              try {
+                await postLocalMeetCommand('SaveHeatFileToLocalFile', {
+                  HeatData: MeetUpdatedData,
+                  FileNametoSave: localHeatFileName
+                });
+              } catch (saveError) {
+                const downloadName = EejoLocalJsonDownload.filename({ ...MeetUpdatedData, MeetName:SelectedMeetFile.trim() });
+                try {
+                  EejoLocalJsonDownload.downloadText(JSON.stringify(MeetUpdatedData, null, 2), downloadName);
+                } catch (downloadError) {
+                  throw new Error(`Local Heats save failed (${saveError.message}); browser download also failed (${downloadError.message}).`);
+                }
+                showToast(`Local Heats save failed (${saveError.message}). Browser download started: ${downloadName}`, { type:'error', persistent:true });
+                break;
+              }
+              const reloadUrl = new URL('/SetLiveHeatCommands', cmdurlwithHost);
+              reloadUrl.searchParams.set('CmdName', 'ReadHeatFromLocalFile');
+              reloadUrl.searchParams.set('HeatFileName', localHeatFileName);
+              let reloadResponse;
+              try { reloadResponse = await fetch(reloadUrl, { cache: 'no-store' }); }
+              catch (error) { throw new Error(`Saved the meet, but could not reload it (${error.message}).`); }
+              if (!reloadResponse.ok) throw new Error(`Saved the meet, but could not reload it (HTTP ${reloadResponse.status}).`);
+              const reloadResult = await reloadResponse.json();
+              const reloadedMeet = reloadResult?.commandReturnData;
+              if (!reloadedMeet || typeof reloadedMeet !== 'object' || Array.isArray(reloadedMeet)) {
+                throw new Error('Saved the meet, but the local file did not return valid meet data.');
+              }
+              await validateMeetEditorData(reloadedMeet);
+              MeetUpdatedData = reloadedMeet;
+              Meetdteails = ExtractMeetInfo(MeetUpdatedData, SelectedMeetFile.trim());
+              updateEditorOrganiserLogo(MeetUpdatedData);
+              GenerateMeetTable(Meetdteails.MeetName, Meetdteails.MeetAddress, Meetdteails.MeetDate, Meetdteails.Boards);
+              GenerateGroupTable(Meetdteails.GroupDetails);
+              ReloadData('Groups');
+              GenerateEventTable(Meetdteails.EventList);
+              ReloadData('Events');
+              GenerateSwimmersTable(Meetdteails.SwimmerDetails);
+              GenerateHeatDetailsTable(Meetdteails.HeatList);
+              editorMarkLoaded({ type: 'Offline', key: localHeatFileName });
+              showToast('Meet saved and reloaded from the local Heats folder.', { type: 'success' });
+              break;
+            case 'SaveAs':
+              if (!SelectedMeetFile || !SelectedMeetFile.trim()) throw new Error('Enter a meet name before saving.');
+              const jsonName = EejoLocalJsonDownload.filename({ ...MeetUpdatedData, MeetName:SelectedMeetFile.trim() });
+              EejoLocalJsonDownload.downloadText(JSON.stringify(MeetUpdatedData, null, 2), jsonName);
+              showToast(`Edited meet browser download started: ${jsonName}`, { type: 'success' });
               break;
             case 'InitLocal':
-              cmdurl = cmdurlwithHost + "/SetLiveHeatCommands?CmdName=InitTimerFromLocalFile";
-              CmdParams = "&HeatFileName=" + SelectedMeetFile + ".EejoHeat" + "&OverWriteOption=1";
-              ExecuteRestLocalCommands(cmdurl, CmdParams);
+              if (!SelectedMeetFile || !SelectedMeetFile.trim()) throw new Error('Enter a meet name before initializing.');
+              cmdurl = new URL('/SetLiveHeatCommands', cmdurlwithHost);
+              cmdurl.searchParams.set('CmdName', 'InitTimerFromLocalFile');
+              cmdurl.searchParams.set('HeatFileName', SelectedMeetFile.trim() + '.EejoHeat');
+              cmdurl.searchParams.set('OverWriteOption', '1');
+              const initLocalResult = await ExecuteRestLocalCommands(cmdurl.toString(), 'Initializing local meet');
+              if (!initLocalResult.ok) throw new Error(initLocalResult.error || 'Could not initialize the local meet.');
               break;
             case 'InitHeatFromLocalDisk':
-              cmdurl = cmdurlwithHost + "/SetLiveHeatCommands?CmdName=InitHeatFromLocalDisk";
-              saveJSONToFile(MeetUpdatedData, SelectedMeetFile);
-              CmdParams = "&HeatFileName=" + SelectedMeetFile + ".EejoHeat" + "&OverWriteOption=1HeatFileDiskpath=" + HeatFileDiskpath;
-              ExecuteRestLocalCommands(cmdurl, CmdParams);
+              await postLocalMeetCommand('SetSelectedData', MeetUpdatedData);
+              showToast('Selected meet data loaded into the local timer.', { type: 'success' });
               break;
             // other cases unchanged
             default:
@@ -2730,7 +2837,7 @@
       <div class="drawer-content" id="drawerContent">
         <section data-pane="quick" class="drawer-pane">       
         <div class="box-body" id="tblMeetBody" style="display: block;">
-          <button type="button" class="scoped-upload-online" hidden aria-label="Upload meet details online" title="Upload meet details online" onclick="uploadEditorScopeOnline('meet', null, this)"><i class="fa fa-fw fa-cloud-upload" aria-hidden="true"></i></button>
+          <button type="button" class="scoped-upload-online" hidden aria-label="Upload meet details to cloud" title="Upload meet details to cloud" onclick="uploadEditorScopeOnline('meet', null, this)"><span class="eejo-icon eejo-icon-cloud-upload" aria-hidden="true"></span></button>
           <table class="table table-bordered table-hover" id="tblMeet"> </table>
         </div>
         </section>
@@ -2757,7 +2864,7 @@
               <tr>
                 <th> <input type="checkbox" id="tblgrpchkbox"
                     onchange=SelectAllRows('tblgrpchkbox','tblGroups','GrpCheckcell')>
-                  <button type="button" class="scoped-upload-online" hidden aria-label="Upload all group details online" title="Upload all group details online (does not update group order)" onclick="uploadEditorScopeOnline('groups', null, this)"><i class="fa fa-fw fa-cloud-upload" aria-hidden="true"></i></button>
+                  <button type="button" class="scoped-upload-online" hidden aria-label="Upload all group details to cloud" title="Upload all group details to cloud (does not update group order)" onclick="uploadEditorScopeOnline('groups', null, this)"><span class="eejo-icon eejo-icon-cloud-upload" aria-hidden="true"></span></button>
                 </th>
                 <th>
                   SlNo.
@@ -3079,19 +3186,16 @@
       </div>      
            </section>
         <section data-pane="Event" class="drawer-pane" style="display:none">
-           
-            <button onclick=ReloadData('Events')><i class="fa fa-fw fa-refresh"></i></button>
+          <div class="event-editor-toolbar" role="group" aria-label="Event list controls">
+            <button type="button" onclick="ReloadData('Events')" title="Reload event list"><i class="fa fa-fw fa-refresh" aria-hidden="true"></i> Refresh</button>
+            <button type="button" onclick="AppendRow('tblEvents','tblEventsRow')"><i class="fa fa-fw fa-plus" aria-hidden="true"></i> Add event</button>
+            <button type="button" onclick="DeleteRows('tblEvents','EventCheckcell','tblEventsRow')"><i class="fa fa-fw fa-minus" aria-hidden="true"></i> Delete selected</button>
+            <button type="button" class="scoped-upload-online" hidden title="Upload event list to cloud (does not update heat details)" onclick="uploadEditorScopeOnline('events', null, this)"><span class="eejo-icon eejo-icon-cloud-upload" aria-hidden="true"></span> Upload events to cloud</button>
+            <button type="button" onclick="ToggleDiv('tblEventsBody')" aria-controls="tblEventsBody"><i class="fa fa-list" aria-hidden="true"></i> Show / hide list</button>
+            <button type="button" data-widget="remove" title="Close event panel"><i class="fa fa-times" aria-hidden="true"></i> Close</button>
+          </div>
 
-            <button class="btn btn-default btn-sm" onclick="{ToggleDiv('tblEventsBody')}"><i
-                class="fa fa-plus"></i></button>
-            <button class="btn btn-default btn-sm" data-widget="remove"><i class="fa fa-times"></i></button>
-
-          
-
-        <div  id="tblEventsBody" style="display: block;">
-          <button onclick=AppendRow('tblEvents','tblEventsRow')><i class="fa fa-fw fa-plus"></i></button>
-          <button onclick=DeleteRows('tblEvents','EventCheckcell','tblEventsRow')><i
-              class="fa fa-fw fa-minus"></i></button>
+        <div id="tblEventsBody" style="display: block;">
           <!-- <button onclick=CaptureEdits("tblEvents")>Save</button> -->
 
 
@@ -3100,7 +3204,6 @@
             <tr>
               <th> <input type="checkbox" id="tblEventschkbox"
                   onchange="SelectAllRows('tblEventschkbox','tblEvents','EventCheckcell')">
-                <button type="button" class="scoped-upload-online" hidden aria-label="Upload event list online" title="Upload event list online (does not update heat details)" onclick="uploadEditorScopeOnline('events', null, this)"><i class="fa fa-fw fa-cloud-upload" aria-hidden="true"></i></button>
               </th>
               <th>
                 SlNo.
@@ -3115,7 +3218,7 @@
                 Stroke
               </th>
               <th>
-                Distence
+                Distance
               </th>
             </tr>
           </table>
@@ -3145,7 +3248,7 @@
         <div class="timing-field timing-swimmer-field"><label for="timingProfileSwimmer">Swimmer name</label><input id="timingProfileSwimmer" type="text" autocomplete="off"></div>
         <div class="timing-field timing-time-field"><label for="timingProfileTime">Swim time</label><input id="timingProfileTime" type="text" inputmode="numeric" autocomplete="off" placeholder="mm:ss.mmmmmm"></div>
       </div>
-      <footer class="timing-workspace-footer"><span id="timingWorkspaceHint">Changes are written to the corresponding editor row.</span><button type="button" id="timingFocusNext" class="timing-next-primary">Save time &amp; next swimmer →</button></footer>
+      <footer class="timing-workspace-footer"><span id="timingWorkspaceHint">Changes are written to the corresponding editor row.</span><button type="button" id="timingFocusUpload" class="timing-upload-cloud" hidden>☁ Upload heat</button><button type="button" id="timingFocusNext" class="timing-next-primary">Save time &amp; next swimmer →</button></footer>
     </section>
 
     <!-- ...existing content continues ... -->
@@ -3287,6 +3390,7 @@
         controls.time.value = item.time.value || '';
         $('timingEntryPosition').textContent = `${activeIndex + 1} / ${entries.length}`;
         $('timingHeatLabel').textContent = `${item.eventTitle || 'Heat'} · swimmer ${item.ordinal}`;
+        $('timingFocusUpload').hidden = !window.selectedCloudMeetKey;
         $('previousTimingEntry').disabled = entries.length < 2;
         $('nextTimingEntry').disabled = entries.length < 2;
         if (focusTime) { controls.time.focus(); controls.time.select(); }
@@ -3326,6 +3430,13 @@
       $('previousTimingEntry').addEventListener('click', () => renderEntry(activeIndex - 1, true));
       $('nextTimingEntry').addEventListener('click', () => renderEntry(activeIndex + 1, true));
       $('timingFocusNext').addEventListener('click', () => renderEntry(activeIndex + 1, true));
+      $('timingFocusUpload').addEventListener('click', event => {
+        const item = entries[activeIndex];
+        if (!item || typeof uploadSingleHeatOnline !== 'function') return;
+        commitActiveTime();
+        const heatIndex = item.sourceRow.closest('tr.heat-data-row')?.id?.replace('tblHeatDetailsRow', '');
+        if (/^\d+$/.test(heatIndex)) uploadSingleHeatOnline(heatIndex, event.currentTarget);
+      });
       $('closeTimingWorkspace').addEventListener('click', closeWorkspace);
       openButton.addEventListener('click', openWorkspace);
       workspace.addEventListener('keydown', event => {
@@ -3334,6 +3445,15 @@
         else if (event.target === controls.time && event.altKey && event.key === 'ArrowRight') { event.preventDefault(); renderEntry(activeIndex + 1, true); }
       });
     })();
+  </script>
+
+  <script>
+    document.addEventListener('keydown', event => {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'r') {
+        event.preventDefault();
+        refreshMeet();
+      }
+    });
   </script>
 
 <style id="meet-editor-host-theme">
@@ -3588,7 +3708,8 @@
   #tblHeatDetails > tbody > tr.heat-meta-row > td { vertical-align: top; }
   #tblHeatDetails > tbody > tr.heat-swimmer-header-row > th { padding: 9px 7px; }
   #tblHeatDetails input[id^="HeatNamecell"] { min-width: 0; font-weight: 650; }
-  .popup { background: rgba(8, 17, 31, .72) !important; }
+  .popup { display: none; background: rgba(8, 17, 31, .72) !important; }
+  .popup[style*="display: block"] { display: flex !important; }
   .loader { border-color: rgba(99,211,196,.2) !important; border-top-color: var(--editor-accent) !important; }
   .app-toast { border: 1px solid var(--editor-line); border-radius: 12px; }
   .side-drawer { top: 68px !important; color: var(--editor-text) !important; border-left: 1px solid var(--editor-line); background: var(--editor-panel) !important; font-family: Inter, "Segoe UI", Arial, sans-serif !important; }
@@ -3596,6 +3717,9 @@
   .drawer-tab { color: var(--editor-muted); background: rgba(255,255,255,.045) !important; }
   .drawer-tab.active { color: var(--editor-accent); background: rgba(99,211,196,.12) !important; }
   .drawer-content { border-color: var(--editor-line) !important; }
+  .event-editor-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:0 0 12px; }
+  .event-editor-toolbar button { min-height:36px; margin:0; white-space:nowrap; }
+  .event-editor-toolbar button:focus-visible { outline:2px solid var(--editor-accent); outline-offset:2px; }
   #drawerToggleBtn { top: 50% !important; color: var(--editor-accent) !important; border: 1px solid var(--editor-line) !important; border-radius: 10px 0 0 10px; background: var(--editor-panel-raised) !important; box-shadow: 0 8px 24px rgba(0,0,0,.22); }
   .app-toast { font-family: Inter, "Segoe UI", Arial, sans-serif !important; }
   .mobile-timing-profile-button { display:none !important; }

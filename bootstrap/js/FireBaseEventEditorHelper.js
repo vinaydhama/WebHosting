@@ -73,7 +73,7 @@ function makeScopedUploadButton(scope, index, label) {
   button.hidden = !window.selectedCloudMeetKey;
   button.title = label;
   button.setAttribute('aria-label', label);
-  button.innerHTML = "<i class='fa fa-fw fa-cloud-upload' aria-hidden='true'></i>";
+  button.innerHTML = "<span class='eejo-icon eejo-icon-cloud-upload' aria-hidden='true'></span>";
   button.onclick = function () { uploadEditorScopeOnline(scope, index, this); };
   return button;
 }
@@ -1107,7 +1107,7 @@ function AddGroupRow(index, GroupDetail) {
 
     let GrpCheckcell = tblgroupRow.insertCell();
     GrpCheckcell.innerHTML = "<input type='Checkbox' id ='GrpCheckcell" + index + "'>";
-    GrpCheckcell.appendChild(makeScopedUploadButton('group', index, 'Upload this group online'));
+    GrpCheckcell.appendChild(makeScopedUploadButton('group', index, 'Upload this group to cloud'));
     const GrpCheckcellchkbox = getEl('GrpCheckcell' + index);
     if (GrpCheckcellchkbox) {
       GrpCheckcellchkbox.addEventListener("change",
@@ -1253,7 +1253,7 @@ function AddSwimmerRow(index, SwDetails = {}) {
 
     let SwimmersCheckboxcell = tblSwimmersRow.insertCell();
     SwimmersCheckboxcell.innerHTML = "<input type='Checkbox' id ='SwimmersCheckboxcell" + index + "'>";
-    SwimmersCheckboxcell.appendChild(makeScopedUploadButton('swimmer', index, 'Upload this swimmer online'));
+    SwimmersCheckboxcell.appendChild(makeScopedUploadButton('swimmer', index, 'Upload this swimmer to cloud'));
     const SwimmersCheckbox = getEl('SwimmersCheckboxcell' + index);
     if (SwimmersCheckbox) {
       SwimmersCheckbox.checked = true;
@@ -1594,6 +1594,7 @@ function fillDatalist(listEl, values) {
 function GenerateHeatDetailsTable(Heats) {
   try {
     ClearTable('tblHeatDetails');
+    lastEvent = -1;
 
     showhide("BusyIndicatorpop", "GenerateHeatDetailsTable");
     showToast("Generating Heat Details" + " in progress…", { type: 'loading', persistent: true });
@@ -1601,13 +1602,12 @@ function GenerateHeatDetailsTable(Heats) {
     
 
     ComputeEventList();
-    const entries = Object.entries(Heats ?? {}); // [[key, heat], ...]
-
-    
+    const entries = typeof EejoHeatReportOrder !== 'undefined'
+      ? EejoHeatReportOrder.orderedHeats(Heats, MeetUpdatedData)
+      : Object.entries(Heats ?? {}).map(([key, heat], index) => ({ heat, index, key }));
 
     for (let i = 0; i < entries.length; i++) {
-      const [, heat] = entries[i]; // keep original signature: AddHeatRow(i, heat)
-      AddHeatRow(i, heat);
+      AddHeatRow(i, entries[i].heat);
     }
 
     const table = getEl('tblHeatDetails');
@@ -1632,6 +1632,14 @@ function GenerateHeatDetailsTable(Heats) {
    AddHeatRow
    - UPDATED: EventList can be Dict
    =========================== */
+function editorEventForHeat(heat, eventId, meet) {
+  const events = meet?.EventDetails || {};
+  if (heat?.SourceEventKey != null && events[heat.SourceEventKey]) return events[heat.SourceEventKey];
+  if (events[eventId]) return events[eventId];
+  const matches = Object.values(events).filter(event => String(event?.eventID ?? event?.EventID ?? '') === eventId);
+  return matches.length === 1 ? matches[0] : null;
+}
+
 function AddHeatRow(index, Heat) {
   try {
     const tblHeatDetails = getEl('tblHeatDetails', { required: true, desc: 'Heat details table' });
@@ -1732,10 +1740,12 @@ function AddHeatRow(index, Heat) {
           let cellHeatStatus = newrow.insertCell();
           {
             const label = document.createElement('label');
-            label.textContent = 'Status';
+            label.textContent = 'Event status';
             const br = document.createElement('br');
             const select = document.createElement('select');
             select.id = `${heatId}SelectEventStatus`;
+            label.htmlFor = select.id;
+            select.setAttribute('aria-label', 'Event status');
             select.classList.add('dropdown-cell');
             const statuses = Array.isArray(HeatStatus) ? HeatStatus : [];
             statuses.forEach((statusText, i) => {
@@ -1744,15 +1754,25 @@ function AddHeatRow(index, Heat) {
               option.textContent = statusText;
               select.add(option);
             });
+            const canceledOption = document.createElement('option');
+            canceledOption.value = '5'; canceledOption.textContent = 'Canceled'; canceledOption.disabled = true; canceledOption.hidden = true;
+            select.add(canceledOption);
+            const publishedOption = document.createElement('option');
+            publishedOption.value = String(EejoEventPublicationStatus.PUBLISHED); publishedOption.textContent = 'Published'; publishedOption.disabled = true;
+            select.add(publishedOption);
 
             // Set selected index from Heat.HeatStatus
             let idx = 0;
             let validIdx = 0;
             if (HeatName && HeatName.trim().length > 0) {
               try {
-                const evObj = MeetUpdatedData?.EventDetails?.[HeatName];
-                idx = Number.parseInt(evObj?.eventStatus ?? '0', 10);
-                validIdx = Number.isInteger(idx) && idx >= 0 && idx < statuses.length;
+                const evObj = editorEventForHeat(Heat, HeatName, MeetUpdatedData);
+                const isPublished = EejoEventPublicationStatus.isPublished(evObj);
+                const rawStatus = Number.parseInt(evObj?.eventStatus ?? '0', 10);
+                idx = isPublished ? EejoEventPublicationStatus.PUBLISHED : rawStatus === EejoEventPublicationStatus.PUBLISHED ? EejoEventPublicationStatus.READY : rawStatus;
+                validIdx = Number.isInteger(idx) && idx >= 0 && idx <= EejoEventPublicationStatus.PUBLISHED;
+                select.disabled = isPublished;
+                if (isPublished) select.title = 'Published results can be changed through Results Validation or reset in Meet Results.';
               } catch (e) {
                 validIdx = 0;
               }
@@ -1883,12 +1903,12 @@ heatActions.className = 'heat-row-actions';
   makeIconBtn('Add row', "<i class='fa fa-fw fa-plus'></i>", () => AppendRow(tblId, 'tblSwlistRow_', index)),
   makeIconBtn('Remove selected', "<i class='fa fa-fw fa-minus'></i>", () => DeleteRows(tblId, 'BoardCheckcell_', 'tblSwlistRow_')),
   makeIconBtn('Upload', "<i class='fa fa-fw fa-upload'></i>", () => UpdateSelectedData('Events')),
-  makeIconBtn('Upload this heat online', "<i class='fa fa-fw fa-cloud-upload' aria-hidden='true'></i>", event => uploadSingleHeatOnline(index, event.currentTarget))
+  makeIconBtn('Upload this heat to cloud', "<span class='eejo-icon eejo-icon-cloud-upload' aria-hidden='true'></span>", event => uploadSingleHeatOnline(index, event.currentTarget))
 ].forEach((button) => {
   button.classList.add('heat-row-action');
-  if (button.title === 'Upload this heat online') {
+  if (button.title === 'Upload this heat to cloud') {
     button.classList.add('heat-upload-online');
-    button.setAttribute('aria-label', 'Upload this heat online');
+    button.setAttribute('aria-label', 'Upload this heat to cloud');
     button.hidden = !window.selectedCloudMeetKey;
   }
   heatActions.appendChild(button);
@@ -2049,10 +2069,12 @@ controlsCell.appendChild(heatActions);
     cell = row.insertCell();
     {
       const label = document.createElement('label');
-      label.textContent = 'Status';
+      label.textContent = 'Heat status';
       const br = document.createElement('br');
       const select = document.createElement('select');
       select.id = `${heatId}SelectHeatStatus`;
+      label.htmlFor = select.id;
+      select.setAttribute('aria-label', 'Heat status');
       select.classList.add('dropdown-cell');
 
       const statuses = Array.isArray(HeatStatus) ? HeatStatus : [];
@@ -2081,6 +2103,15 @@ controlsCell.appendChild(heatActions);
       select.value = validIdx ? String(idx) : '0';
 
       cell.append(label, br, select);
+      const event = editorEventForHeat(Heat, HeatName, MeetUpdatedData);
+      if (EejoEventPublicationStatus.isPublished(event)) {
+        const badge = document.createElement('span');
+        badge.className = 'event-publication-badge';
+        badge.textContent = 'Event results: Published';
+        badge.title = 'Publication is managed in Results Validation; heat status remains separate.';
+        cell.classList.add('heat-status-cell');
+        cell.appendChild(badge);
+      }
     }
 
     // ---------------------- Notes ---------------------------
@@ -2502,7 +2533,7 @@ function AddEventRow(index, Event) {
 
     let EventCheckcell = tblEventsRow.insertCell();
     EventCheckcell.innerHTML = "<input type='Checkbox' id ='EventCheckcell" + index + "'>";
-    EventCheckcell.appendChild(makeScopedUploadButton('event', index, 'Upload this event list entry online (does not update heat details)'));
+    EventCheckcell.appendChild(makeScopedUploadButton('event', index, 'Upload this event list entry to cloud (does not update heat details)'));
     const EventCheckcellEl = getEl('EventCheckcell' + index);
     if (EventCheckcellEl) {
       EventCheckcellEl.addEventListener("change", function () {
@@ -2625,25 +2656,25 @@ function GenerateMeetTable(MeetName, MeetAddress, MeetDate, Boards) {
 
     let row = tblMeet.insertRow();
     let cell = row.insertCell(); cell.innerHTML = "<b>Meet Name:</b> ";
-    cell.appendChild(makeScopedUploadButton('meetField', 'MeetName', 'Upload meet name online'));
+    cell.appendChild(makeScopedUploadButton('meetField', 'MeetName', 'Upload meet name to cloud'));
     cell = row.insertCell(); cell.innerHTML = "<input class='form-control' id ='tblMeet_MeetName'>";
     const nameEl = getEl("tblMeet_MeetName"); if (nameEl) nameEl.value = normalizeStr(MeetName);
 
     row = tblMeet.insertRow();
     cell = row.insertCell(); cell.innerHTML = " <b>Meet Address:</b> ";
-    cell.appendChild(makeScopedUploadButton('meetField', 'MeetAddress', 'Upload meet address online'));
+    cell.appendChild(makeScopedUploadButton('meetField', 'MeetAddress', 'Upload meet address to cloud'));
     cell = row.insertCell(); cell.innerHTML = "<input class='form-control' id ='tblMeet_MeetAddress'>";
     const addrEl = getEl("tblMeet_MeetAddress"); if (addrEl) addrEl.value = normalizeStr(MeetAddress);
 
     row = tblMeet.insertRow();
     cell = row.insertCell(); cell.innerHTML = " <b>Meet Date:</b> ";
-    cell.appendChild(makeScopedUploadButton('meetField', 'MeetDate', 'Upload meet date online'));
+    cell.appendChild(makeScopedUploadButton('meetField', 'MeetDate', 'Upload meet date to cloud'));
     cell = row.insertCell(); cell.innerHTML = "<input class='form-control' type='date' id ='tblMeetDate'>";
     const dateEl = getEl("tblMeetDate"); if (dateEl) dateEl.value = normalizeStr(MeetDate);
 
     row = tblMeet.insertRow();
     cell = row.insertCell(); cell.innerHTML = " <b>Boards:</b> ";
-    cell.appendChild(makeScopedUploadButton('meetField', 'Boards', 'Upload board count online'));
+    cell.appendChild(makeScopedUploadButton('meetField', 'Boards', 'Upload board count to cloud'));
     cell = row.insertCell(); cell.innerHTML = "<input class='form-control' id ='tblMeet_txtBoards'>";
     const boardsEl = getEl("tblMeet_txtBoards"); if (boardsEl) boardsEl.value = Boards;
 

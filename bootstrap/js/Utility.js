@@ -43,22 +43,19 @@ function CountNoOfEvents(s) {
 }
 
 
-function calculateAge(birthDate) {
+function calculateAge(birthDate, asOfDate = new Date()) {
   let age = 0;
   try {
-    const today = new Date();
+    const today = new Date(asOfDate);
     const dob = new Date(birthDate);
 
+    if (!Number.isFinite(today.getTime()) || !Number.isFinite(dob.getTime())) return 0;
     age = today.getFullYear() - dob.getFullYear();
 
-    // Adjust if birthday hasn't occurred yet this year
-    const hasNotHadBirthday =
-      today.getMonth() < dob.getMonth() ||
-      (today.getMonth() === dob.getMonth() && today.getDate() < dob.getDate());
+    // Meet age groups are based on the current month; ignore the day of month.
+    const hasNotReachedBirthMonth = today.getMonth() < dob.getMonth();
 
-    if (hasNotHadBirthday) {
-      age--;
-    }
+    if (hasNotReachedBirthMonth) age--;
 
   } catch (error) {
 
@@ -732,6 +729,35 @@ function getBodyRows(table) {
 function SetTableNavigation(table) {
   if (!table || table.dataset.navigationReady === 'true') return;
   table.dataset.navigationReady = 'true';
+  if (table.id === 'tblHeatDetails') {
+    table.addEventListener('keydown', event => {
+      if (!event.ctrlKey || event.metaKey || event.altKey || !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+      const current = event.target.closest('input,select,textarea');
+      const row = current?.closest('tr.heat-swimmer-row');
+      const heat = row?.closest('table.heat-swimmer-table');
+      if (!current || !row || !heat) return;
+      const rows = Array.from(heat.querySelectorAll('tbody tr.heat-swimmer-row'));
+      const rowIndex = rows.indexOf(row);
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      let target = null;
+      if (event.shiftKey) {
+        const heats = Array.from(table.querySelectorAll('table.heat-swimmer-table'));
+        const heatIndex = heats.indexOf(heat);
+        for (let i = heatIndex + step; i >= 0 && i < heats.length; i += step) {
+          target = heats[i].querySelector('input.heat-time-input, input[id*="SwimTime"], input[type="text"]');
+          if (target) break;
+        }
+      } else {
+        const column = Array.from(row.cells).indexOf(current.closest('td'));
+        for (let i = rowIndex + step; i >= 0 && i < rows.length; i += step) {
+          const cell = rows[i].cells[column];
+          target = cell?.querySelector(focusablesSelector);
+          if (target) break;
+        }
+      }
+      if (target) { event.preventDefault(); event.stopPropagation(); target.focus(); target.select?.(); }
+    }, { capture: true });
+  }
   // Swimmer controls, including nested registration tables, retain native editing keys.
   // Alt+arrows move between visible cells of the outer swimmer grid.
   if (table.id === 'tblSwDetails') {
@@ -842,23 +868,42 @@ function SetTableNavigation(table) {
   function showToast(message, { type = 'info', duration = 3200, persistent = false } = {}) {
     const el = document.getElementById('app-toast');
     if (!el) return;
+    clearTimeout(el.__timer);
     el.classList.remove('success', 'error', 'loading', 'show');
 
-    // Render message (support spinner for loading)
+    // Keep message text separate from markup, including for loading messages.
+    el.textContent = '';
     if (type === 'loading') {
-      el.innerHTML = `<span class="row"><span class="spinner" aria-hidden="true"></span><span>${message}</span></span>`;
+      const row = document.createElement('span');
+      row.className = 'row';
+      const spinner = document.createElement('span');
+      spinner.className = 'spinner';
+      spinner.setAttribute('aria-hidden', 'true');
+      const text = document.createElement('span');
+      text.textContent = message;
+      row.append(spinner, text);
+      el.appendChild(row);
       el.classList.add('loading');
     } else {
       el.textContent = message;
       if (type === 'success') el.classList.add('success');
       else if (type === 'error') el.classList.add('error');
     }
+    if (type === 'error' && persistent) {
+      const dismiss = document.createElement('button');
+      dismiss.type = 'button';
+      dismiss.className = 'toast-dismiss';
+      dismiss.textContent = '×';
+      dismiss.setAttribute('aria-label', 'Dismiss error message');
+      dismiss.addEventListener('click', hideToast);
+      el.appendChild(dismiss);
+    }
     el.classList.add('show');
 
-    // Auto-hide unless persistent
-    clearTimeout(el.__timer);
-    if (!persistent) {
-      el.__timer = setTimeout(() => el.classList.remove('show'), duration);
+    // Pages may opt in to an expiry for persistent errors; loading stays visible.
+    const errorDuration = Number(el.dataset.errorDuration);
+    if (!persistent || (type === 'error' && errorDuration > 0)) {
+      el.__timer = setTimeout(hideToast, persistent ? errorDuration : duration);
     }
   }
 

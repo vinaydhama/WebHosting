@@ -15,7 +15,11 @@ function resultsSourceInputs(meet) {
     const { EventResults, eventStatus, EventStatus, ResultStatus, ...source } = event;
     events[key] = source;
   });
-  return canonicalResultsSource({ EventDetails: events, EventList: meet?.EventList, SwimmerDetails: meet?.SwimmerDetails });
+  return canonicalResultsSource({ EventDetails: events, EventList: meet?.EventList, SwimmerDetails: meet?.SwimmerDetails, ResultsSettings:meet?.ResultsSettings });
+}
+
+function resultStatusSnapshot(event) {
+  return JSON.stringify(canonicalResultsSource({ eventStatus:event?.eventStatus, EventStatus:event?.EventStatus, ResultStatus:event?.ResultStatus, EventResults:event?.EventResults }));
 }
 
 function resultRowsByKey(rows) {
@@ -111,13 +115,16 @@ async function publishEventResults(eventId, button) {
       if (typeof getEl === 'function' && getEl('ReportTitle')?.innerText === ReporTitles[6]) {
         initResultSheet('tblEventResults'); UpdateReportTitle(6); plotEventTblNew();
       }
-      finishResultsProgress(feedback, eventId === null ? 'Cleared all calculated results locally. Load the meet online to clear stored results.' : 'Cleared this calculated result locally. Load the meet online to clear stored results.', 'info');
+      finishResultsProgress(feedback, eventId === null ? 'Cleared all calculated results locally. Load the meet from Cloud to clear stored results.' : 'Cleared this calculated result locally. Load the meet from Cloud to clear stored results.', 'info');
       return;
     }
     const calculationVersion = resultsCalculationVersion;
     if (!meetKey || !baseline) throw new Error('Load this meet from Firebase before uploading results.');
     if (resultsCalculationInProgress) throw new Error('Wait for results calculation to finish before uploading.');
-    if (!Array.isArray(pointsArray)) throw new Error('Select a valid points scheme and recalculate results.');
+    const calculationSettings = EejoResultsSettings.normalize({ PointsScheme:pointsArray, PrecisionDigits:resultPrecisionDigits });
+    if (!calculationSettings) throw new Error('Select a valid points scheme and precision before uploading.');
+    if (resultsSettingsNeedsReview) throw new Error('Review and confirm the meet result settings before submitting.');
+    if (!resultsCalculatedSettings || !EejoResultsSettings.same(resultsCalculatedSettings, calculationSettings)) throw new Error('Recalculate results with the current settings before submitting.');
     const ids = eventId === null
       ? Object.keys(EventResultsDict).filter(id => Array.isArray(EventResultsDict[id]) && EventResultsDict[id].length > 0)
       : [eventId];
@@ -129,8 +136,7 @@ async function publishEventResults(eventId, button) {
     if (new Set(eventKeys).size !== eventKeys.length) throw new Error('Event keys are ambiguous.');
     const records = ids.map((id, i) => ({
       key: eventKeys[i], data: {
-        Published: false, Status: 'Ready To Publish', StagedAt: new Date().toISOString(), EventID: id,
-        PrecisionDigits: resultPrecisionDigits, PointsScheme: [...pointsArray],
+        StagedAt: new Date().toISOString(), EventID: id,
         Results: resultRowsByKey(EventResultsDict[id])
       }
     }));
@@ -145,6 +151,9 @@ async function publishEventResults(eventId, button) {
     if (JSON.stringify(resultsSourceInputs(remote)) !== JSON.stringify(resultsSourceInputs(baseline))) throw new Error('The Firebase source data changed. Reload the meet and recalculate before uploading.');
     for (const { key } of records) if (!remote.EventDetails?.[key]) throw new Error('An event is missing from Firebase.');
     for (const { key } of records) {
+      if (resultStatusSnapshot(remote.EventDetails[key]) !== resultStatusSnapshot(baseline.EventDetails?.[key])) throw new Error(`Results or status for ${key} changed since loading. Reload before submitting.`);
+    }
+    for (const { key } of records) {
       const heats = Object.values(remote.EventDetails[key]?.HeatList || {});
       if (heats.some(heat => Object.values(heat?.BoardList || {}).some(board => EejoRelayHeatTools.isDummyRelayBoard(board)))) {
         throw new Error('This event contains dummy relay teams. Replace or remove all placeholders before publishing.');
@@ -152,7 +161,7 @@ async function publishEventResults(eventId, button) {
     }
     const alreadyPublished = records.filter(({ key }) => {
       const event = remote.EventDetails[key];
-      return String(event.EventResults?.Status ?? '').trim().toLowerCase() === 'published' || event.EventResults?.Published === true;
+      return EejoEventPublicationStatus.isPublished(event);
     });
     clearTimeout(timer); timer = null;
     if (alreadyPublished.length) {
@@ -160,27 +169,43 @@ async function publishEventResults(eventId, button) {
       pauseResultsProgress(feedback);
       if (!await confirmResultsPublish(text)) { finishResultsProgress(feedback, 'Results upload cancelled.', 'info'); return; }
     }
-    if (resultsCloudKey !== meetKey || resultsLoadSequence !== sequence || resultsCalculationVersion !== calculationVersion || resultsCalculationInProgress || !button.isConnected) throw new Error('The selected meet or results changed. Recalculate before uploading.');
+    if (resultsCloudKey !== meetKey || resultsLoadSequence !== sequence || resultsCalculationVersion !== calculationVersion || resultsCalculationInProgress || !EejoResultsSettings.same(calculationSettings, { PointsScheme:pointsArray, PrecisionDigits:resultPrecisionDigits }) || !button.isConnected) throw new Error('The selected meet or results changed. Recalculate before uploading.');
+    const settingsKey = EejoResultsSettings.updateMeet(remote, calculationSettings, EejoResultCertificateMetadata.encodeResultKey);
     records.forEach(({ key, data }) => {
+      data.SettingsKey = settingsKey;
       remote.EventDetails[key].EventResults = data;
-      remote.EventDetails[key].EventStatus = 'Ready To Publish';
+      EejoEventPublicationStatus.setStatus(remote.EventDetails[key], EejoEventPublicationStatus.READY);
+      delete remote.EventDetails[key].EventStatus;
       delete remote.EventDetails[key].ResultStatus;
     });
     const migratedRows = migrateMeetResultKeys(remote);
     timer = setTimeout(() => controller.abort(), 30000);
     writing = true;
-    updateResultsProgress(feedback, migratedRows ? `Publishing results and updating ${migratedRows} old certificate key(s)…` : 'Publishing event results to Firebase…');
+    updateResultsProgress(feedback, migratedRows ? `Submitting results to cloud and updating ${migratedRows} old certificate key(s)…` : 'Submitting event results to cloud…');
     const put = await fetch(url, { method: 'PUT', signal: controller.signal, headers: { 'Content-Type': 'application/json', 'If-Match': etag }, body: JSON.stringify(remote) });
     if (!put.ok) throw new Error(put.status === 412 ? 'The Firebase meet changed during upload. Reload and recalculate.' : `Firebase rejected the upload (HTTP ${put.status}).`);
     if (resultsCloudKey === meetKey && resultsLoadSequence === sequence) {
+      resultsCloudBaseline.ResultsSettings = JSON.parse(JSON.stringify(remote.ResultsSettings));
+      if (MeetUpdatedData) MeetUpdatedData.ResultsSettings = JSON.parse(JSON.stringify(remote.ResultsSettings));
       Object.entries(remote.EventDetails || {}).forEach(([key, event]) => {
         if (!resultsCloudBaseline.EventDetails[key]) return;
         if (event.EventResults) resultsCloudBaseline.EventDetails[key].EventResults = JSON.parse(JSON.stringify(event.EventResults));
         if (records.some(record => record.key === key)) {
-          resultsCloudBaseline.EventDetails[key].EventStatus = 'Ready To Publish';
+          resultsCloudBaseline.EventDetails[key].eventStatus = EejoEventPublicationStatus.READY;
+          delete resultsCloudBaseline.EventDetails[key].EventStatus;
           delete resultsCloudBaseline.EventDetails[key].ResultStatus;
         }
+        if (MeetUpdatedData?.EventDetails?.[key] && records.some(record => record.key === key)) {
+          MeetUpdatedData.EventDetails[key].EventResults = JSON.parse(JSON.stringify(event.EventResults));
+          MeetUpdatedData.EventDetails[key].eventStatus = EejoEventPublicationStatus.READY;
+          delete MeetUpdatedData.EventDetails[key].EventStatus;
+          delete MeetUpdatedData.EventDetails[key].ResultStatus;
+        }
       });
+      console.info('[Eejo Results] Published event results', { meetKey, events: records.map(record => record.key), migratedRows });
+      if (getEl('ReportTitle')?.innerText === ReporTitles[6]) {
+        initResultSheet('tblEventResults'); UpdateReportTitle(6); plotEventTblNew();
+      }
     }
     updateResultsProgress(feedback, 'Cloud results saved. Saving local copy…');
     const local = await mirrorFirebaseUpload(url);
@@ -217,7 +242,7 @@ async function resetEventResults(eventId, button) {
       if (typeof getEl === 'function' && getEl('ReportTitle')?.innerText === ReporTitles[6]) {
         initResultSheet('tblEventResults'); UpdateReportTitle(6); plotEventTblNew();
       }
-      finishResultsProgress(feedback, eventId === null ? 'Cleared calculated results locally. Load the meet online to clear stored results.' : 'Cleared this calculated result locally. Load the meet online to clear stored results.', 'info');
+      finishResultsProgress(feedback, eventId === null ? 'Cleared calculated results locally. Load the meet from Cloud to clear stored results.' : 'Cleared this calculated result locally. Load the meet from Cloud to clear stored results.', 'info');
       return;
     }
     const eventKey = eventId === null ? null : resultsEventKeys[eventId];
@@ -232,31 +257,34 @@ async function resetEventResults(eventId, button) {
     if (!remote || typeof remote !== 'object' || Array.isArray(remote) || !etag) throw new Error('The Firebase meet is missing or cannot be checked.');
     if (JSON.stringify(resultsSourceInputs(remote)) !== JSON.stringify(resultsSourceInputs(baseline))) throw new Error('The Firebase source data changed. Reload the meet before resetting results.');
     const targets = eventId === null
-      ? Object.entries(remote.EventDetails || {}).filter(([, event]) => event?.EventResults).map(([key]) => key)
+      ? Object.entries(remote.EventDetails || {}).filter(([, event]) => event?.EventResults || Number(event?.eventStatus) === EejoEventPublicationStatus.PUBLISHED).map(([key]) => key)
       : [eventKey];
     if (!targets.length) {
       if (eventId === null) {
         EventResultsDict = {};
-        showToast('No cloud result records were found. Cleared calculated results from this report.', { type:'info' });
+        finishResultsProgress(feedback, 'No cloud result records were found. Cleared calculated results from this report.', 'info');
         return;
       }
       throw new Error('This event has no result records to reset.');
     }
     for (const key of targets) {
       if (!remote.EventDetails?.[key]) throw new Error(`Event ${key} is missing from Firebase.`);
-      if (JSON.stringify(canonicalResultsSource(remote.EventDetails[key].EventResults ?? null)) !== JSON.stringify(canonicalResultsSource(baseline.EventDetails[key]?.EventResults ?? null))) throw new Error(`Results for ${key} changed since loading. Reload before resetting.`);
+      if (resultStatusSnapshot(remote.EventDetails[key]) !== resultStatusSnapshot(baseline.EventDetails[key])) throw new Error(`Results or status for ${key} changed since loading. Reload before resetting.`);
     }
-    const publicCount = targets.filter(key => remote.EventDetails[key].EventResults?.Published === true).length;
+    const publicCount = targets.filter(key => EejoEventPublicationStatus.isPublished(remote.EventDetails[key])).length;
     const scope = eventId === null ? `all ${targets.length} event result record(s)` : `the result record for ${eventId}`;
     const publicWarning = publicCount ? ` This will also unpublish ${publicCount} event(s) currently visible in Public Results.` : '';
-    if (!await confirmResultsPublish(`Clear ${scope} from Firebase and return affected event statuses to Ready To Publish? The result records and rows will be removed.${publicWarning} This action cannot be undone from this page.`, eventId === null ? 'Confirm clear all results' : 'Confirm result reset')) return;
+    if (!await confirmResultsPublish(`Clear ${scope} from Firebase and return affected event statuses to Ready To Publish? The result records and rows will be removed.${publicWarning} This action cannot be undone from this page.`, eventId === null ? 'Confirm clear all results' : 'Confirm result reset')) {
+      finishResultsProgress(feedback, 'Results reset cancelled.', 'info');
+      return;
+    }
     if (resultsCloudKey !== meetKey || resultsCloudBaseline !== baseline || resultsLoadSequence !== sequence || !button.isConnected) throw new Error('The selected meet changed; reset cancelled.');
     clearTimeout(timer); timer = null;
     targets.forEach(key => {
       delete remote.EventDetails[key].EventResults;
-      remote.EventDetails[key].EventStatus = 'Ready To Publish';
+      EejoEventPublicationStatus.setStatus(remote.EventDetails[key], EejoEventPublicationStatus.READY);
+      delete remote.EventDetails[key].EventStatus;
       delete remote.EventDetails[key].ResultStatus;
-      delete remote.EventDetails[key].eventStatus;
     });
     writing = true;
     const put = await fetch(url, { method:'PUT', signal:controller.signal, headers:{ 'Content-Type':'application/json', 'If-Match':etag }, body:JSON.stringify(remote) });
@@ -264,10 +292,17 @@ async function resetEventResults(eventId, button) {
     if (resultsCloudKey === meetKey && resultsCloudBaseline === baseline) {
       targets.forEach(key => {
         delete baseline.EventDetails[key].EventResults;
-        baseline.EventDetails[key].EventStatus = 'Ready To Publish';
+        baseline.EventDetails[key].eventStatus = EejoEventPublicationStatus.READY;
+        delete baseline.EventDetails[key].EventStatus;
         delete baseline.EventDetails[key].ResultStatus;
-        delete baseline.EventDetails[key].eventStatus;
+        if (MeetUpdatedData?.EventDetails?.[key]) {
+          delete MeetUpdatedData.EventDetails[key].EventResults;
+          MeetUpdatedData.EventDetails[key].eventStatus = EejoEventPublicationStatus.READY;
+          delete MeetUpdatedData.EventDetails[key].EventStatus;
+          delete MeetUpdatedData.EventDetails[key].ResultStatus;
+        }
       });
+      console.info('[Eejo Results] Reset event results', { meetKey, events: targets });
       if (eventId === null) EventResultsDict = {};
       else delete EventResultsDict[eventId];
     }
