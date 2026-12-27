@@ -8,6 +8,7 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
 
+    <meta name="theme-color" content="#08111f">
     <title>Swimming Championship Workflow</title>
 
     <link rel="stylesheet" href="../css/style.css">
@@ -18,91 +19,114 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"
         type="text/css" />
+    <link rel="stylesheet" href="../css/EejoTheme.css">
 
 
 
     <script src="../js/script.js"></script>
 </head>
 <style>
-    /* body {
-      font-family: Arial, sans-serif;
-      margin: 20px;
-      background: #f9f9f9;
-    } */
-
-
-    /* .phase-block {
-        margin-bottom: 40px;
-    } */
-
     .phase {
-        background: #09367a;
-        color: #fdfcfc;
-        padding: 12px;
-        font-weight: normal;
+        background: var(--panel-alt);
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-bottom: 2px solid var(--gold);
+        padding: 18px;
+        font-weight: 600;
         text-align: center;
-        border-radius: 8px;
+        border-radius: var(--radius-lg);
         font-size: 18px;
         margin-bottom: 20px;
-        animation: slideIn 1s ease-in-out;
+        box-shadow: var(--shadow-md);
+        animation: slideIn 0.55s ease-out;
+    }
+
+    .phase h2 {
+        margin: 0 0 12px;
+        color: var(--accent);
     }
 
     .phase img {
-        width: 450px;
-        height: 300px;
-
-        margin-bottom: 10px;
-        border-radius: 6px;
+        max-width: min(450px, 100%);
+        height: auto;
+        max-height: 280px;
+        object-fit: cover;
+        margin-bottom: 6px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--line);
     }
 
     .steps {
         display: flex;
         flex-wrap: wrap;
-        gap: 20px;
+        gap: 16px;
         justify-content: center;
     }
 
     .steps img {
-        width: 400px;
-        height: 300px;
-
+        max-width: min(400px, 100%);
+        height: auto;
         margin-bottom: 10px;
-        border-radius: 6px;
+        border-radius: var(--radius-sm);
     }
 
     .step {
-        background: #fff;
-        border: 1px solid #ddd;
-        padding: 15px;
-        border-radius: 8px;
+        background: var(--panel);
+        color: var(--text);
+        border: 1px solid var(--line);
+        padding: 16px;
+        border-radius: var(--radius-md);
         text-align: center;
         width: 220px;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
-        animation: fadeIn 1.2s ease-in-out;
+        box-shadow: var(--shadow-md);
+        transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        animation: fadeIn 0.6s ease-out;
     }
 
     .step:hover {
-        transform: scale(1.05);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        transform: translateY(-3px);
+        border-color: var(--accent);
+        box-shadow: var(--shadow-lg);
     }
 
     .step i {
-        font-size: 40px;
-        color: #09367a;
+        font-size: 36px;
+        color: var(--accent);
         margin-bottom: 10px;
         display: block;
-        animation: zoomIn 1.2s ease-in-out;
     }
 
-    /* Placeholder for image styling */
     .step img {
-        width: 280PX;
-        height: 200px;
-        max-width: 100px;
+        width: 100%;
+        max-width: 110px;
+        height: auto;
         max-height: 100px;
-        margin-bottom: 10px;
-        border-radius: 6px;
+        object-fit: cover;
+        margin: 0 auto 10px;
+        border-radius: var(--radius-sm);
+    }
+
+    .intro-nav-btn {
+        width: 48px !important;
+        min-width: 48px;
+        height: 48px;
+        padding: 0 !important;
+        align-self: center;
+        flex-shrink: 0;
+        border-radius: 50%;
+        border: 1px solid var(--line) !important;
+        background: var(--surface-secondary) !important;
+        color: var(--accent) !important;
+    }
+
+    .intro-nav-btn:hover {
+        border-color: var(--accent) !important;
+        background: var(--surface-hover) !important;
+    }
+
+    .intro-nav-btn i {
+        font-size: 28px !important;
+        color: var(--accent) !important;
     }
 
     @keyframes fadeIn {
@@ -176,7 +200,7 @@
       </h1>
     </div>
 
-    <label aria-disabled="true" class="dark-mode-toggle" onclick="toggleDarkMode()"> 🌗 </label>
+    <label class="dark-mode-toggle" onclick="toggleDarkMode()" title="Toggle light/dark mode"> 🌗 </label>
 
   
 
@@ -203,9 +227,9 @@
     <div class="container">
 
         <h1 id="loginname">Welcome to Eejo Swim Manager</h1>
-        <div style="display: flex;">
-            <button onclick="manualSlide(-1)" style="background-color: transparent; width: 10px;; cursor:pointer;">
-                <i class="fa fa-toggle-left" style="font-size:48px;color: rgb(173, 237, 100);"></i>
+        <div class="intro-carousel-wrap" style="display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%;">
+            <button class="intro-nav-btn" onclick="manualSlide(-1)" aria-label="Previous slide">
+                <i class="fa fa-toggle-left"></i>
             </button>
             <div class="carousel-container" id="carouselContainer">
                 <div class="carousel-track" id="carouselTrack">
@@ -404,8 +428,7 @@
 
             <div class="carousel-buttons" style="display: flex; flex-direction: row;">
 
-                <button onclick="manualSlide(1)" style=" background-color: transparent; width: 10px; cursor:pointer;"><i class="fa fa-toggle-right"
-                        style="font-size:48px;color:  rgb(173, 237, 100);"></i></button>
+                <button class="intro-nav-btn" onclick="manualSlide(1)" aria-label="Next slide"><i class="fa fa-toggle-right"></i></button>
             </div>
         </div>
 

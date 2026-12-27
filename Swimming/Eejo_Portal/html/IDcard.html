@@ -6,6 +6,26 @@
 
 <link rel="stylesheet" href="../css/Idcard.css">
 <link rel="stylesheet" href="../css/FitForm.css">
+<link rel="stylesheet" href="../css/EejoTheme.css">
+<style>
+  body {
+    align-items: center;
+    padding: 28px 16px 40px;
+    gap: 20px;
+  }
+  body > button {
+    max-width: 300px;
+    margin: 0 auto !important;
+  }
+  .id-card {
+    margin: 0 auto !important;
+    background-color: #ffffff !important;
+    color: #111827 !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 14px;
+    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.45);
+  }
+</style>
 
 
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
@@ -14,11 +34,11 @@
 
 <img id="logo" src="../images/eejo_BW.png" style="display:none;" />
 
-<button style="margin: auto;" onclick="DownloadIDcard(cardHolder,ImageHolder,(name +'_Eejo'))">Download Eejo ID</button>
+<button onclick="DownloadIDcard(cardHolder,ImageHolder,(name +'_Eejo'))">Download Eejo ID</button>
 
 
 <div id="EejoIDcardDisp" class="id-card"
-  style="margin: auto; display: none; color: black; background-color: rgb(219, 215, 247);">
+  style="margin: auto; display: none;">
   <img id="EProfileImg" src="../images/profile.png" alt="User Photo" class="photo" crossorigin="anonymous"> 
 
   <!-- <img src="https://res.cloudinary.com/codelife/image/upload/v1621712847/octocat" alt="Sample Image"> -->
@@ -34,7 +54,7 @@
 </div>
 
 <div id="EventIDcardDisp" class="id-card"
-  style=" height:800px ; display: none; color: black; background-color: rgb(219, 215, 247);">
+  style="height:800px; display: none;">
   <img id="ProfileImg" src="../images/profile.png" alt="User Photo" class="photo" crossorigin="anonymous" >
   <h2 id="name">Vinay C.R.</h2>
   <p><strong>ID:</strong> <span id="id">EJ123456</span></p>

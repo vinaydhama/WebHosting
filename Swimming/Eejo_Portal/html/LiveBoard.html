@@ -8,44 +8,95 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
   
+  <meta name="theme-color" content="#08111f">
   <title>Live Swim Leaderboard</title>
   <style>
-    /* TV-friendly full-board styles */
+    :root {
+      color-scheme: dark;
+      --bg: #08111f;
+      --panel: #111d2e;
+      --panel-alt: #0b2749;
+      --line: #26374d;
+      --text: #edf4ff;
+      --muted: #9aabc0;
+      --accent: #55d4bf;
+      --gold: #f8cc39;
+    }
+    * { box-sizing: border-box; }
     body {
-      font-family: Arial, Helvetica, sans-serif;
-      background-color: #000;
+      font-family: Inter, "Segoe UI", system-ui, Arial, sans-serif;
+      background: radial-gradient(ellipse at 12% 0%, #153342 0%, transparent 40%), var(--bg);
       margin: 0;
-      padding: 12px;
-      color: #e6ffb3;
+      padding: clamp(12px, 2vw, 24px);
+      color: var(--text);
+      min-height: 100vh;
     }
 
-    h2 { text-align: center; margin: 0 0 8px 0; font-size: 28px }
+    h2 { text-align: center; margin: 0; font-size: clamp(22px, 3vw, 32px); letter-spacing: -0.03em; color: var(--text); }
 
-    #timer { font-size: 24px; text-align: center; margin: 6px 0 14px 0; font-weight: 700 }
+    #timer {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: clamp(20px, 2.5vw, 28px);
+      text-align: center;
+      margin: 0;
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
 
-    #metadata { text-align: center; margin-bottom: 10px; font-size: 18px }
+    #metadata { text-align: center; margin-bottom: 16px; font-size: 16px; }
+    #metadata .leaderboard { border-spacing: 0; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 18px 42px rgba(0, 0, 0, 0.36); }
+    #metadata th { background: var(--panel-alt); border-bottom: 2px solid var(--gold); padding: 14px 18px; }
+    #metadata td { background: var(--panel); border-top: 1px solid rgba(255, 255, 255, 0.06); padding: 12px 16px; color: var(--muted); }
+    #metadata strong { color: var(--text); }
+    #metadata span { color: var(--accent); font-weight: 700; }
 
     /* Full width leaderboard for TV display */
-    .leaderboard { width: 100%; max-width: 1200px; margin: 0 auto; border-collapse: separate; border-spacing: 0 8px }
+    .leaderboard { width: 100%; max-width: 1260px; margin: 0 auto; border-collapse: separate; border-spacing: 0 8px; }
 
-    .leaderboard th { text-align: left; padding: 10px 12px; color: #cfe9a8; font-size: 18px; }
-    .leaderboard td { background:#070707; padding: 12px; vertical-align: middle; color:#fff; }
+    .leaderboard thead th {
+      text-align: left;
+      padding: 10px 14px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    #leaderboard-table td {
+      background: var(--panel);
+      padding: 14px;
+      vertical-align: middle;
+      color: var(--text);
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+    #leaderboard-table td:first-child { border-left: 1px solid var(--line); border-radius: 12px 0 0 12px; }
+    #leaderboard-table td:last-child { border-right: 1px solid var(--line); border-radius: 0 12px 12px 0; }
 
-    .row-card { display: table-row; background: linear-gradient(90deg,#0a0a0c 0%, #0f1724 100%); border-radius:8px; opacity:0; transform:translateY(12px); animation: rowIn 420ms cubic-bezier(.2,.8,.2,1) both; }
+    .row-card { display: table-row; opacity: 0; transform: translateY(10px); animation: rowIn 380ms cubic-bezier(.2,.8,.2,1) both; }
 
-    @keyframes rowIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes rowIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
-    .cell-rank { width:70px; font-size:20px; text-align:center; font-weight:700 }
-    .cell-lane { width:90px; font-size:18px; text-align:center }
-    .cell-name { font-size:20px; padding-left:12px }
-    .cell-time { width:200px; font-size:34px; font-weight:800; text-align:center; color:#a6ff4d }
-    .cell-club { font-size:14px; color:#bfc7b0 }
-    .cell-id { width:160px; font-size:16px; text-align:center }
-    .cell-status { width:80px; font-size:16px; text-align:center }
+    .cell-rank { width: 74px; font-size: 24px; text-align: center; font-weight: 900; color: var(--gold) !important; }
+    .cell-lane { width: 90px; font-size: 18px; text-align: center; font-weight: 700; color: var(--muted) !important; }
+    .cell-name { font-size: 20px; padding-left: 12px; }
+    .cell-time {
+      width: 210px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: clamp(24px, 3vw, 34px);
+      font-weight: 800;
+      text-align: center;
+      color: var(--accent) !important;
+      font-variant-numeric: tabular-nums;
+    }
+    .cell-club { font-size: 13px; color: var(--muted); }
+    .cell-id { width: 160px; font-size: 15px; text-align: center; color: var(--muted) !important; }
+    .cell-status { width: 96px; font-size: 14px; font-weight: 700; text-align: center; }
 
-    .swimmer-photo { width:80px; height:80px; object-fit:cover; border-radius:6px; border:2px solid rgba(255,255,255,0.06) }
+    .swimmer-photo { width: 68px; height: 68px; object-fit: cover; border-radius: 12px; border: 2px solid rgba(85, 212, 191, 0.35); background: #091321; }
 
-    @media(max-width:900px){ .leaderboard { font-size:12px } .cell-time{font-size:22px} }
+    @media(max-width:900px){ .leaderboard { font-size: 12px; } .cell-time { font-size: 22px; } .swimmer-photo { width: 48px; height: 48px; } }
   </style>
 </head>
 
