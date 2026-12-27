@@ -8,12 +8,14 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
 
+  <meta name="theme-color" content="#08111f">
   <title>Welcome to Eejo Swim Portal</title>
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/AdoptiveStyle.css">
   <link rel="stylesheet" href="../css/FitForm.css">
   <link rel="stylesheet" href="../css/Slider.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+  <link rel="stylesheet" href="../css/EejoTheme.css">
 
 
   <script src="../js/script.js"></script>
@@ -42,7 +44,7 @@
       </h1>
     </div>
 
-    <label aria-disabled="true" class="dark-mode-toggle" onclick="toggleDarkMode()"> 🌗 </label>
+    <label class="dark-mode-toggle" onclick="toggleDarkMode()" title="Toggle light/dark mode"> 🌗 </label>
 
   </header>
   <div class="sidebar" id="sidebar">
@@ -157,11 +159,11 @@
     </div>
     <div class="indicators" id="indicators"></div>
     <div class="carousel-buttons" style="display: flex; flex-direction: row;">
-      <a  onclick="manualSlide(-1)" style="cursor:pointer;" >	
+      <a onclick="manualSlide(-1)" style="cursor:pointer;" aria-label="Previous slide" role="button">	
       <i class="fa fa-toggle-left" style="font-size:48px;color: cornflowerblue;"></i>       
         
       </a>
-      <a onclick="manualSlide(1)" style="cursor:pointer;"><i class="fa fa-toggle-right" style="font-size:48px;color: cornflowerblue;"></i></a>
+      <a onclick="manualSlide(1)" style="cursor:pointer;" aria-label="Next slide" role="button"><i class="fa fa-toggle-right" style="font-size:48px;color: cornflowerblue;"></i></a>
     </div>
   </div>
   <!-- </form> -->

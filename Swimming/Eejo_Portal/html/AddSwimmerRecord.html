@@ -9,79 +9,45 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+  <meta name="theme-color" content="#08111f">
   <title>Swimming Event Entry</title>
+  <link rel="stylesheet" href="../css/EejoTheme.css">
   <style>
     body {
-      font-family: Arial, sans-serif;
-      margin: 20px;
+      padding: 20px 14px 40px;
     }
 
     .container {
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-      max-width: 700px;
+      max-width: 960px;
+      align-items: stretch;
+      margin: 0 auto;
+    }
+
+    .tabcontent {
+      padding: clamp(18px, 3vw, 28px);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background: linear-gradient(155deg, var(--panel-soft), transparent 55%), var(--panel);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .tabcontent h3 {
+      margin: 0 0 14px;
+      font-size: 20px;
+      color: var(--accent);
     }
 
     .flex-row {
       display: flex;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
     }
 
     .flex-col {
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      flex: 1;
-    }
-
-    label {
-      font-weight: bold;
-    }
-
-    input,
-    select,
-    textarea {
-      padding: 8px;
-      width: 100%;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-
-    th,
-    td {
-      border: 1px solid #ddd;
-      padding: 8px;
-      text-align: left;
-    }
-
-    th {
-      background-color: #f2f2f2;
-      color: #333;
-    }
-
-    tr:nth-child(even) {
-      background-color: #f9f9f9;
-    }
-
-    tr:hover {
-      background-color: #e9e9e9;
-    }
-
-    button {
-      padding: 10px;
-      background-color: #0078D4;
-      color: white;
-      border: none;
-      cursor: pointer;
-    }
-
-    button:hover {
-      background-color: #005A9E;
+      gap: 6px;
+      flex: 1 1 200px;
     }
 
     .hidden {
